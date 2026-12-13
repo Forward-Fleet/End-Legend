@@ -1,0 +1,14 @@
+{
+  "name": "end-legend-online-server",
+  "version": "27.0.0-beta",
+  "description": "终末传说 Online — 自托管权威服务端（27.0 Beta）",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

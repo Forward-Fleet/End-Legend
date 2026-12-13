@@ -1,0 +1,26 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+dist/
+out/
+release/
+*.dmg
+*.exe
+*.AppImage
+*.app
+
+# 缓存
+.npm-cache/
+*.log
+npm-debug.log*
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,25 @@
+{
+  "name": "end-legend-online-client",
+  "version": "27.0.0-beta",
+  "description": "终末传说 Online — 桌面客户端（27.0 Beta）",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.qianjin.endlegend.online",
+    "productName": "终末传说Online",
+    "files": ["main.js", "public/**/*"],
+    "icon": "icon.png",
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "mac": { "target": "dmg", "icon": "icon.png" },
+    "linux": { "target": "AppImage", "icon": "icon.png" }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  }
+}

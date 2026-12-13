@@ -1,0 +1,288 @@
+import http from 'node:http';
+import os from 'node:os';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { Game, DEFAULT_CONFIG } from './engine/game.js';
+import { CARDS } from './engine/cards.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROTOCOL_VERSION = '27.0.0-beta';
+const GAME_VERSION = '27.0-beta';
+const PUBLIC_DIR = path.join(__dirname, '..', 'Costumer', 'public');
+
+// ---------- 运行时配置（环境变量给初值，终端命令可热修改） ----------
+const config = { ...DEFAULT_CONFIG };
+if (process.env.INITIAL_HP) config.initialHp = Number(process.env.INITIAL_HP);
+if (process.env.PORT) config.port = Number(process.env.PORT);
+const PORT = Number(process.env.PORT || 25565);
+
+const rooms = new Map();
+function getRoom(id) { return rooms.get(String(id)); }
+function createRoom(id) {
+  id = String(id);
+  if (rooms.has(id)) return { room: rooms.get(id), created: false };
+  const room = { id, players: new Map(), game: null, started: false, config: { ...config } };
+  rooms.set(id, room);
+  return { room, created: true };
+}
+
+function send(ws, obj) {
+  if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj));
+}
+
+function roomPlayerList(room) {
+  return [...room.players.entries()].map(([id, m]) => ({ id, name: m.name, spectator: m.spectator, ready: !!m.ready }));
+}
+
+function broadcastLobby(room) {
+  for (const [, m] of room.players) send(m.ws, { type: 'Lobby', roomId: room.id, players: roomPlayerList(room), started: room.started });
+}
+
+function broadcastRoom(room) {
+  if (!room.game) return broadcastLobby(room);
+  for (const [playerId, member] of room.players) {
+    if (member.spectator || !room.game.players.find(p => p.id === playerId)) {
+      send(member.ws, { type: 'State', state: room.game.viewFor(playerId, true) });
+    } else {
+      send(member.ws, { type: 'State', state: room.game.viewFor(playerId, false) });
+    }
+  }
+}
+
+// ---------- HTTP 服务器 ----------
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  const json = (obj, code = 200) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+
+  if (url.pathname === '/health') return json({ ok: true, rooms: rooms.size, config });
+
+  // 静态文件
+  let filePath = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
+  const full = path.join(PUBLIC_DIR, filePath);
+  if (!full.startsWith(PUBLIC_DIR)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(full, (err, data) => {
+    if (err) { res.writeHead(404); res.end('Not found'); return; }
+    const ext = path.extname(full);
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
+    res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server });
+
+wss.on('connection', (ws) => {
+  let hello = false;
+  let room = null;
+  let playerId = null;
+  let spectator = false;
+  let left = false;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch { return send(ws, { type: 'Error', message: '无效 JSON' }); }
+
+    if (!hello) {
+      if (msg.type !== 'ClientHello') return send(ws, { type: 'Error', message: '需要先发送 ClientHello' });
+      hello = true;
+      return send(ws, {
+        type: 'ServerHello', protocolVersion: PROTOCOL_VERSION, gameVersion: GAME_VERSION,
+        brewData: CARDS, initialHp: config.initialHp, config: { ...config },
+      });
+    }
+
+    if (msg.type === 'EnterRoom') {
+      room = getRoom(String(msg.roomId || '1'));
+      if (!room) return send(ws, { type: 'Error', message: `房间 ${msg.roomId || '1'} 不存在，请让服主先用 start 命令创建` });
+      if (room.players.size >= 10 && !room.started) return send(ws, { type: 'Error', message: '房间已满（最多10人）' });
+      const isSpec = room.started || !!msg.spectator;
+      spectator = isSpec;
+      playerId = `${isSpec ? 'spec_' : 'p'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+      room.players.set(playerId, { ws, name: String(msg.name || (isSpec ? '观战者' : '玩家')).slice(0, 24), spectator: isSpec, ready: false });
+      send(ws, { type: 'RoomJoined', roomId: room.id, playerId, spectator: isSpec, players: roomPlayerList(room), started: room.started });
+      if (room.started && room.game) send(ws, { type: 'State', state: room.game.viewFor(playerId, true) });
+      else broadcastLobby(room);
+      return;
+    }
+
+    if (!room || !playerId) return send(ws, { type: 'Error', message: '请先进入房间' });
+
+    if (msg.type === 'Ready') {
+      if (spectator) return send(ws, { type: 'Error', message: '观战者无需准备' });
+      const me = room.players.get(playerId);
+      if (me) me.ready = !!msg.ready;
+      broadcastLobby(room);
+      return;
+    }
+
+    if (msg.type === 'StartGame') {
+      if (spectator) return send(ws, { type: 'Error', message: '观战者不能开始游戏' });
+      if (room.started) return send(ws, { type: 'Error', message: '对局已经开始' });
+      const members = [...room.players.entries()].filter(([, m]) => !m.spectator);
+      if (members.length < 2) return send(ws, { type: 'Error', message: '至少需要2名玩家' });
+      if (!members.every(([, m]) => m.ready)) return send(ws, { type: 'Error', message: '需要所有玩家准备后才能开始' });
+      room.game = new Game({ config: room.config, players: members.map(([id, m]) => ({ id, name: m.name })) });
+      room.game.beginEvents();
+      room.game.start();
+      room.started = true;
+      broadcastRoom(room);
+      return;
+    }
+
+    if (msg.type === 'Leave') return handleLeave();
+
+    if (!room.game) return send(ws, { type: 'Error', message: '游戏尚未开始' });
+
+    room.game.beginEvents();
+    let result;
+    switch (msg.type) {
+      case 'PreparePlay': result = room.game.preparePlay(playerId, msg.instanceId); break;
+      case 'ConfirmPlay': result = room.game.confirmPlay(playerId, msg.target || null, msg.choice ?? null); break;
+      case 'CancelPlay': result = room.game.cancelPlay(playerId); break;
+      case 'PlayCard': result = room.game.playCard(playerId, msg.instanceId, msg.target || null, msg.choice ?? null); break;
+      case 'Attack': result = room.game.attack(playerId, msg.attackerId, msg.target); break;
+      case 'UseBuilding': result = room.game.useBuilding(playerId, msg.instanceId, msg.target || null); break;
+      case 'Block': room.game.resolveBlock(!!msg.accept); result = { ok: true }; break;
+      case 'EndTurn': result = room.game.endTurn(playerId); break;
+      case 'DeathChoice': result = { ok: true, message: '当前版本自动处理死亡选择' }; break;
+      case 'ConfirmVictory': {
+        const m = room.players.get(playerId);
+        if (m) m.victoryConfirmed = true;
+        // 所有仍在房内的玩家（含观战）都确认后回大厅
+        const all = [...room.players.values()].filter(x => !x.spectator);
+        if (all.length > 0 && all.every(x => x.victoryConfirmed)) {
+          room.game = null; room.started = false;
+          for (const mm of room.players.values()) { mm.ready = false; mm.victoryConfirmed = false; }
+          broadcastLobby(room);
+        } else broadcastRoom(room);
+        return;
+      }
+      default: return send(ws, { type: 'Error', message: `未知消息: ${msg.type}` });
+    }
+    if (result && result.error) send(ws, { type: 'Error', message: result.error });
+    broadcastRoom(room);
+  });
+
+  function handleLeave() {
+    if (left) return;
+    left = true;
+    // 先告诉离开者回到连接页，再清掉引用
+    send(ws, { type: 'Left' });
+    if (room) {
+      // 对局中离开：让该玩家在引擎里出局（触发离场事件 + 胜负判定）
+      if (room.game) {
+        room.game.beginEvents();
+        room.game.playerLeave(playerId);
+      }
+      room.players.delete(playerId);
+      if (room.game) broadcastRoom(room); else broadcastLobby(room);
+    }
+  }
+
+  ws.on('close', handleLeave);
+});
+
+// 格挡响应超时
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    const g = room.game;
+    if (!g?.pending || g.pending.type !== 'block') continue;
+    const window = room.config.blockWindowMs || 10_000;
+    if (!g.pending.deadline) g.pending.deadline = now + window;
+    if (now >= g.pending.deadline) { g.resolveBlock(false); broadcastRoom(room); }
+  }
+}, 500);
+
+// ---------- 服主终端控制台（只有能接触开服终端的人可用，杜绝网络越权） ----------
+function startRoom(roomId) {
+  const { room, created } = createRoom(roomId);
+  if (!created) { console.log(`[控制台] 房间 ${roomId} 已存在。`); return; }
+  console.log(`[控制台] 房间 ${roomId} 已创建。玩家现在可以进入。`);
+}
+
+function stopRoom(roomId) {
+  const room = rooms.get(String(roomId));
+  if (!room) { console.log(`[控制台] 房间 ${roomId} 不存在。`); return; }
+  if (!room.started) { console.log(`[控制台] 房间 ${roomId} 当前没有进行中的对局。`); return; }
+  room.game = null; room.started = false;
+  for (const m of room.players.values()) m.ready = false;
+  broadcastLobby(room);
+  console.log(`[控制台] 房间 ${roomId} 的对局已终止，所有玩家已回到大厅。`);
+}
+
+function setConfig(key, raw) {
+  const v = Number(raw);
+  if (!(key in DEFAULT_CONFIG) || !Number.isFinite(v) || v <= 0) {
+    console.log(`[控制台] 无效设置。可设置项：${Object.keys(DEFAULT_CONFIG).join(', ')}`);
+    return;
+  }
+  config[key] = v;
+  console.log(`[控制台] ${key} = ${v}（新开的房间/对局生效，进行中的对局不受影响）`);
+}
+
+function printConsoleHelp() {
+  console.log('\n=== 服主控制台命令 ===');
+  console.log('  help                     显示本帮助');
+  console.log('  rooms                    列出所有房间及状态');
+  console.log('  config                   查看当前默认配置');
+  console.log('  set <项> <值>            修改默认配置，如 set initialHp 40');
+  console.log('  start <房间号>           创建房间，如 start 1');
+  console.log('  stop <房间号>            终止指定房间的对局（不关服务器）');
+  console.log('  stopall                  终止所有房间的对局');
+  console.log('  quit                     关闭服务器');
+  console.log(`  可设置项: ${Object.keys(DEFAULT_CONFIG).join(', ')}`);
+  console.log('===========================\n');
+}
+
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', chunk => {
+  for (const line of String(chunk).split(/\r?\n/)) {
+    const cmd = line.trim();
+    if (!cmd) continue;
+    const [op, a, b] = cmd.split(/\s+/);
+    switch (op.toLowerCase()) {
+      case 'help': printConsoleHelp(); break;
+      case 'rooms':
+        console.log('房间列表：');
+        for (const r of rooms.values()) console.log(`  #${r.id}: ${r.started ? '对局中' : '大厅'}，${r.players.size}人`);
+        break;
+      case 'config': console.log('当前默认配置：', config); break;
+      case 'set': setConfig(a, b); break;
+      case 'start': startRoom(a); break;
+      case 'stop': stopRoom(a); break;
+      case 'stopall': for (const r of rooms.values()) stopRoom(r.id); break;
+      case 'quit': console.log('服务器关闭中...'); server.close(() => process.exit(0)); break;
+      default: console.log(`[控制台] 未知命令: ${op}（输入 help 查看命令）`);
+    }
+  }
+});
+
+function lanAddresses() {
+  const out = [];
+  for (const [name, ifaces] of Object.entries(os.networkInterfaces())) {
+    for (const i of ifaces || []) {
+      if (i.family === 'IPv4' && !i.internal) out.push({ name, address: i.address });
+    }
+  }
+  return out;
+}
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('');
+  console.log('╔══════════════════════════════════════════════╗');
+  console.log('║   终末传说 Online 27.0 Beta 已启动          ║');
+  console.log('╚══════════════════════════════════════════════╝');
+  console.log(`  本机地址： localhost:${PORT}`);
+  const addrs = lanAddresses();
+  if (addrs.length) {
+    console.log('  局域网地址（让朋友填这个）：');
+    for (const a of addrs) console.log(`    ${a.address}:${PORT}   [${a.name}]`);
+  } else {
+    console.log('  （未检测到局域网 IPv4 地址）');
+  }
+  console.log(`  协议版本：${PROTOCOL_VERSION}，初始HP：${config.initialHp}`);
+  printConsoleHelp();
+});
