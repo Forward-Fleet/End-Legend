@@ -10,7 +10,12 @@ import { CARDS } from './engine/cards.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROTOCOL_VERSION = '27.0.0-beta';
 const GAME_VERSION = '27.0-beta';
+const WS_SUBPROTOCOL = 'end-legend.v1';
 const PUBLIC_DIR = path.join(__dirname, '..', 'Costumer', 'public');
+
+// 允许的 Origin（逗号分隔，环境变量覆盖）。默认只允许本机与无 Origin（桌面客户端）
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',').map(s => s.trim()).filter(Boolean);
 
 // ---------- 运行时配置（环境变量给初值，终端命令可热修改） ----------
 const config = { ...DEFAULT_CONFIG };
@@ -71,7 +76,55 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server });
+// ---------- 连接防护 ----------
+// 1) 子协议协商：客户端必须声明 end-legend.v1，否则拒绝握手
+// 2) Origin 校验：浏览器来源必须在白名单内；桌面客户端无 Origin 放行
+// 3) 简单的连接频率限制：同一 IP 每分钟最多 N 次新建连接
+const CONN_RATE_LIMIT = Number(process.env.CONN_RATE_LIMIT || 30);
+const connLog = new Map(); // ip -> [timestamps]
+
+function checkOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // 桌面客户端/命令行工具无 Origin
+  if (ALLOWED_ORIGINS.length === 0) {
+    // 未配置白名单时，只允许与本机同源（localhost/127.0.0.1）
+    try {
+      const u = new URL(origin);
+      return ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+    } catch { return false; }
+  }
+  return ALLOWED_ORIGINS.includes(origin);
+}
+
+function checkRate(ip) {
+  const now = Date.now();
+  const win = 60_000;
+  const arr = (connLog.get(ip) || []).filter(t => now - t < win);
+  if (arr.length >= CONN_RATE_LIMIT) { connLog.set(ip, arr); return false; }
+  arr.push(now);
+  connLog.set(ip, arr);
+  return true;
+}
+
+const wss = new WebSocketServer({
+  server,
+  // 声明支持的子协议；客户端需在 Sec-WebSocket-Protocol 中带上它
+  handleProtocols: (protocols) => {
+    for (const p of protocols) if (p === WS_SUBPROTOCOL) return p;
+    return false; // 声明了但不匹配 → 拒绝
+  },
+  verifyClient: (info, done) => {
+    const ip = info.req.socket.remoteAddress || 'unknown';
+    if (!checkRate(ip)) return done(false, 429, 'Too Many Requests');
+    if (!checkOrigin(info.req)) return done(false, 403, 'Forbidden Origin');
+    // 强制要求携带子协议（防止未声明协议的裸连接）
+    const sp = info.req.headers['sec-websocket-protocol'] || '';
+    if (!sp.split(',').map(s => s.trim()).includes(WS_SUBPROTOCOL)) {
+      return done(false, 400, 'Missing required subprotocol');
+    }
+    done(true);
+  },
+});
 
 wss.on('connection', (ws) => {
   let hello = false;
@@ -86,6 +139,16 @@ wss.on('connection', (ws) => {
 
     if (!hello) {
       if (msg.type !== 'ClientHello') return send(ws, { type: 'Error', message: '需要先发送 ClientHello' });
+      // 协议版本强校验：不匹配直接拒绝并断开
+      if (msg.protocolVersion !== PROTOCOL_VERSION) {
+        send(ws, {
+          type: 'Error',
+          code: 'PROTOCOL_MISMATCH',
+          message: `协议版本不兼容：服务端 ${PROTOCOL_VERSION}，客户端 ${msg.protocolVersion || '(未提供)'}。请更新客户端或服务端。`,
+        });
+        try { ws.close(1002, 'protocol mismatch'); } catch {}
+        return;
+      }
       hello = true;
       return send(ws, {
         type: 'ServerHello', protocolVersion: PROTOCOL_VERSION, gameVersion: GAME_VERSION,

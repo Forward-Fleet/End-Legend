@@ -139,6 +139,19 @@ xattr -cr /Applications/终末传说Online.app
 
 Windows 用户遇到 SmartScreen 提示时，点「更多信息 → 仍要运行」即可。
 
+### 公网部署与安全（重要）
+
+公网部署前**务必**阅读 **[部署与安全](部署与安全.md)**。要点：
+
+- 服务端已内置协议版本校验、子协议协商、Origin 白名单、连接限流
+- 公网域名部署必须设置 `ALLOWED_ORIGINS`，否则浏览器会被拒绝
+- 当前无玩家鉴权，房间号不要用容易被猜到的
+
+```bash
+# 公网部署示例（Cloudflare Tunnel + 域名）
+ALLOWED_ORIGINS=https://game.你的域名.com npm start
+```
+
 ## 测试
 
 ```bash
