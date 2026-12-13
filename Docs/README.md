@@ -128,6 +128,17 @@ npm run dist    # 打包（dmg / exe / AppImage）
 
 也可以直接用浏览器打开 `http://localhost:25565` 快速验证（服务端会托管客户端页面）。
 
+### 安装说明（重要）
+
+分发包未经 Apple 公证，macOS 首次打开会被 Gatekeeper 拦截。请参阅 **[安装说明](安装说明.md)**：
+
+```bash
+# macOS 首次启动前执行（一条命令解决）
+xattr -cr /Applications/终末传说Online.app
+```
+
+Windows 用户遇到 SmartScreen 提示时，点「更多信息 → 仍要运行」即可。
+
 ## 测试
 
 ```bash
