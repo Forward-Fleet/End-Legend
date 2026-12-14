@@ -584,9 +584,20 @@ export class GameV {
       if (hasKw(inst,'扰魔') || passive.dispelMagic) inst.dispelMagic = true;
       if (hasKw(inst,'潜行') || passive.stealth) inst.stealth = true;
       if (hasKw(inst,'休眠') || passive.dormant || passive.dormantRounds) inst.dormant = passive.dormantRounds || 1;
-      if (hasKw(inst,'风怒') || passive.windfury) inst.keywords.push('风怒');
+      if (hasKw(inst,'风怒') || passive.windfury) if(!inst.keywords.includes('风怒'))inst.keywords.push('风怒');
+      if (passive.superWindfury) if(!inst.keywords.includes('超级风怒'))inst.keywords.push('超级风怒');
+      if (passive.poison) if(!inst.keywords.includes('剧毒'))inst.keywords.push('剧毒');
+      if (passive.lifesteal) if(!inst.keywords.includes('吸血'))inst.keywords.push('吸血');
+      if (passive.echo) if(!inst.keywords.includes('回响'))inst.keywords.push('回响');
+      if (passive.resist) inst.resist = passive.resist;
+      if (passive.immune) inst.immune = true;
+      if (passive.absoluteImmune) inst.absoluteImmune = true;
+      if (passive.undying) inst.undyingTurns = passive.undying;
+      if (passive.combo && passive.combo > 1) inst.extraActions = passive.combo - 1;
+      if (passive.cannotAttack || passive.noDraw) inst.cannotAttack = true;
       if (passive.secret) inst.secretRevealed = false;
       if (passive.escalatingDamage) inst.escalateN = 1;
+      if (passive.holyShield > 1) inst.holyShield = passive.holyShield;
     } else if (def(inst).type === 'building') p.buildings.push(inst);
     else if (def(inst).type === 'equipment') {
       const old = p.equipment[inst.slot];
@@ -668,7 +679,12 @@ export class GameV {
       'skillCostDown','summonOrionAgents','extraIfFriendly','splitTentacle','secretFormIfLowHp',
       'devourFriendlyHeal','giveAllReborn','lockEnemyHand','revealEnemyHand','superWindfury',
       'friendlyDamageDouble','doublePerTurn','skillCostDownPerUse','cannotAttackHero','immunePassive',
-      'onNoOtherFriendly','attackBonusIfLowHp','onAnyDeath','onRemove','drawByCosts'];
+      'onNoOtherFriendly','attackBonusIfLowHp','onAnyDeath','onRemove','drawByCosts',
+      'assimilateKilled','giveAllDeathrattle','enemySoldiersDamage','buffSelfInDeck','shuffleToEnemyDeck',
+      'discardEnemy','destroyRandom','discoverOrTakeAll','healBothHeroes','friendlyAllDamage',
+      'discardForArmor','discardDrawSpell','drawIfEnemyMoreCards','grantBattlecryToHandSoldier',
+      'heroRewind','preventLethalOnce','absorbDamageToAttack','overkillSplash','vanilla',
+      'thenSpellDamageBuff','vanishOnTurnStart','combo3','spellOnExtraDrawDiscard','delayedTarget','cannotAttack'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

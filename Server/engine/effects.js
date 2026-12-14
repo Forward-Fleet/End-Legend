@@ -815,6 +815,66 @@ export const EFFECT_HANDLERS = {
   superWindfury(ctx,e){}, friendlyDamageDouble(ctx,e){}, doublePerTurn(ctx,e){},
   skillCostDownPerUse(ctx,e){}, cannotAttackHero(ctx,e){}, immunePassive(ctx,e){},
   onNoOtherFriendly(ctx,e){}, attackBonusIfLowHp(ctx,e){}, onAnyDeath(ctx,e){}, onRemove(ctx,e){},
+  // —— 第12批新增 ——
+  assimilateKilled(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    const dead=ctx.game.discard.filter(c=>ctx.game.getDef(c).type==='soldier').slice(-1)[0];
+    if(dead&&src){src.attack=(src.attack||0)+(dead.attack||0);src.baseAttack=(src.baseAttack||0)+(dead.attack||0);ctx.game.discard=ctx.game.discard.filter(c=>c!==dead);}
+  },
+  giveAllDeathrattle(ctx, e) { for(const p of ctx.game.players)for(const s of p.soldiers)s.extraDeathrattle={kind:'aoeDamage',amount:e.damage||1,scope:'all'}; },
+  enemySoldiersDamage(ctx, e) {
+    for(const p of ctx.game.players)if(p.id!==ctx.player.id)for(const s of [...p.soldiers])ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
+    ctx.game.checkDeaths();
+  },
+  buffSelfInDeck(ctx, e) {},
+  shuffleToEnemyDeck(ctx, e) {},
+  discardEnemy(ctx, e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id);
+    if(o&&o.hand.length){const id=o.hand.shift();ctx.game.discardCard(ctx.game.cardInstance(id));}
+  },
+  destroyRandom(ctx, e) {
+    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    if(all.length){const t=all[Math.floor(ctx.game.rng()*all.length)];ctx.game.instantKill(t);ctx.game.pushEvent('remove',{instanceId:t.instanceId});}
+  },
+  discoverOrTakeAll(ctx, e) {
+    const cards=ctx.game.deck.filter(c=>ctx.game.getDef(c).type==='soldier').slice(0,e.count||3);
+    for(const c of cards){ctx.player.hand.push(c.instanceId);ctx.player.handOrder.push(c.instanceId);ctx.game._index.set(c.instanceId,c);}
+    ctx.game.deck=ctx.game.deck.filter(c=>!cards.includes(c));
+  },
+  healBothHeroes(ctx, e) { for(const h of ctx.game.players)if(h.alive)h.hp=Math.min(ctx.game.initialHp,h.hp+(e.amount||2)); },
+  friendlyAllDamage(ctx, e) {
+    for(const s of [...ctx.player.soldiers])ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
+    ctx.game.checkDeaths();
+  },
+  discardForArmor(ctx, e) {
+    let n=0;
+    for(const id of [...ctx.player.hand]){
+      const c=ctx.game.cardInstance(id);const t=ctx.game.getDef(c).type;
+      if(t==='equipment'||t==='spell'){ctx.player.hand=ctx.player.hand.filter(x=>x!==id);ctx.game.discardCard(c);n++;}
+    }
+    const eq=ctx.player.equipment.armor;if(eq)eq.armor=(eq.armor||0)+3*n;
+  },
+  discardDrawSpell(ctx, e) {
+    if(!ctx.player.hand.length)return;
+    const id=ctx.player.hand.shift();const c=ctx.game.cardInstance(id);
+    ctx.game.discardCard(c);
+    if(ctx.game.getDef(c).type==='spell'){
+      for(let k=0;k<2;k++){const idx=ctx.game.deck.findIndex(x=>ctx.game.getDef(x).type==='spell');if(idx>=0){const s=ctx.game.deck.splice(idx,1)[0];ctx.player.hand.push(s.instanceId);ctx.player.handOrder.push(s.instanceId);ctx.game._index.set(s.instanceId,s);}}
+    } else ctx.game.draw(ctx.player,2);
+  },
+  drawIfEnemyMoreCards(ctx, e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id);
+    if(o&&o.hand.length>ctx.player.hand.length){ctx.game.draw(ctx.player,e.amount||2);ctx.player.crystal=Math.min(ctx.player.crystalBox,ctx.player.crystal+(e.crystal||2));}
+  },
+  grantBattlecryToHandSoldier(ctx, e) {
+    for(const id of ctx.player.hand){const c=ctx.game.cardInstance(id);if(c&&ctx.game.getDef(c).type==='soldier')c.grantedBattlecry={damage:e.damage,draw:e.draw,expiresRound:ctx.game.round+(e.turns||1)};}
+  },
+  heroRewind(ctx, e) { ctx.player.hp=ctx.player.lastTurnHp??ctx.player.hp; },
+  // 被动语义
+  preventLethalOnce(ctx,e){ if(ctx.source)ctx.source.preventLethal=true; },
+  absorbDamageToAttack(ctx,e){}, overkillSplash(ctx,e){}, vanilla(ctx,e){},
+  thenSpellDamageBuff(ctx,e){}, vanishOnTurnStart(ctx,e){}, combo3(ctx,e){},
+  spellOnExtraDrawDiscard(ctx,e){}, delayedTarget(ctx,e){}, cannotAttack(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };
