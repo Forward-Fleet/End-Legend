@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test tests/engine_v.test.js tests/full_deck.test.js tests/batch1.test.js tests/batch2.test.js tests/batch3.test.js tests/batch4.test.js tests/batch5.test.js tests/batch6.test.js tests/batch7.test.js tests/batch8.test.js tests/batch9.test.js tests/batch10.test.js"
+    "test": "node --test tests/engine_v.test.js tests/full_deck.test.js tests/batch1.test.js tests/batch2.test.js tests/batch3.test.js tests/batch4.test.js tests/batch5.test.js tests/batch6.test.js tests/batch7.test.js tests/batch8.test.js tests/batch9.test.js tests/batch10.test.js tests/batch11.test.js"
   },
   "dependencies": {
     "ws": "^8.18.0"

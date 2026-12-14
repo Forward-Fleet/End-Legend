@@ -664,7 +664,11 @@ export class GameV {
       'damageFriendly','silenceTaunt','ignite','flipEnemyHandCard','grantWindfuryRandom',
       'silenceIfManySoldiers','sonicBarrage','untargetableBySoldiers','igniteOnFirstAttack',
       'ignitedHpBuff','ignitedDamage','adjacentAttackBuff','costDownPerFriendly',
-      'autoShootOnPlayOrAttack','attackPerEnemy','windfuryFlag','undying','spellCostDown'];
+      'autoShootOnPlayOrAttack','attackPerEnemy','windfuryFlag','undying','spellCostDown',
+      'skillCostDown','summonOrionAgents','extraIfFriendly','splitTentacle','secretFormIfLowHp',
+      'devourFriendlyHeal','giveAllReborn','lockEnemyHand','revealEnemyHand','superWindfury',
+      'friendlyDamageDouble','doublePerTurn','skillCostDownPerUse','cannotAttackHero','immunePassive',
+      'onNoOtherFriendly','attackBonusIfLowHp','onAnyDeath','onRemove','drawByCosts'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

@@ -783,6 +783,38 @@ export const EFFECT_HANDLERS = {
   autoShootOnPlayOrAttack(ctx,e){}, attackPerEnemy(ctx,e){}, windfuryFlag(ctx,e){},
   undying(ctx,e){ if(ctx.source)ctx.source.undyingTurns=(e.undying||1); },
   spellCostDown(ctx,e){},
+  // —— 第11批新增 ——
+  skillCostDown(ctx, e) { ctx.player.skillCostDown=(ctx.player.skillCostDown||0)+(e.amount||1); },
+  summonOrionAgents(ctx, e) {
+    for(let k=0;k<(e.count||3);k++){
+      const t=ctx.game.makeInstance('v_b33_7');ctx.game._index.set(t.instanceId,t);
+      ctx.game.enterBattle(ctx.player,t,'summoned');
+    }
+  },
+  extraIfFriendly(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    const bonus=(i&&ctx.game.ownerOf(i)?.id===ctx.player.id)?(e.extraIfFriendly||0):0;
+    if(ctx.target)ctx.game.dealDamage({amount:(e.amount||0)+bonus,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
+  },
+  splitTentacle(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    const owner=src?ctx.game.ownerOf(src):ctx.player;
+    if(owner){
+      for(let k=0;k<2;k++){const t=ctx.game.makeInstance('v_tentacle_small');ctx.game._index.set(t.instanceId,t);t.hp=t.maxHp=2;t.attack=t.baseAttack=2;ctx.game.enterBattle(owner,t,'summoned');}
+      if(src){owner.soldiers=owner.soldiers.filter(s=>s!==src);}
+    }
+  },
+  secretFormIfLowHp(ctx, e) { if(ctx.source&&ctx.player.hp<=15)ctx.source.passiveSecretForm=true; },
+  devourFriendlyHeal(ctx, e) {
+    if(ctx.player.soldiers.length){const s=ctx.player.soldiers[0];ctx.player.soldiers=ctx.player.soldiers.filter(x=>x!==s);ctx.player.hp=Math.min(ctx.game.initialHp,ctx.player.hp+(e.amount||7));}
+  },
+  giveAllReborn(ctx, e) { for(const p of ctx.game.players)for(const s of p.soldiers)s.reborn=true; },
+  lockEnemyHand(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o)o.handLockedCount=(o.handLockedCount||0)+(e.count||1); },
+  revealEnemyHand(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o)ctx.game.pushEvent('revealHand',{player:o.id,count:o.hand.length}); },
+  // 被动语义
+  superWindfury(ctx,e){}, friendlyDamageDouble(ctx,e){}, doublePerTurn(ctx,e){},
+  skillCostDownPerUse(ctx,e){}, cannotAttackHero(ctx,e){}, immunePassive(ctx,e){},
+  onNoOtherFriendly(ctx,e){}, attackBonusIfLowHp(ctx,e){}, onAnyDeath(ctx,e){}, onRemove(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };

@@ -816,6 +816,52 @@ export const CARD_DEFS = {
     triggers:{ secret:[{kind:'silenceIfManySoldiers',threshold:4}] },
   },
   'v_b32_5': { effect:[{ kind:'sonicBarrage' }] },
+
+  // ============ 第 11 批（基因编辑 ~ 疫病载体）============
+  'v_b32_6': { effect:[{ kind:'drawByCosts',costs:[1,2,3] }] },
+  'v_b32_7': { triggers:{ deathrattle:[{kind:'bottomPick'},{kind:'draw',amount:1},{kind:'enchantNext',amount:1}] } },
+  'v_b32_8': { passive:{ superWindfury:true, rush:true } },
+  'v_b32_9': { passive:{ friendlyDamageDouble:true, doublePerTurn:true } },
+  'v_b32_10': {
+    passive:{ secret:true },
+    triggers:{ secret:[{kind:'delayedAoe',amount:12,scope:'enemyAll',turns:3}] },
+  },
+  'v_b33_1': { triggers:{ battlecry:[{kind:'randomDamage',amount:2}] } },
+  'v_b33_2': { effect:[{ kind:'skillCostDown',amount:1,turns:2 }] },
+  'v_b33_3': { effect:[{ kind:'aoeDamage',amount:3,scope:'all' }] },
+  'v_b33_4': { slot:'equipment', passive:{ skillCostDown:2, skillCostDownPerUse:1 } },
+  'v_b33_5': { passive:{ charge:true, windfury:true, cannotAttackHero:true } },
+  'v_b33_6': {
+    passive:{ secret:true },
+    triggers:{ secret:[{kind:'revealEnemyHand'}] },
+  },
+  'v_b33_7': { passive:{ rush:true, lifesteal:true, holyShield:1 }, triggers:{ deathrattle:[{kind:'discard',amount:2}] } },
+  'v_b33_8': {
+    passive:{ immune:true },
+    triggers:{ onNoOtherFriendly:[{kind:'selfDestroy'}], deathrattle:[{kind:'draw',amount:1}] },
+  },
+  'v_b33_9': { effect:[{ kind:'sumOrionAgents',count:3 }] },
+  'v_b33_10': { triggers:{ battlecry:[{kind:'drawUntil',count:8}], deathrattle:[{kind:'drawUntil',count:8}] } },
+  'v_b34_1': { triggers:{ battlecry:[{kind:'choice',options:[
+    {label:'染血',effects:[{kind:'draw',amount:1}]},
+    {label:'下潜',effects:[{kind:'bottomPick'}]},
+  ]}] } },
+  'v_b34_2': { passive:{ dispelMagic:true, enchant:2 } },
+  'v_b34_3': { triggers:{ battlecry:[{kind:'buff',target:'unit',hp:2}] } },
+  'v_b34_4': { passive:{ taunt:true }, triggers:{ deathrattle:[{kind:'drawBoth',amount:2}] } },
+  'v_b34_5': { triggers:{ battlecry:[{kind:'selfDamage',amount:4},{kind:'bottomPick'},{kind:'draw',amount:2}] } },
+  'v_b34_6': { passive:{ lifesteal:true, attackBonusIfLowHp:1 } },
+  'v_b34_7': { effect:[{ kind:'damage',amount:2,target:'unit',extraIfFriendly:5 }] },
+  'v_b34_8': { triggers:{ turnEnd:[{kind:'splitTentacle'}], deathrattle:[{kind:'splitTentacle'}] } },
+  'v_b34_9': { effect:[{ kind:'spellsPoison' }] },
+  'v_b34_10': {
+    triggers:{ battlecry:[{kind:'secretFormIfLowHp'}], onPlay:[{kind:'healSelf',amount:8},{kind:'gainArmor',amount:8,target:'hero'},{kind:'draw',amount:2}] },
+  },
+  'v_b35_1': { effect:[{ kind:'devourFriendlyHeal',amount:7 }] },
+  'v_b35_2': { passive:{ windfury:true, reborn:true } },
+  'v_b35_3': { triggers:{ onAnyDeath:[{kind:'lockEnemyHand',count:1}] } },
+  'v_b35_4': { effect:[{ kind:'giveAllReborn' },{kind:'destroyAll',scope:'all'}] },
+  'v_b35_5': { triggers:{ onRemove:[{kind:'randomDamage',amount:5}] } },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }
