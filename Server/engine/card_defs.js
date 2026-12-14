@@ -688,7 +688,7 @@ export const CARD_DEFS = {
   // ============ 第 8 批（龙巢护工 ~ 跃迁者）============
   'v_b23_6': { passive:{ grantResistToSummoner:1 } },
   'v_b23_7': { effect:[{ kind:'discoverSummon',minCost:8,count:1 }] },
-  'v_b23_8': { passive:{ discoverInsteadOfDamage:true } },
+  'v_b23_8': { effect:[{ kind:'discoverInsteadOfDamage' }] },
   'v_b23_9': { triggers:{ beforeAttack:[{kind:'setHpToTwoBeasts'}] } },
   'v_b23_10': { passive:{ charge:true } },
   'v_b24_1': { passive:{ noDraw:true } },

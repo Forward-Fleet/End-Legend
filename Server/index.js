@@ -208,8 +208,9 @@ wss.on('connection', (ws) => {
       case 'PlayCard': result = room.game.playCard(playerId, msg.instanceId, msg.target || null, msg.choice ?? null); break;
       case 'Attack': result = room.game.attack(playerId, msg.attackerId, msg.target); break;
       case 'UseBuilding': result = room.game.useBuilding(playerId, msg.instanceId, msg.target || null); break;
-      case 'UseSkill': result = room.game.useSkill(playerId, msg.instanceId); break;
+      case 'UseSkill': result = room.game.useSkill(playerId, msg.instanceId, msg.target || null); break;
       case 'Block': room.game.resolveBlock(!!msg.accept); result = { ok: true }; break;
+      case 'ResolveChoice': result = room.game.resolveChoice(playerId, msg.choiceIndex); break;
       case 'EndTurn': result = room.game.endTurn(playerId); break;
       case 'DeathChoice': result = { ok: true, message: '当前版本自动处理死亡选择' }; break;
       case 'ConfirmVictory': {

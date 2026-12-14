@@ -277,12 +277,29 @@ export const EFFECT_HANDLERS = {
   },
   // —— 第2批新增 ——
   choice(ctx, e) {
-    // 抉择：玩家选择索引 ctx.choice（默认第一个）；选项效果按序执行
+    // 抉择必须等待玩家选定；若 ctx.choice 未提供则暂停当前结算。
+    if (ctx.choice === undefined || ctx.choice === null) {
+      ctx.game.queueChoice({
+        playerId: ctx.player.id,
+        kind: 'option',
+        cardName: ctx.source ? ctx.game.getDef(ctx.source).name : (e.cardName || '抉择'),
+        sourceInstanceId: ctx.source?.instanceId || null,
+        target: ctx.target || null,
+        isSpell: !!ctx.isSpell,
+        bonus: ctx.bonus || 0,
+        options: e.options || [],
+        continuation: ctx.continuation || null,
+      });
+      return { paused: true };
+    }
     const opts=e.options||[];
-    const idx=ctx.choice||0;
-    const picked=opts[idx]||opts[0];
-    if(picked?.effects) applyEffects(ctx.game,ctx.player,picked.effects,{source:ctx.source,target:ctx.target,isSpell:ctx.isSpell,bonus:ctx.bonus,choice:ctx.choice});
-    ctx.game.pushEvent('choiceMade',{card:ctx.source?ctx.game.getDef(ctx.source)?.name||'': '',label:picked?.label||''});
+    const picked=opts[ctx.choice];
+    if (!picked) {
+      ctx.game.pushLog(`抉择索引无效：${ctx.choice}`);
+      return;
+    }
+    if(picked.effects) applyEffects(ctx.game,ctx.player,picked.effects,{source:ctx.source,target:ctx.target,isSpell:ctx.isSpell,bonus:ctx.bonus,choice:ctx.choice});
+    ctx.game.pushEvent('choiceMade',{card:ctx.source?ctx.game.getDef(ctx.source)?.name||'': '',label:picked.label||''});
   },
   drawTopReduceCostIfSoldier(ctx, e) {
     const {game,player}=ctx;
@@ -314,12 +331,20 @@ export const EFFECT_HANDLERS = {
   grantRush(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId); if(i)i.canAttackTurn=ctx.game.round; },
   clearOverload(ctx, e) { ctx.player.overloadNext=0; },
   deckSoldiersDamage(ctx, e) {
-    // 对牌库中所有士兵造成伤害：移除它们（简化为消灭）
-    const {game,player}=ctx;
-    game.deck=game.deck.filter(c=>{
-      if(game.getDef(c).type==='soldier'){game._index.delete(c.instanceId);return false;}
-      return true;
-    });
+    // 对牌库内所有士兵造成伤害：扣生命，归零者进入弃牌堆。
+    const {game} = ctx;
+    const amount = e.amount || 3;
+    const dead = [];
+    for (const c of game.deck) {
+      if (game.getDef(c).type !== 'soldier') continue;
+      c.hp = (c.hp ?? c.maxHp ?? 0) - amount;
+      if (c.hp <= 0) dead.push(c);
+    }
+    if (!dead.length) return;
+    const deadIds = new Set(dead.map(c => c.instanceId));
+    game.deck = game.deck.filter(c => !deadIds.has(c.instanceId));
+    for (const c of dead) game.discard.push(c);
+    game.pushEvent('deckDeaths', { instanceIds: [...deadIds], amount });
   },
   fullMoonBuff(ctx, e) {
     for(const s of ctx.player.soldiers){s.keywords.push('超级吸血');s.attack=(s.attack||0)+1;}
@@ -361,8 +386,18 @@ export const EFFECT_HANDLERS = {
     owner.hand.push(i.instanceId);owner.handOrder.push(i.instanceId);
   },
   copyDeathrattleToHandSoldiers(ctx, e) {
-    // 简化：给手牌中士兵添加一个亡语标记（打1点伤害）
-    for(const id of ctx.player.hand){const c=ctx.game.cardInstance(id);if(c&&ctx.game.getDef(c).type==='soldier')c.copiedDeathrattle=true;}
+    // 选择一个友方士兵的亡语，转移到手牌中所有士兵：复制其亡语效果列表。
+    const src = ctx.game.cardInstance(ctx.target?.instanceId)
+      || ctx.player.soldiers.find(s => ctx.game.getDef(s).triggers?.deathrattle?.length);
+    if (!src) return;
+    const deathrattle = ctx.game.getDef(src).triggers?.deathrattle || [];
+    if (!deathrattle.length) return;
+    for (const id of ctx.player.hand) {
+      const c = ctx.game.cardInstance(id);
+      if (!c || ctx.game.getDef(c).type !== 'soldier') continue;
+      c.copiedDeathrattleEffects = JSON.parse(JSON.stringify(deathrattle));
+    }
+    ctx.game.pushEvent('copyDeathrattle', { sourceId: src.instanceId, count: deathrattle.length });
   },
   selfDestruct(ctx, e) {
     const i=ctx.game.cardInstance(ctx.source?.instanceId);
@@ -370,14 +405,31 @@ export const EFFECT_HANDLERS = {
   },
   // 被动标记（由引擎相应时机处理）
   thenGrantPoison(ctx,e){ if(ctx.source)ctx.source.poisonOnHit=true; },
-  extraCostIfFriendlySoldier(ctx,e){},
-  selfDamageIfKill(ctx,e){},
-  swapHandSoldierWithEnemySoldier(ctx,e){},
-  bottomPick(ctx,e){},
-  delayedSummon(ctx,e){},
-  enemyTurnAttackBuff(ctx,e){},
-  crystalGainOnSpend(ctx,e){},
-  costCrystals(ctx,e){},
+  extraCostIfFriendlySoldier(ctx, e) { if(ctx.player.soldiers.length){ctx.player.soldiers.forEach(s=>{s.costExtra=(s.costExtra||0)+(e.amount||2)});} },
+  selfDamageIfKill(ctx, e) { if(ctx.source)ctx.source.selfDamageOnKill=e.amount||3; },
+  swapHandSoldierWithEnemySoldier(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o){const hi=ctx.player.hand.findIndex(id=>{const c=ctx.game.cardInstance(id);return c&&ctx.game.getDef(c).type==='soldier'});const ei=o.hand.findIndex(id=>{const c=ctx.game.cardInstance(id);return c&&ctx.game.getDef(c).type==='soldier'});if(hi>=0&&ei>=0){const a=ctx.player.hand[hi],b=o.hand[ei];ctx.player.hand[hi]=b;o.hand[ei]=a;}}ctx.player.overloadNext+=(e.amount||1); },
+  bottomPick(ctx, e) {
+    // 探底：查看牌库底部3张，玩家选1张加入手牌，其余留在底部原位。
+    const count = Math.max(1, e.count || 3);
+    const bottom = ctx.game.deck.slice(0, count);
+    if (!bottom.length) return;
+    ctx.game.queueChoice({
+      playerId: ctx.player.id,
+      kind: 'bottomPick',
+      cardName: ctx.source ? ctx.game.getDef(ctx.source).name : '探底',
+      sourceInstanceId: ctx.source?.instanceId || null,
+      target: ctx.target || null,
+      isSpell: !!ctx.isSpell,
+      bonus: ctx.bonus || 0,
+      cards: bottom.map(c => c.instanceId),
+      continuation: ctx.continuation || null,
+    });
+    return { paused: true };
+  },
+  delayedSummon(ctx, e) { if(ctx.source)ctx.source.delayedSummon={rounds:e.rounds||4,tokenId:e.tokenId}; },
+  enemyTurnAttackBuff(ctx, e) { if(ctx.source)ctx.source.enemyTurnAttackBuff=e.amount||2; },
+  crystalGainOnSpend(ctx, e) { ctx.player.crystalGainOnSpend=true; },
+  costCrystals(ctx, e) { ctx.player.crystal=Math.max(0,ctx.player.crystal-(e.amount||1)); },
   // —— 第4批新增 ——
   giveEnemyWeapon(ctx, e) {
     const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
@@ -410,20 +462,22 @@ export const EFFECT_HANDLERS = {
     if(o&&o.hand.length){const id=o.hand.shift();ctx.game.pushEvent('stolenPlay',{card:id});ctx.game.discardCard(ctx.game.cardInstance(id));}
   },
   repeatWhileDeath(ctx, e) {
-    // 简化：造成1伤；若有死亡再重复（最多5次）
-    for(let k=0;k<5;k++){
-      let dead=false;
-      for(const pl of ctx.game.players){
-        if(e.scope==='enemyAll'&&pl.id===ctx.player.id)continue;
-        for(const s of [...pl.soldiers]){
-          if(s.hp<e.maxHp||true){ // 受伤目标
-            const before=pl.soldiers.length;
-            ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
-            if(pl.soldiers.length<before)dead=true;
-          }
+    // 亵渎：对所有敌方士兵造成 1 点伤害；每有 1 个士兵死亡，再重复一次（累计计数）。
+    let remaining = 1;
+    let guard = 0;
+    while (remaining > 0 && guard++ < 100) {
+      remaining -= 1;
+      let deathsThisWave = 0;
+      for (const pl of ctx.game.players) {
+        if (e.scope === 'enemyAll' && pl.id === ctx.player.id) continue;
+        for (const s of [...pl.soldiers]) {
+          const wasAlive = s.hp > 0;
+          ctx.game.dealDamage({ amount: e.amount || 1, source: { type: 'spell', playerId: ctx.player.id }, target: { type: 'unit', instanceId: s.instanceId }, tags: {}, fromSpell: true });
+          if (wasAlive && (s.hp <= 0 || !pl.soldiers.includes(s))) deathsThisWave++;
         }
       }
-      if(!dead)break;
+      ctx.game.checkDeaths();
+      remaining += deathsThisWave;
     }
   },
   spiderWeb(ctx, e) { const t=ctx.game.makeInstance('v_skeleton');ctx.game._index.set(t.instanceId,t);
@@ -431,9 +485,10 @@ export const EFFECT_HANDLERS = {
   eliminate3ThenReturn(ctx, e) { ctx.game.pushEvent('eliminateReturn',{count:3}); },
   selfDormant(ctx, e) { if(ctx.source)ctx.source.dormant=(e.rounds||1); },
   // 被动语义标记（由引擎相应系统读取）
-  forceAttack(ctx,e){}, rage(ctx,e){}, buffDouble(ctx,e){}, echoDouble(ctx,e){},
-  dormantUntilSoldiers(ctx,e){}, dormantRounds(ctx,e){}, enchant(ctx,e){},
-  globalHandLockPassive(ctx,e){}, copyPreviousCard(ctx,e){}, spiderWebPassive(ctx,e){},
+  forceAttack(ctx, e) { if(ctx.source)ctx.source.forceAttack=true; }, rage(ctx, e) { if(ctx.source)ctx.source.rage=true; }, buffDouble(ctx, e) { // 受增益×2：由buff handler读取标记
+if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)ctx.source.echoDouble=true; },
+  dormantUntilSoldiers(ctx, e) { if(ctx.source)ctx.source.dormantUntilSoldiers=e.count||2; }, dormantRounds(ctx, e) { if(ctx.source)ctx.source.dormantRounds=e.rounds||1; }, enchant(ctx, e) { ctx.player.enchantment+=(e.amount||1); },
+  globalHandLockPassive(ctx, e) { ctx.game.handLocked=true; }, copyPreviousCard(ctx, e) { if(ctx.source)ctx.source.copyPreviousCard=true; }, spiderWebPassive(ctx, e) { if(ctx.source)ctx.source.spiderWeb=true; },
   // —— 第5批新增 ——
   discardAll(ctx, e) {
     for(const id of [...ctx.player.hand]) ctx.game.discardCard(ctx.game.cardInstance(id));
@@ -489,7 +544,7 @@ export const EFFECT_HANDLERS = {
     if(foes.length){ctx.game.instantKill(foes.at(-1));ctx.game.pushEvent('remove',{instanceId:foes.at(-1).instanceId});}
   },
   // 被动语义标记
-  dieOnHit(ctx,e){}, poisonPassive(ctx,e){}, ignoreCounter(ctx,e){}, massive(ctx,e){},
+  dieOnHit(ctx, e) { if(ctx.source)ctx.source.dieOnHit=true; }, poisonPassive(ctx, e) { if(ctx.source&&!ctx.source.keywords.includes('剧毒'))ctx.source.keywords.push('剧毒'); }, ignoreCounter(ctx, e) { if(ctx.source)ctx.source.ignoreCounter=true; }, massive(ctx, e) { if(ctx.source)ctx.source.massive=true; },
   // —— 第6批新增 ——
   buffAllFriendly(ctx, e) {
     for(const s of ctx.player.soldiers){s.attack+=(e.attack||0);s.baseAttack+=(e.attack||0);s.hp+=(e.hp||0);s.maxHp+=(e.hp||0);}
@@ -550,10 +605,10 @@ export const EFFECT_HANDLERS = {
       if(src){src.attack=(src.attack||0)+gain;src.baseAttack=(src.baseAttack||0)+gain;}
     }
   },
-  gainCardFromDeath(ctx, e) {}, // 被动
+  gainCardFromDeath(ctx, e) { ctx.player.gainCardOnEnemyDeath=true; }, // 被动
   // 被动语义
-  destroyOnDamaged(ctx,e){}, randomRace(ctx,e){}, inHand(ctx,e){}, factionBuff(ctx,e){},
-  force(ctx,e){}, heroDamageBonus(ctx,e){}, overkillCarry(ctx,e){}, justDamaged1(ctx,e){},
+  destroyOnDamaged(ctx, e) { if(ctx.source)ctx.source.destroyOnDamaged=true; }, randomRace(ctx, e) { if(ctx.source)ctx.source.randomRace=true; }, inHand(ctx, e) { if(ctx.source)ctx.source.inHandEffect=e.effect||null; }, factionBuff(ctx, e) { if(ctx.source)ctx.source.factionBuff={faction:e.faction,amount:e.amount||1}; },
+  force(ctx, e) { if(ctx.source)ctx.source.force=true; }, heroDamageBonus(ctx, e) { if(ctx.source)ctx.source.heroDamageBonus=e.amount||2; }, overkillCarry(ctx, e) { if(ctx.source)ctx.source.overkillCarry=true; }, justDamaged1(ctx, e) { if(ctx.source)ctx.source.onlyJustDamaged1=true; },
   // —— 第7批新增 ——
   devourAllWounded(ctx, e) {
     for(const pl of ctx.game.players){
@@ -625,14 +680,15 @@ export const EFFECT_HANDLERS = {
   grantDispelMagic(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dispelMagic=true; },
   grantPoison(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.keywords.push('剧毒'); },
   grantWindfury(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.keywords.push('风怒'); },
-  discardSelfFromDeck(ctx, e) {},
+  discardSelfFromDeck(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i)ctx.game.discardCard(i); },
   grantComboToDeckAndHandSoldiers(ctx, e) {
     for(const c of ctx.game.deck.concat(ctx.player.hand.map(id=>ctx.game.cardInstance(id)))){if(c&&ctx.game.getDef(c).type==='soldier')c.keywords.push('连击');}
   },
-  attackThatUnit(ctx, e) {},
+  attackThatUnit(ctx, e) { if(ctx.source)ctx.source.attackOnEnemyPlay=true; },
   // 被动语义
-  freeIfDamagedThisTurn(ctx,e){}, costReduceIfFactionInHand(ctx,e){}, noDrawOnTurnStart(ctx,e){},
-  handLimitBonus(ctx,e){}, deckTopManipulate(ctx,e){}, preferLowCost(ctx,e){},
+  freeIfDamagedThisTurn(ctx, e) { if(ctx.source)ctx.source.freeIfDamagedThisTurn=true; }, costReduceIfFactionInHand(ctx, e) { if(ctx.source)ctx.source.costReduceIfFaction={faction:e.faction||'野兽',amount:e.amount||2}; }, noDrawOnTurnStart(ctx, e) { ctx.player.noDrawOnTurnStart=true; },
+  handLimitBonus(ctx, e) { ctx.player.handLimitBonus=(ctx.player.handLimitBonus||0)+(e.amount||3); }, deckTopManipulate(ctx, e) { if(ctx.source)ctx.source.deckTopManipulate=e.count||3; }, preferLowCost(ctx, e) { // 优先抽低费：由draw handler读取e.preferLowCost
+ctx.player.preferLowCostDraws=true; },
   // —— 第8批新增 ——
   discoverSummon(ctx, e) {
     const {game,player}=ctx;
@@ -649,15 +705,37 @@ export const EFFECT_HANDLERS = {
     if(ctx.target)ctx.game.dealDamage({amount:e.amount||3,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
   },
   summonCostSum(ctx, e) {
-    const {game,player}=ctx;const cost=e.sum||12;
-    // 简化：召唤一个高费士兵
-    const card=game.deck.find(c=>{const d=game.getDef(c);return d.type==='soldier'&&(d.cost||0)>=Math.ceil(cost/2);});
-    for(let k=0;k<(e.count||1);k++){const t=game.makeInstance(card?card.defId:'v_infantry');game._index.set(t.instanceId,t);game.enterBattle(player,t,'summoned');}
+    // 从公共牌库中选 count 张士兵，使费用之和恰为 sum；找不到合法组合则不召唤。
+    const { game, player } = ctx;
+    const total = e.sum || 12;
+    const count = Math.max(1, e.count || 2);
+    const soldiers = game.deck.filter(c => game.getDef(c).type === 'soldier');
+    const pick = [];
+    const search = (start, remaining, chosen) => {
+      if (chosen.length === count) return remaining === 0 ? chosen.slice() : null;
+      if (start >= soldiers.length) return null;
+      for (let i = start; i < soldiers.length; i++) {
+        const cost = game.getDef(soldiers[i]).cost || 0;
+        if (cost > remaining) continue;
+        const found = search(i + 1, remaining - cost, [...chosen, soldiers[i]]);
+        if (found) return found;
+      }
+      return null;
+    };
+    const combo = search(0, total, pick);
+    if (!combo) { game.pushEvent('summonCostSumFailed', { sum: total, count }); return; }
+    game.deck = game.deck.filter(c => !combo.includes(c));
+    for (const chosen of combo) {
+      const t = game.makeInstance(chosen.defId);
+      game._index.set(t.instanceId, t);
+      game.enterBattle(player, t, 'summoned');
+    }
+    game.pushEvent('summonCostSum', { costs: combo.map(c => game.getDef(c).cost || 0) });
   },
   dormantTarget(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dormant=e.rounds||1; },
   wakeTarget(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dormant=0; },
   setSelfHp(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){i.hp=e.value;i.maxHp=Math.max(i.maxHp,e.value);} },
-  setHpToTwoBeasts(ctx, e) {},
+  setHpToTwoBeasts(ctx, e) { if(ctx.source)ctx.source.setHpToTwoBeasts=true; },
   returnAllSoldiersAndHand(ctx, e) {
     for(const pl of ctx.game.players)for(const s of [...pl.soldiers]){pl.soldiers=pl.soldiers.filter(x=>x!==s);pl.hand.push(s.instanceId);pl.handOrder.push(s.instanceId);}
   },
@@ -680,11 +758,11 @@ export const EFFECT_HANDLERS = {
     const src=ctx.game.cardInstance(ctx.source?.instanceId);
     if(mine.length&&src){const t=mine[Math.floor(ctx.game.rng()*mine.length)];const before=t.hp;ctx.game.dealDamage({amount:src.attack||0,source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:t.instanceId},tags:{}});if(t.hp<=before&&t.hp<=0){ctx.game.instantKill(src);}}
   },
-  removeNextNonHandSoldier(ctx, e) {},
+  removeNextNonHandSoldier(ctx, e) { ctx.player.removeNextNonHandSoldier=true; },
   // 被动语义
-  grantResistToSummoner(ctx,e){}, discoverInsteadOfDamage(ctx,e){}, echoIfHitFriendly(ctx,e){},
+  grantResistToSummoner(ctx, e) { ctx.player.grantResistToSummoners=(ctx.player.grantResistToSummoners||0)+(e.amount||1); }, discoverInsteadOfDamage(ctx, e) { ctx.player.discoverInsteadOfDamage=true; }, echoIfHitFriendly(ctx, e) { if(ctx.source)ctx.source.echoIfHitFriendly=true; },
   fateRewrite(ctx,e){ if(ctx.source)ctx.source.immortalPending=true; },
-  costDownPerRound(ctx,e){}, noDraw(ctx,e){},
+  costDownPerRound(ctx, e) { if(ctx.source)ctx.source.costDownPerRound=e.amount||1; }, noDraw(ctx, e) { ctx.player.noDrawFlag=true; },
   // —— 第9批新增 ——
   drawLastUsed(ctx, e) {
     const id=ctx.player.lastSpellPlayed;
@@ -720,13 +798,19 @@ export const EFFECT_HANDLERS = {
     if(foes.length){const t=foes[Math.floor(ctx.game.rng()*foes.length)];ctx.game.instantKill(t);ctx.game.pushEvent('remove',{instanceId:t.instanceId});}
   },
   removeDeckTop(ctx, e) {
-    // 移除敌方牌库顶N张（简化：从公共牌库顶移除）
-    for(let k=0;k<(e.count||3);k++)if(ctx.game.deck.length)ctx.game.deck.pop();
+    // 牌库是公用的、无归属：从公共牌库顶移除 N 张（移出对战，不进弃牌堆）。
+    const removed = [];
+    for (let k = 0; k < (e.count || 3) && ctx.game.deck.length; k++) {
+      const card = ctx.game.deck.pop();
+      removed.push(card.instanceId);
+      ctx.game._index.delete(card.instanceId);
+    }
+    ctx.game.pushEvent('removeDeckTop', { count: removed.length, cards: removed });
   },
   // 被动语义
-  chargeIfLowHp(ctx,e){}, skipAttackForBuff(ctx,e){}, silenceAttacker(ctx,e){},
-  attackerTakeDamage(ctx,e){}, skipAttackForDamage(ctx,e){}, rewind(ctx,e){},
-  rewindInfinite(ctx,e){}, echoIfWounded(ctx,e){},
+  chargeIfLowHp(ctx, e) { if(ctx.source)ctx.source.chargeIfLowHp=e.hp||15; }, skipAttackForBuff(ctx, e) { if(ctx.source)ctx.source.skipAttackForBuff=e.amount||2; }, silenceAttacker(ctx, e) { if(ctx.source)ctx.source.silenceAttacker=true; },
+  attackerTakeDamage(ctx, e) { if(ctx.source)ctx.source.attackerTakeDamage=e.amount||5; }, skipAttackForDamage(ctx, e) { if(ctx.source)ctx.source.skipAttackForDamage=e.amount||1; }, rewind(ctx, e) { if(ctx.source)ctx.source.rewind=true; },
+  rewindInfinite(ctx, e) { if(ctx.source)ctx.source.rewindInfinite=true; }, echoIfWounded(ctx, e) { if(ctx.source)ctx.source.echoIfWounded=true; },
   // —— 第10批新增 ——
   removeDeck(ctx, e) { for(let k=0;k<(e.count||4)&&ctx.game.deck.length;k++)ctx.game.deck.pop(); },
   reshuffleWithEffects(ctx, e) {
@@ -741,10 +825,25 @@ export const EFFECT_HANDLERS = {
     for(const p of ctx.game.players)if(p.id!==ctx.player.id)for(const s of p.soldiers)s.frozen=1;
   },
   turnDeathToZombie(ctx, e) {
-    // 简化：本轮死亡士兵转化为尸鬼（用小兵占位）
-    for(const p of ctx.game.players){
-      const dead=p.soldiers.filter(s=>s.hp<=0);
-      for(const d of dead){p.soldiers=p.soldiers.filter(x=>x!==d);const z=ctx.game.makeInstance('v_zombie');ctx.game._index.set(z.instanceId,z);z.hp=z.maxHp=3;z.attack=z.baseAttack=3;z.taunt=true;ctx.game.enterBattle(p,z,'summoned');}
+    // 回合结束时，将本轮次内所有死亡士兵转化为 3/3 带嘲讽的尸鬼（无法被士兵选中）。
+    const deaths = ctx.game.deathsThisRound || [];
+    if (!deaths.length) return;
+    ctx.game.deathsThisRound = [];
+    for (const death of deaths) {
+      // 尸鬼归属于永冬统领的持有者（转化者），而非死亡士兵原属玩家。
+      const owner = ctx.player?.alive ? ctx.player : ctx.game.players.find(p => p.id === death.ownerId);
+      if (!owner?.alive) continue;
+      // 尸鬼不是卡表卡牌：按文档直接构造 3/3 嘲讽、无法被士兵选中的单位。
+      const zombie = ctx.game.makeInstance('v_zombie_token');
+      zombie.hp = zombie.maxHp = 3;
+      zombie.attack = zombie.baseAttack = 3;
+      zombie.taunt = true;
+      zombie.untargetableBySoldiers = true;
+      zombie.canAttackTurn = ctx.game.round + 1;
+      zombie.keywords = [];
+      ctx.game._index.set(zombie.instanceId, zombie);
+      owner.soldiers.push(zombie);
+      ctx.game.pushEvent('zombie', { from: death.defId, ownerId: owner.id, instanceId: zombie.instanceId });
     }
   },
   damageFriendly(ctx, e) {
@@ -778,11 +877,11 @@ export const EFFECT_HANDLERS = {
     if(ctx.target)ctx.game.dealDamage({amount:dmg,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
   },
   // 被动语义
-  untargetableBySoldiers(ctx,e){}, igniteOnFirstAttack(ctx,e){}, ignitedHpBuff(ctx,e){},
-  ignitedDamage(ctx,e){}, adjacentAttackBuff(ctx,e){}, costDownPerFriendly(ctx,e){},
-  autoShootOnPlayOrAttack(ctx,e){}, attackPerEnemy(ctx,e){}, windfuryFlag(ctx,e){},
+  untargetableBySoldiers(ctx, e) { if(ctx.source)ctx.source.untargetableBySoldiers=true; }, igniteOnFirstAttack(ctx, e) { if(ctx.source)ctx.source.igniteOnFirstAttack=true; }, ignitedHpBuff(ctx, e) { if(ctx.source)ctx.source.ignitedHpBuff=e.amount||3; },
+  ignitedDamage(ctx, e) { if(ctx.source)ctx.source.ignitedDamage=e.amount||6; }, adjacentAttackBuff(ctx, e) { if(ctx.source)ctx.source.adjacentAttackBuff=e.amount||3; }, costDownPerFriendly(ctx, e) { if(ctx.source)ctx.source.costDownPerFriendly=e.amount||1; },
+  autoShootOnPlayOrAttack(ctx, e) { if(ctx.source)ctx.source.autoShoot=true; }, attackPerEnemy(ctx, e) { if(ctx.source)ctx.source.attackPerEnemy=e.amount||1; }, windfuryFlag(ctx, e) { if(ctx.source&&!ctx.source.keywords.includes('风怒'))ctx.source.keywords.push('风怒'); },
   undying(ctx,e){ if(ctx.source)ctx.source.undyingTurns=(e.undying||1); },
-  spellCostDown(ctx,e){},
+  spellCostDown(ctx, e) { ctx.player.spellCostDown=(ctx.player.spellCostDown||0)+(e.amount||1); },
   // —— 第11批新增 ——
   skillCostDown(ctx, e) { ctx.player.skillCostDown=(ctx.player.skillCostDown||0)+(e.amount||1); },
   summonOrionAgents(ctx, e) {
@@ -812,9 +911,9 @@ export const EFFECT_HANDLERS = {
   lockEnemyHand(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o)o.handLockedCount=(o.handLockedCount||0)+(e.count||1); },
   revealEnemyHand(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o)ctx.game.pushEvent('revealHand',{player:o.id,count:o.hand.length}); },
   // 被动语义
-  superWindfury(ctx,e){}, friendlyDamageDouble(ctx,e){}, doublePerTurn(ctx,e){},
-  skillCostDownPerUse(ctx,e){}, cannotAttackHero(ctx,e){}, immunePassive(ctx,e){},
-  onNoOtherFriendly(ctx,e){}, attackBonusIfLowHp(ctx,e){}, onAnyDeath(ctx,e){}, onRemove(ctx,e){},
+  superWindfury(ctx, e) { if(ctx.source&&!ctx.source.keywords.includes('超级风怒'))ctx.source.keywords.push('超级风怒'); }, friendlyDamageDouble(ctx, e) { if(ctx.source)ctx.source.friendlyDamageDouble=true; }, doublePerTurn(ctx, e) { if(ctx.source)ctx.source.doublePerTurn=true; },
+  skillCostDownPerUse(ctx, e) { if(ctx.source)ctx.source.skillCostDownPerUse=e.amount||1; }, cannotAttackHero(ctx, e) { if(ctx.source)ctx.source.cannotAttackHero=true; }, immunePassive(ctx, e) { if(ctx.source)ctx.source.immune=true; },
+  onNoOtherFriendly(ctx, e) { if(ctx.source)ctx.source.onNoOtherFriendly=true; }, attackBonusIfLowHp(ctx, e) { if(ctx.source)ctx.source.attackBonusIfLowHp=e.amount||1; }, onAnyDeath(ctx, e) { if(ctx.source)ctx.source.onAnyDeath=true; }, onRemove(ctx, e) { if(ctx.source)ctx.source.onRemove=true; },
   // —— 第12批新增 ——
   assimilateKilled(ctx, e) {
     const src=ctx.game.cardInstance(ctx.source?.instanceId);
@@ -826,8 +925,8 @@ export const EFFECT_HANDLERS = {
     for(const p of ctx.game.players)if(p.id!==ctx.player.id)for(const s of [...p.soldiers])ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
     ctx.game.checkDeaths();
   },
-  buffSelfInDeck(ctx, e) {},
-  shuffleToEnemyDeck(ctx, e) {},
+  buffSelfInDeck(ctx, e) { if(ctx.source){ctx.source.buffInDeck={hp:e.hp||0,attack:e.attack||0};} },
+  shuffleToEnemyDeck(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o&&ctx.source){o.deck.push(ctx.source);o.deck=ctx.game.shuffle(o.deck);} },
   discardEnemy(ctx, e) {
     const o=ctx.game.players.find(p=>p.id!==ctx.player.id);
     if(o&&o.hand.length){const id=o.hand.shift();ctx.game.discardCard(ctx.game.cardInstance(id));}
@@ -872,9 +971,9 @@ export const EFFECT_HANDLERS = {
   heroRewind(ctx, e) { ctx.player.hp=ctx.player.lastTurnHp??ctx.player.hp; },
   // 被动语义
   preventLethalOnce(ctx,e){ if(ctx.source)ctx.source.preventLethal=true; },
-  absorbDamageToAttack(ctx,e){}, overkillSplash(ctx,e){}, vanilla(ctx,e){},
-  thenSpellDamageBuff(ctx,e){}, vanishOnTurnStart(ctx,e){}, combo3(ctx,e){},
-  spellOnExtraDrawDiscard(ctx,e){}, delayedTarget(ctx,e){}, cannotAttack(ctx,e){},
+  absorbDamageToAttack(ctx, e) { if(ctx.source)ctx.source.absorbDamageToAttack=e.amount||3; }, overkillSplash(ctx, e) { if(ctx.source)ctx.source.overkillSplash=true; }, vanilla(ctx, e) {},
+  thenSpellDamageBuff(ctx, e) { if(ctx.source)ctx.source.thenSpellDamageBuff=e.amount||1; }, vanishOnTurnStart(ctx, e) { if(ctx.source)ctx.source.vanishOnTurnStart=true; }, combo3(ctx, e) { if(ctx.source)ctx.source.extraActions=(e.count||3)-1; },
+  spellOnExtraDrawDiscard(ctx, e) { if(ctx.source)ctx.source.spellOnExtraDrawDiscard=true; }, delayedTarget(ctx, e) { if(ctx.source)ctx.source.delayedTarget=e.rounds||1; }, cannotAttack(ctx, e) { if(ctx.source)ctx.source.cannotAttack=true; },
   // —— 第13批新增 ——
   balanceWeapon(ctx, e) {
     const w=ctx.player.equipment.weapon;if(!w)return;
@@ -900,7 +999,7 @@ export const EFFECT_HANDLERS = {
   // aoe with amountEqualFriendlyCount
   // 被动语义
   executeLowHp(ctx,e){ if(ctx.source)ctx.source.executeThreshold=e.executeLowHp||4; },
-  costReduceFromHand(ctx,e){}, handSpellsEcho(ctx,e){}, summonDouble(ctx,e){},
+  costReduceFromHand(ctx, e) { ctx.player.handCostReduce=(ctx.player.handCostReduce||0)+(e.amount||2); }, handSpellsEcho(ctx, e) { ctx.player.handSpellsEcho=e.turns||33550337; }, summonDouble(ctx, e) { ctx.player.summonDouble=true; },
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };
@@ -913,10 +1012,40 @@ function toTarget(t){
 }
 
 // ============ 应用一组效果 ============
+// 选择型效果返回 { paused:true } 时立刻停止；剩余效果写入
+// pendingChoice.continuation，resolveChoice 选完后从下一项继续。
 export function applyEffects(game, player, effects, opts={}){
-  for(const e of (effects||[])){
-    const handler=EFFECT_HANDLERS[e.kind]||EFFECT_HANDLERS._todo;
-    handler({game,player,source:opts.source||null,target:opts.target||null,
-      isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice},e);
+  const list = Array.isArray(effects) ? effects : (effects ? [effects] : []);
+  for(let i=0;i<list.length;i++){
+    const e=list[i];
+    const handler=EFFECT_HANDLERS[e.kind];
+    let result;
+    if (handler) {
+      result=handler({game,player,source:opts.source||null,target:opts.target||null,
+        isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice},e);
+    } else if (typeof game.resolveEffect === 'function') {
+      // 旧 kind 没有新 handler 时走引擎旧 switch；它不是占位实现。
+      // 已选分支通过 opts.choice 明确传入，避免旧路径再次当作未选择。
+      const beforePending = game.pendingChoices?.length || 0;
+      game.resolveEffect(player, e, opts.target || null, opts.choice, opts.bonus || 0, !!opts.isSpell);
+      result = (game.pendingChoices?.length || 0) > beforePending ? { paused: true } : undefined;
+    } else {
+      result=EFFECT_HANDLERS._todo({game,player,source:opts.source||null,target:opts.target||null,isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice},e);
+    }
+    if(result?.paused){
+      const pending=game.pendingChoices?.find(c=>c.playerId===player.id && c.kind===(e.kind==='choice'?'option':'bottomPick'));
+      if(pending){
+        pending.continuation={
+          playerId: player.id,
+          effects: list.slice(i+1),
+          source: opts.source || null,
+          target: opts.target || null,
+          isSpell: !!opts.isSpell,
+          bonus: opts.bonus || 0,
+        };
+      }
+      return { paused:true };
+    }
   }
+  return { paused:false };
 }

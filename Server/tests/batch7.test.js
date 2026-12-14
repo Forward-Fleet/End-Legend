@@ -38,9 +38,12 @@ test('第7批-饥饿翼手龙：击杀后抽牌', () => {
   assert.ok(g.getDef(a).passive?.rush);
 });
 
-test('第7批-进化：选一buff', () => {
+test('第7批-进化：选一buff必须等待选择', () => {
   const g=g2(),p=g.players[0];const s=put(g,'v_infantry');const before=s.hp+s.attack;
-  g.applyEffectList(p,[{kind:'choice',options:[{label:'强健',effects:[{kind:'buff',target:'unit',hp:2,attack:1}]}]}],{type:'unit',instanceId:s.instanceId},0,0,true);
+  g.applyEffectList(p,[{kind:'choice',options:[{label:'强健',effects:[{kind:'buff',target:'unit',hp:2,attack:1}]}]}],{type:'unit',instanceId:s.instanceId},null,0,true);
+  assert.equal(s.hp+s.attack,before);
+  assert.equal(g.pendingChoices.length,1);
+  assert.deepEqual(g.resolveChoice(p.id,0),{ok:true});
   assert.ok(s.hp+s.attack>before);
 });
 
@@ -60,12 +63,15 @@ test('第7批-陨石术：主目标5伤两侧3伤', () => {
   assert.equal(m.hp,15);assert.equal(l.hp,17);assert.equal(r.hp,17);
 });
 
-test('第7批-上古元素使：抉择四效果', () => {
+test('第7批-上古元素使：抉择必须等待玩家选定', () => {
   const g=g2(),p=g.players[0];const a=put(g,'v_b22_9');
   const f=put(g,'v_infantry','p2');f.hp=20;f.maxHp=20;
   g.applyEffectList(p,[{kind:'choice',options:[
     {label:'风',effects:[{kind:'damage',amount:8,target:'enemy'}]},
     {label:'火',effects:[{kind:'aoeDamage',amount:4,scope:'enemyAll'}]},
-  ]}],{type:'unit',instanceId:f.instanceId},0,0,true);
+  ]}],{type:'unit',instanceId:f.instanceId},null,0,true);
+  assert.equal(f.hp,20);
+  assert.equal(g.pendingChoices.length,1);
+  assert.deepEqual(g.resolveChoice(p.id,0),{ok:true});
   assert.equal(f.hp,12); // 风之新咒8伤
 });

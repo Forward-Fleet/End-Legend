@@ -414,7 +414,7 @@ function render(){
   $('myInfo').innerHTML=`${me?.name||''} · HP ${me?.hp??0}/${serverConfig.initialHp||30} · 结晶 ${me?.crystal??me?.mana??0}/${me?.crystalBox??me?.manaBox??0} · 手牌 ${me?.handCount??0}`;
   $('hand').innerHTML=(me?.hand||[]).map(inst=>{
     const d=cardDefs[inst.defId]||{};
-    const can=state.current===myId&&!spectator&&!state.pending&&!state.choice&&(me?.crystal??me?.mana??0)>=(d.cost??0);
+    const can=state.current===myId&&!spectator&&!state.pending&&!state.choice&&!state.pendingChoice&&(me?.crystal??me?.mana??0)>=(d.cost??0);
     return cardHtml(inst,can?`<button onclick="playCard('${inst.instanceId}')">打出</button>`:'');
   }).join('');
   // pending
@@ -423,9 +423,19 @@ function render(){
     $('pending').style.display='block';
     $('pending').innerHTML=`<b>格挡响应！</b> 消耗1结晶挡下这次伤害？ <button class="primary" onclick="send({type:'Block',accept:true})">格挡</button><button onclick="send({type:'Block',accept:false})">不格挡</button>`;
   }else if(pend){$('pending').style.display='block';$('pending').innerHTML='等待防守方响应…'}else $('pending').style.display='none';
-  // choice
+  // 选择面板有两条独立状态：出牌目标选择（choice）与结算中选择（pendingChoice）。
+  // pendingChoice 优先级更高；它出现时不能继续选目标或出牌。
   const ch=state.choice;
-  if(ch){
+  const pendingChoice=state.pendingChoice;
+  if(pendingChoice){
+    selectMode=null;
+    $('choicePanel').style.display='block';
+    if(pendingChoice.kind==='bottomPick'){
+      $('choicePanel').innerHTML=`<b>【${pendingChoice.cardName||'探底'}】</b> 点击一张加入手牌，其余留在牌库底部：<div class="pick-cards">${(pendingChoice.cards||[]).map((c,i)=>cardHtml(c,`<button onclick="resolvePendingChoice(${i})">选择</button>`)).join('')}</div>`;
+    }else{
+      $('choicePanel').innerHTML=`<b>【${pendingChoice.cardName||'抉择'}】</b> 请选择：<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${(pendingChoice.options||[]).map(o=>`<button onclick="resolvePendingChoice(${o.index})">${o.label||('选项 '+(o.index+1))}</button>`).join('')}</div>`;
+    }
+  }else if(ch){
     $('choicePanel').style.display='block';
     if(ch.kind==='target'){
       selectMode={action:{type:'ConfirmPlay'},unitIds:ch.targets.map(t=>t.instanceId).filter(Boolean),heroIds:ch.targets.map(t=>t.playerId).filter(Boolean)};
@@ -555,6 +565,7 @@ function confirmVictory(){
 }
 function playCard(id){selectMode=null;send({type:'PreparePlay',instanceId:id})}
 function confirmChoice(i){const ch=state?.choice;if(!ch)return;if(ch.kind==='bottom_pick')send({type:'ConfirmPlay',choice:i});else{const t=ch.targets[i];if(t)send({type:'ConfirmPlay',target:t.type==='hero'?{type:'hero',playerId:t.playerId}:{type:'unit',instanceId:t.instanceId}})}selectMode=null}
+function resolvePendingChoice(i){if(!state?.pendingChoice)return;selectMode=null;send({type:'ResolveChoice',choiceIndex:i})}
 function beginAttack(id,ev){ev.stopPropagation();if(!state||state.current!==myId||state.choice||state.pending)return;const unitIds=[],heroIds=[];for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}selectMode={action:{type:'Attack',attackerId:id},unitIds,heroIds};$('choicePanel').style.display='block';$('choicePanel').innerHTML=`<b>攻击</b> 点击高亮的敌方目标。<button onclick="cancelSelect()">取消</button>`;applyTargetable()}
 function beginUse(id,ev){ev.stopPropagation();if(!state||state.current!==myId||state.choice||state.pending)return;const unitIds=[],heroIds=[];for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}selectMode={action:{type:'UseBuilding',instanceId:id},unitIds,heroIds};$('choicePanel').style.display='block';$('choicePanel').innerHTML=`<b>使用建筑</b> 点击高亮的敌方目标。<button onclick="cancelSelect()">取消</button>`;applyTargetable()}
 function cancelSelect(){if(state?.choice)send({type:'CancelPlay'});selectMode=null;$('choicePanel').style.display='none';applyTargetable()}

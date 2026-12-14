@@ -103,6 +103,7 @@ export class GameV {
     this.turnCount = 0;
     this.pending = null;     // 格挡响应
     this.choice = null;      // 出牌选择
+    this.pendingChoices = []; // 选择型效果的待决队列（探底/抉择/发现）
     this.events = [];
     this.log = [];
     this.over = false;
@@ -118,6 +119,105 @@ export class GameV {
   makeInstance(id) { return makeInstance(id); }
   getDef(i) { return def(i); }
   shuffle(a) { return shuffle(a, this.rng); }
+
+  // 选择型效果的唯一入口：进入队列后停止当前结算，后续由 resolveChoice 续演。
+  queueChoice(choice) {
+    if (!choice?.playerId || !choice?.kind) return false;
+    this.pendingChoices.push(choice);
+    this.pushEvent('choiceRequested', {
+      playerId: choice.playerId,
+      kind: choice.kind,
+      cardName: choice.cardName || choice.label || '',
+      options: choice.options?.map((o, i) => ({ index: i, label: o.label || o.name || '' })) || [],
+      cards: choice.cards || [],
+    });
+    return true;
+  }
+
+  currentPendingChoice(playerId) {
+    return this.pendingChoices.find(c => c.playerId === playerId) || null;
+  }
+
+  // 客户端回传选择后继续效果链。choiceIndex 是选项或候选牌索引。
+  resolveChoice(playerId, choiceIndex) {
+    if (this.over) return { ok: false, error: '对局已结束' };
+    const idx = this.pendingChoices.findIndex(c => c.playerId === playerId);
+    if (idx < 0) return { ok: false, error: '没有待决选择' };
+    const choice = this.pendingChoices[idx];
+    const numericIndex = Number(choiceIndex);
+    if (!Number.isInteger(numericIndex) || numericIndex < 0) return { ok: false, error: '选择无效' };
+    const player = this.players.find(p => p.id === playerId);
+    if (!player?.alive) return { ok: false, error: '玩家已出局' };
+
+    if (choice.kind === 'bottomPick') {
+      const pickedId = choice.cards?.[numericIndex];
+      if (!pickedId) return { ok: false, error: '没有这张候选牌' };
+      const pickedAt = this.deck.findIndex(c => c.instanceId === pickedId);
+      if (pickedAt < 0) return { ok: false, error: '候选牌已不在牌库底部' };
+      const [picked] = this.deck.splice(pickedAt, 1);
+      player.hand.push(picked.instanceId);
+      player.handOrder.push(picked.instanceId);
+      this.pendingChoices.splice(idx, 1);
+      this.pushEvent('choiceResolved', { playerId, kind: choice.kind, index: numericIndex, card: pickedId });
+      // 探底后通常没有后续效果；若有 continuation，继续执行。
+      if (choice.continuation) this.continuePending(choice.continuation, { choice: numericIndex });
+      this.checkDeaths();
+      return { ok: true };
+    }
+
+    if (choice.kind === 'option') {
+      const option = choice.options?.[numericIndex];
+      if (!option) return { ok: false, error: '没有这个抉择选项' };
+      this.pendingChoices.splice(idx, 1);
+      this.pushEvent('choiceResolved', { playerId, kind: choice.kind, index: numericIndex, label: option.label || '' });
+      const source = choice.sourceInstanceId ? this.cardInstance(choice.sourceInstanceId) : null;
+      // 先执行选中的分支；分支若再次暂停，它会把自身后续和原续演合并。
+      const branchResult = this.continuePending({ playerId, effects: option.effects || [], source, target: choice.target || null, isSpell: !!choice.isSpell, bonus: choice.bonus || 0 }, { choice: numericIndex });
+      if (branchResult?.paused && choice.continuation) {
+        const nested = this.pendingChoices.find(c => c.playerId === playerId);
+        if (nested) {
+          const existing = nested.continuation?.effects || [];
+          nested.continuation = {
+            ...(nested.continuation || {}),
+            playerId,
+            effects: [...existing, ...(choice.continuation.effects || ([]))],
+          };
+        }
+      } else if (choice.continuation) {
+        this.continuePending(choice.continuation, { choice: numericIndex });
+      }
+      this.checkDeaths();
+      return { ok: true };
+    }
+
+    return { ok: false, error: '未知选择类型' };
+  }
+
+  // 执行一段被选择暂停的效果；执行中遇到新的选择会再次入队并停止。
+  continuePending(continuation, opts = {}) {
+    if (!continuation) return;
+    const player = continuation.player || this.players.find(p => p.id === continuation.playerId) || this.players.find(p => p.id === opts.playerId);
+    if (!player) return;
+    const effects = continuation.effects || continuation.effect || [];
+    const list = Array.isArray(effects) ? effects : [effects];
+    const previousResolved = player.__choiceResolved;
+    if (opts.choice !== undefined && opts.choice !== null) player.__choiceResolved = true;
+    try {
+      if (Array.isArray(effects)) {
+        return applyEffects(this, player, list, {
+          source: continuation.source || null,
+          target: continuation.target || null,
+          isSpell: !!continuation.isSpell,
+          bonus: continuation.bonus || 0,
+          choice: opts.choice,
+        });
+      }
+      this.resolveEffect(player, list[0], continuation.target || null, opts.choice, continuation.bonus || 0, !!continuation.isSpell);
+      return { paused: this.pendingChoices.some(c => c.playerId === player.id) };
+    } finally {
+      player.__choiceResolved = previousResolved;
+    }
+  }
 
   // 通用触发：按卡定义的 triggers 表执行
   trigger(triggerName, inst, opts = {}) {
@@ -268,8 +368,31 @@ export class GameV {
         if (arm.durability <= 0) { delete tHero.equipment.armor; this.discardCard(arm); }
       }
     }
+    // 探索安戈洛：当你即将被伤害时，改为从公共牌库"发现"1张牌（每次伤害替代一次）。
+    if (tHero && tHero.discoverInsteadOfDamage && dmg > 0) {
+      tHero.discoverInsteadOfDamage = false;
+      const idx = this.deck.findIndex(() => true);
+      if (idx >= 0) {
+        const found = this.deck.splice(idx, 1)[0];
+        tHero.hand.push(found.instanceId);
+        tHero.handOrder.push(found.instanceId);
+        this.pushEvent('discoverInsteadOfDamage', { playerId: tHero.id, card: found.instanceId });
+        return { discovered: true };
+      }
+    }
     // 扣血
-    if (tInst) tInst.hp -= dmg;
+    if (tInst) {
+      // 吸收伤害转攻击（阳雷狮鹫）
+      if (tInst.absorbDamageToAttack) { const absorbed=Math.min(dmg,tInst.absorbDamageToAttack); tInst.attack=(tInst.attack||0)+absorbed; tInst.baseAttack=(tInst.baseAttack||0)+absorbed; dmg-=absorbed; }
+      tInst.hp -= dmg;
+      tInst.lastOverkill = dmg > 0 && tInst.hp < 0 ? -tInst.hp : 0;
+      // 被击中原地消灭（诅咒之刃持有者被击中即死）
+      if (tInst.dieOnHit && dmg>0) { this.instantKill(tInst); }
+      // 受击后自毁（被装在套子中的人之类）
+      if (tInst.destroyOnDamaged && dmg>0) { this.instantKill(tInst); }
+      // 受击后分裂（腕足）
+      if (tInst.splitOnDamaged) this.trigger('turnEnd',tInst,{});
+    }
     if (tHero) tHero.hp -= dmg;
 
     // 反击（来自单位/英雄的攻击，非法术；被反击者不再反击）
@@ -329,8 +452,19 @@ export class GameV {
           if (!inst.instantKilled && def(inst).triggers?.deathrattle) {
             this.trigger('deathrattle', inst, {});
           }
+          // 复制来的亡语（厄运轮回）：随该士兵死亡一起触发
+          if (!inst.instantKilled && inst.copiedDeathrattleEffects?.length) {
+            applyEffects(this, p, inst.copiedDeathrattleEffects, { source: inst, target: null });
+          }
+          // 额外授予的亡语（守夜人誓言等）
+          if (!inst.instantKilled && inst.extraDeathrattle) {
+            applyEffects(this, p, [inst.extraDeathrattle], { source: inst, target: null });
+          }
           p.soldiers = p.soldiers.filter(c => c !== inst);
           this.discardCard(inst);
+          // 本轮死亡士兵记录（永冬统领等按"本轮次内所有死亡士兵"结算）
+          this.deathsThisRound = this.deathsThisRound || [];
+          this.deathsThisRound.push({ defId: inst.defId, ownerId: p.id, instanceId: inst.instanceId });
           this.pushEvent('death', { instanceId: inst.instanceId });
         }
       }
@@ -406,7 +540,7 @@ export class GameV {
   }
 
   preparePlay(playerId, instanceId) {
-    if (this.over || this.choice || this.pending) return { ok:false, error:'当前无法出牌' };
+    if (this.over || this.choice || this.pending || this.pendingChoices.length) return { ok:false, error:'当前无法出牌：请先完成待决选择' };
     const p = this.players.find(x => x.id === playerId);
     if (!p || !p.alive || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
     const inst = this.cardInstance(instanceId);
@@ -524,6 +658,7 @@ export class GameV {
   }
 
   playCard(playerId, instanceId, target = null, index = null) {
+    if (this.pendingChoices.length) return { ok:false, error:'请先完成当前选择' };
     const p = this.players.find(x => x.id === playerId);
     if (!p || !p.alive || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
     const inst = this.cardInstance(instanceId);
@@ -539,9 +674,9 @@ export class GameV {
       isSecret, name:d.name, target });
     this.pushLog(`${p.name} 打出 ${d.name}。`);
 
-    if (d.type === 'soldier' || d.type === 'building' || d.type === 'equipment') {
+    if (d.type === 'soldier' || d.type === 'building' || d.type === 'landmark' || d.type === 'equipment') {
       if (d.type === 'soldier' && p.soldiers.length >= this.config.maxSoldiers) return { ok:false, error:'士兵区已满' };
-      if (d.type === 'building' && p.buildings.length >= this.config.maxBuildings) return { ok:false, error:'建筑区已满' };
+      if ((d.type === 'building' || d.type === 'landmark') && p.buildings.length >= this.config.maxBuildings) return { ok:false, error:'建筑区已满' };
       this.enterBattle(p, inst, 'placed');
       this.pushEvent('deploy', { playerId, instanceId });
       // 战吼（含回响计数）
@@ -553,7 +688,11 @@ export class GameV {
       p.enchantment = 0; // 触发即清空
       this.applyEffectList(p, effect, target, index, bonus, true);
       // 记录上一张法术效果（供镜中故我复制）
-      if (effect && !Array.isArray(effect) && effect.kind !== 'mirrorSpell') p.lastSpellEffect = { ...effect };
+      // 记录上一张法术的完整效果列表（镜中故我重放用，含多段法术）
+      const recorded = Array.isArray(effect) ? effect : [effect];
+      if (recorded.length && !(recorded.length === 1 && recorded[0].kind === 'mirrorSpell')) {
+        p.lastSpellEffect = JSON.parse(JSON.stringify(recorded));
+      }
       this.pushEvent('spellEffect', { playerId, instanceId, target });
       this.discardCard(inst);
       this.pushEvent('toDiscard', { instanceId });
@@ -571,6 +710,8 @@ export class GameV {
     inst.entrySource = source;
     inst.canAttackTurn = this.round + 1;
     const passive = def(inst).passive || {};
+    // 把 passive 的全部字段复制到实例（引擎各处按需读取）
+    for (const [k,v] of Object.entries(passive)) inst[k]=v;
     if (hasKw(inst,'冲锋') || passive.charge || hasKw(inst,'突袭') || passive.rush) inst.canAttackTurn = this.round;
     inst.attackUsedThisTurn = false;
     inst.extraActions = (hasKw(inst,'连击') || passive.combo) ? 1 : 0;
@@ -598,7 +739,7 @@ export class GameV {
       if (passive.secret) inst.secretRevealed = false;
       if (passive.escalatingDamage) inst.escalateN = 1;
       if (passive.holyShield > 1) inst.holyShield = passive.holyShield;
-    } else if (def(inst).type === 'building') p.buildings.push(inst);
+    } else if (def(inst).type === 'building' || def(inst).type === 'landmark') p.buildings.push(inst);
     else if (def(inst).type === 'equipment') {
       const old = p.equipment[inst.slot];
       if (old) this.discardCard(old);
@@ -628,8 +769,15 @@ export class GameV {
 
   applyEffectList(p, effect, target, index, bonus = 0, isSpell = false) {
     if (!effect) return;
-    if (Array.isArray(effect)) { for (const e of effect) this.resolveEffect(p, e, target, index, bonus, isSpell); }
-    else this.resolveEffect(p, effect, target, index, bonus, isSpell);
+    if (Array.isArray(effect)) {
+      // 数组必须一次性进入可中断执行器：choice/bottomPick 暂停后，
+      // 后面的效果保存在 continuation 中，不能被旧逐个调用越过去。
+      // index 仅在续演已选分支时传数字；首次结算传 null 表示尚未选择，
+      // 不能把目标索引 0 当作抉择已选第 0 项。
+      const choice = typeof index === 'number' && index >= 0 && p.__choiceResolved ? index : undefined;
+      return applyEffects(this, p, effect, { target, source: p.__source || null, isSpell, bonus, choice });
+    }
+    this.resolveEffect(p, effect, target, index, bonus, isSpell);
   }
 
   resolveEffect(p, effect, target, index, bonus = 0, isSpell = false) {
@@ -688,7 +836,8 @@ export class GameV {
       'balanceWeapon','conditionalBuffSelf','noDrawTurns','destroyFriendly','buffNextSoldier',
       'grantRushAll','executeLowHp','costReduceFromHand','handSpellsEcho','summonDouble'];
     if (NEW_KINDS.includes(effect.kind)) {
-      applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
+      const choice = typeof index === 'number' && index >= 0 && p.__choiceResolved ? index : undefined;
+      applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus, choice });
       return;
     }
     const amt = (effect.amount || 0) + (isSpell ? bonus : 0);
@@ -757,7 +906,18 @@ export class GameV {
         }
         break;
       }
-      case 'bottomPick': this.draw(p, 1); break; // 简化：探底≈摸1张
+      case 'bottomPick': {
+        this.queueChoice({
+          playerId: p.id,
+          kind: 'bottomPick',
+          cardName: '探底',
+          target: target || null,
+          isSpell,
+          bonus,
+          cards: this.deck.slice(0, effect.count || 3).map(c => c.instanceId),
+        });
+        break;
+      }
       case 'drawBoth': { this.draw(p,effect.amount||1); const o=this.players.find(x=>x.id!==p.id); if(o) this.draw(o,effect.amount||1); break; }
       case 'drawSpell': {
         for (let k=0;k<(effect.amount||1);k++) {
@@ -787,8 +947,10 @@ export class GameV {
         break;
       }
       case 'setMaxHp1': { const i=this.cardInstance(target?.instanceId); if(i){i.maxHp=1;i.hp=Math.min(i.hp,1);} break; }
-      case 'mirrorSpell': { // 简化：视为上一张法术的伤害效果（记忆在 p.lastSpellEffect）
-        const eff=p.lastSpellEffect; if(eff) this.resolveEffect(p,eff,target,index,bonus,isSpell);
+      case 'mirrorSpell': {
+        // 视为上一张法术：按其完整效果列表重放（消耗已在出牌时按记录值判定）
+        const eff = p.lastSpellEffect;
+        if (eff?.length) this.applyEffectList(p, eff, target, null, bonus, true);
         break;
       }
       case 'buff': {
@@ -895,8 +1057,23 @@ export class GameV {
         break;
       }
       case 'chaosDamage': {
-        // 简化：对所有其他单位造成1点伤害
-        for(const pl of this.players) for(const s of [...pl.soldiers]) this.dealDamage({amount:1,source:{type:'spell',playerId:p.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
+        // 灰烬使徒：把你的手牌、场上友方士兵、对手手牌依次编号 1..N，
+        // 对其中每个士兵按其编号造成等量伤害（手牌参与编号计数，本身不受伤）。
+        const opponent = this.players.find(x => x.id !== p.id && x.alive);
+        let n = 0;
+        for (const _ of p.hand) n++;
+        for (const s of [...p.soldiers]) {
+          n++;
+          this.dealDamage({ amount:n, source:{type:'spell',playerId:p.id}, target:{type:'unit',instanceId:s.instanceId}, tags:{}, fromSpell:true });
+        }
+        if (opponent) {
+          for (const _ of opponent.hand) n++;
+          for (const s of [...opponent.soldiers]) {
+            n++;
+            this.dealDamage({ amount:n, source:{type:'spell',playerId:p.id}, target:{type:'unit',instanceId:s.instanceId}, tags:{}, fromSpell:true });
+          }
+        }
+        this.checkDeaths();
         break;
       }
     }
@@ -904,54 +1081,110 @@ export class GameV {
 
   // ---------- 攻击 ----------
   attack(playerId, attackerId, target) {
-    if (this.over || this.pending) return { ok:false, error:'当前无法攻击' };
+    if (this.over || this.pending || this.pendingChoices.length) return { ok:false, error:'当前无法攻击：请先完成待决选择' };
     const p = this.players.find(x => x.id === playerId);
     if (!p || !p.alive || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
     if (!target) return { ok:false, error:'没有目标' };
-    if (target.type === 'hero' && target.playerId === playerId) return { ok:false, error:'不能攻击自己' };
     const a = this.cardInstance(attackerId);
     if (!a || this.ownerOf(a)?.id !== playerId) return { ok:false, error:'不是你的单位' };
     if (!p.soldiers.includes(a)) return { ok:false, error:'士兵不在战场上' };
     if (a.frozen > 0 || a.dormant > 0) return { ok:false, error:'该士兵无法行动' };
     if (a.stealth) { a.stealth = false; this.pushEvent('reveal', { instanceId:a.instanceId }); }
-    // 嘲讽校验
+    // 不能攻击英雄的标记（回声公司执行部、Tempestissimo）
+    if (target.type === 'hero' && a.cannotAttackHero) return { ok:false, error:'该士兵不能攻击英雄' };
+    if (target.type === 'hero' && target.playerId === playerId) return { ok:false, error:'不能攻击自己' };
+    // 无法被士兵选中的目标（异鬼、Tempestissimo）
+    if (target.type === 'unit') {
+      const tu = this.cardInstance(target.instanceId);
+      if (tu?.untargetableBySoldiers) return { ok:false, error:'该单位无法被士兵选中' };
+    }
+    // 嘲讽校验（嘲讽只限制单体点对点攻击）
     const foe = this.players.find(x => x.id === target.playerId) || this.ownerOf(this.cardInstance(target.instanceId));
     if (foe) {
       const taunters = foe.soldiers.filter(s => s.taunt);
-      if (taunters.length) {
+      if (taunters.length && !taunters.some(s=>s.untargetableBySoldiers)) {
         if (target.type === 'hero' || !taunters.some(s => s.instanceId === target.instanceId))
           return { ok:false, error:'必须先攻击带嘲讽的单位' };
       }
     }
-    if (this.round < (a.canAttackTurn || 0)) return { ok:false, error:'该士兵还不能攻击' };
+    // 提前选择目标（Tempestissimo：必须提前1轮次选目标）
+    if (a.delayedTarget) {
+      if (!a.designatedTargetRound || a.designatedTargetRound > this.round) {
+        if (!a.designatedTarget) { a.designatedTarget = target; a.designatedTargetRound = this.round + 1; return {ok:true, pendingTarget:true}; }
+        if (JSON.stringify(a.designatedTarget) !== JSON.stringify(target)) return {ok:false, error:'目标已提前指定'};
+      }
+    }
+    if (this.round < (a.canAttackTurn || 0) && !a.forceAttack) return { ok:false, error:'该士兵还不能攻击' };
     if (a.attackUsedThisTurn && a.extraActions <= 0) return { ok:false, error:'该士兵本回合已行动' };
     if (hasKw(a,'剧毒') && !a.poisonUsed && target.type === 'unit') {
       a.poisonUsed = true;
       this.instantKill(this.cardInstance(target.instanceId));
       this.pushEvent('poison', { attackerId, targetId:target.instanceId });
     } else {
+      // 跳过攻击换增益（守夜人、铁舰队）
+      if (a.skipAttackForBuff) { const o=this.ownerOf(a); a.hp+=a.skipAttackForBuff; a.maxHp=Math.max(a.maxHp,a.hp); this.finishAttack(a); return {ok:true, skipped:true}; }
+      if (a.skipAttackForDamage) { a.hp-=a.skipAttackForDamage; const t=this.cardInstance(target.instanceId)||this.players.find(x=>x.id===target.playerId); if(t) this.dealDamage({amount:1,source:{type:'unit',instanceId:a.instanceId},target:target,tags:{noBlock:true}}); this.checkDeaths(); this.finishAttack(a); return {ok:true}; }
       // 风怒：一次行动打多下，每下独立反击；连击：两次独立行动
       const hits = hasKw(a,'超级风怒') ? 3 : hasKw(a,'风怒') ? 2 : 1;
+      let atk = a.attack || 0;
+      // 攻击力随敌方士兵数增加（北境无畏者）
+      if (a.attackPerEnemy) atk += this.players.filter(x=>x.id!==playerId&&x.alive).reduce((n,x)=>n+x.soldiers.length,0)*a.attackPerEnemy;
+      // 攻击力随己方低血加成（双鳍鲨）
+      if (a.attackBonusIfLowHp && p.hp<20) atk += a.attackBonusIfLowHp;
+      // 对方回合伤害+2（焦油元素）
+      if (a.enemyTurnAttackBuff && this.currentPlayer?.id !== playerId) atk += a.enemyTurnAttackBuff;
       for (let h = 0; h < hits; h++) {
         this.pushEvent('attackHit', { attackerId, target, hit:h, total:hits });
-        this.dealDamage({ amount:a.attack||0,
-          source:{ type:'unit', instanceId:a.instanceId }, target, tags:{} });
+        this.dealDamage({ amount:atk, source:{ type:'unit', instanceId:a.instanceId }, target, tags:{} });
+        // 攻击后自伤（攻击者伤害反弹给英雄）
+        if (a.attackerTakeDamage) { p.hp-=a.attackerTakeDamage; this.pushEvent('attackerDamage',{playerId:playerId,amount:a.attackerTakeDamage}); }
+        // 吸收所受伤害转为攻击（阳雷狮鹫）：在dealDamage里处理
+        // 点燃（火把）
+        if (a.igniteOnFirstAttack && !a.ignited) { a.ignited=true; a.hp+=(a.ignitedHpBuff||3); a.attack=a.ignitedDamage||6; }
+        // 自动射击（十字弩机）
+        if (a.autoShoot && target.type==='unit') this.autoShoot(a,target);
+      }
+      // 超杀溢出传递：把溢出伤害传到两侧
+      if (a.overkillSplash && target.type==='unit') {
+        const tu=this.cardInstance(target.instanceId);
+        if (tu&&tu.lastOverkill>0) this.overkillSplash(a,target,tu.lastOverkill);
       }
       // 横扫：左右 N 张受相同伤害，只有中间反击（在 dealDamage 中反击已由主目标触发）
       for (const kw of ['横扫I','横扫II']) if (hasKw(a,kw)) {
         const n = kw === '横扫I' ? 1 : 2;
         this.splash(a, target, n);
       }
+      // 攻击后进入休眠（激活的庇护所）
+      if (a.selfDormantOnAttack || a.selfDormant) a.dormant = 1;
+      // 沉默攻击者（教团）
+      if (a.silenceAttacker) { const tu=this.cardInstance(target.instanceId); if(tu){tu.keywords=[];tu.holyShield=0;} }
+      // 攻击后分裂（腕足）
+      if (a.splitOnAttack) this.trigger('turnEnd',a,{});
+      // 攻击后抽牌（利润匕首）
+      if (a.drawOnAttack) this.draw(p,a.drawOnAttack);
+      // 攻击后弃对手牌（骨棘巨剑）
+      if (a.discardEnemyOnAttack) { const o=this.players.find(x=>x.id!==playerId); if(o&&o.hand.length){const id=o.hand.shift();this.discardCard(this.cardInstance(id));} }
     }
-    if (a.attackUsedThisTurn) {
-      // 额外行动（连击）：消耗一次 extraActions
-      a.extraActions -= 1;
-    } else {
-      // 第一次正常行动：不消耗 extraActions（它代表额外次数）
-      a.attackUsedThisTurn = true;
-    }
+    this.finishAttack(a);
     this.checkDeaths();
     return { ok:true };
+  }
+
+  finishAttack(a) {
+    if (a.attackUsedThisTurn) a.extraActions -= 1;
+    else a.attackUsedThisTurn = true;
+  }
+
+  autoShoot(src,target) {
+    // 十字弩机：自动攻击另一个随机敌人，无视反击
+    const foes=this.players.filter(p=>p.id!==this.ownerOf(src)?.id).flatMap(p=>p.soldiers).filter(s=>s.instanceId!==target.instanceId);
+    if(foes.length){const t=foes[Math.floor(this.rng()*foes.length)];this.dealDamage({amount:src.attack||0,source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:t.instanceId},tags:{counter:true,noBlock:true}});}
+  }
+
+  overkillSplash(src,target,dmg) {
+    const foe=this.ownerOf(this.cardInstance(target.instanceId));
+    if(!foe)return;const idx=foe.soldiers.findIndex(s=>s.instanceId===target.instanceId);
+    for(const j of [idx-1,idx+1]){const s=foe.soldiers[j];if(s)this.dealDamage({amount:dmg,source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:s.instanceId},tags:{counter:true}});}
   }
 
   splash(a, target, n) {
@@ -972,20 +1205,24 @@ export class GameV {
 
   // ---------- 建筑 ----------
   useBuilding(playerId, instanceId, target) {
+    if (this.pendingChoices.length) return { ok:false, error:'请先完成当前选择' };
     const p = this.players.find(x => x.id === playerId);
     if (!p || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
     const inst = this.cardInstance(instanceId);
     if (!inst || !p.buildings.includes(inst)) return { ok:false, error:'建筑不在场上' };
     inst.durability -= 1;
-    if (inst.durability <= 0) { p.buildings = p.buildings.filter(c => c !== inst); this.discardCard(inst); }
     const d = def(inst);
-    const effect = d.effect || this.inferEffect(inst);
-    this.resolveEffect(p, effect, target, null, 0, false);
+    // 地标"开启"效果：triggers.onPlay 或显式 effect
+    const effects = d.triggers?.onPlay || d.effect || this.inferEffect(inst);
+    this.applyEffectList(p, effects, target, null, 0, false);
+    if (inst.durability <= 0) { p.buildings = p.buildings.filter(c => c !== inst); this.discardCard(inst); }
+    this.checkDeaths();
     return { ok:true };
   }
 
   // ---------- 技能（主动能力） ----------
-  useSkill(playerId, instanceId) {
+  useSkill(playerId, instanceId, target = null) {
+    if (this.pendingChoices.length) return { ok:false, error:'请先完成当前选择' };
     const p = this.players.find(x => x.id === playerId);
     if (!p || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
     const inst = this.cardInstance(instanceId);
@@ -998,13 +1235,17 @@ export class GameV {
     if (p.crystal < (d.skill.cost||0)) return { ok:false, error:'结晶不足' };
     p.crystal -= d.skill.cost||0;
     inst.skillUsedRound = this.turnCount;
-    this.pushEvent('skill', { instanceId, effect:d.skill.effect });
+    const skillEffects = d.skill.effects || d.skill.effect || [];
+    this.pushEvent('skill', { instanceId, effects: skillEffects });
     this.pushLog(`${p.name} 使用 ${d.name} 的技能。`);
+    this.applyEffectList(p, skillEffects, target, null, 0, false);
+    this.checkDeaths();
     return { ok:true };
   }
 
   // ---------- 结束回合 ----------
   endTurn(playerId) {
+    if (this.pendingChoices.length) return { ok:false, error:'请先完成当前选择' };
     const p = this.players.find(x => x.id === playerId);
     if (!p || p.id !== this.currentPlayer.id || this.over) return { ok:false, error:'现在不是你的回合' };
     // 当前玩家场上单位：回合结束触发
@@ -1014,8 +1255,18 @@ export class GameV {
       for (const s of [...pl.soldiers]) {
         if (s.frozen > 0) s.frozen -= 1;
         if (s.dormant > 0) s.dormant -= 1;
-        if (s.undyingTurns > 0) { s.undyingTurns -= 1; if (s.undyingTurns === 0 && s.hp <= 0) { /* 不屈结束进弃牌 */ } }
+        if (s.undyingTurns > 0) { s.undyingTurns -= 1; if (s.undyingTurns === 0 && s.hp <= 0) { pl.soldiers=pl.soldiers.filter(x=>x!==s); this.discardCard(s); this.pushEvent('death',{instanceId:s.instanceId}); } }
         if (s.infection > 0) { s.hp -= 4 * s.infection; this.pushEvent('burn', { instanceId:s.instanceId }); }
+        // 延迟召唤（克罗什之子）
+        if (s.delayedSummon) { s.delayedSummon.rounds-=1; if(s.delayedSummon.rounds<=0){const t=this.makeInstance(s.delayedSummon.tokenId);this._index.set(t.instanceId,t);this.enterBattle(pl,t,'summoned');delete s.delayedSummon;} }
+        // 回合开始消失（Necro-呕吐者）
+        if (s.vanishOnTurnStart) { this.instantKill(s); }
+        // 手牌上限加成（迅龙图腾）
+        if (s.handLimitBonus) pl.handLimitBonus=(pl.handLimitBonus||0)+s.handLimitBonus;
+        // 费用逐轮降低（钟楼巨像）
+        if (s.costDownPerRound) s.costOverride=Math.max(0,(def(s).cost||0)-(this.round*s.costDownPerRound));
+        // 休眠直到场上有N个士兵（守墓石雕）
+        if (s.dormantUntilSoldiers && pl.soldiers.length>=s.dormantUntilSoldiers) s.dormant=0;
       }
     }
     while (p.hand.length > this.config.handLimit) {
@@ -1027,12 +1278,23 @@ export class GameV {
     }
     const prev = this.current;
     this.advanceTurn();
+    this.deathsThisRound = [];
     this.turnCount += 1;
     if (this.current <= prev) this.round += 1;
     const np = this.currentPlayer;
-    if (this.round >= 2) this.draw(np, 2);
+    if (this.round >= 2 && !np.noDrawFlag) this.draw(np, 2);
+    // noDrawFlag 只作用一轮
+    if (np.noDrawFlag && (!np.noDrawUntil || this.round>=np.noDrawUntil)) np.noDrawFlag=false;
     this.refill(np, this.round);
-    for (const s of np.soldiers) { s.attackUsedThisTurn = false; s.extraActions = hasKw(s,'连击') ? 1 : 0; }
+    for (const s of np.soldiers) {
+      s.attackUsedThisTurn = false;
+      s.extraActions = hasKw(s,'连击') ? 1 : 0;
+      if (s.combo3) s.extraActions=Math.max(s.extraActions,s.combo3);
+      // chargeIfLowHp：低血时冲锋
+      if (s.chargeIfLowHp && np.hp<=s.chargeIfLowHp) s.canAttackTurn=this.round;
+      // 每回合×2伤害（回声公司效能部长）
+      if (s.doublePerTurn) { s.attack=(s.baseAttack||0)*Math.pow(2,this.round-1); }
+    }
     // 新回合玩家场上单位：回合开始触发
     for (const s of [...np.soldiers]) this.trigger('turnStart', s, {});
     this.checkDeaths();
@@ -1064,6 +1326,27 @@ export class GameV {
         kind:this.choice.kind, cardName:this.choice.cardName,
         targets:this.choice.targets||[], cards:this.choice.cards||[],
       } : null,
+      pendingChoice: (() => {
+        const c = this.pendingChoices.find(x => x.playerId === playerId);
+        if (!c) return null;
+        if (c.kind === 'bottomPick') {
+          return {
+            kind: c.kind,
+            cardName: c.cardName || '探底',
+            cards: (c.cards || []).map(id => this.cardInstance(id)).filter(Boolean).map(inst => {
+              const d = def(inst);
+              return { instanceId: inst.instanceId, defId: inst.defId, name: d.name, cost: d.cost ?? inst.costOverride ?? 0, type: d.type, rarity: d.rarity, faction: d.faction, text: d.text || '', hp: inst.hp, armor: inst.armor, attack: inst.attack };
+            }),
+            options: [],
+          };
+        }
+        return {
+          kind: c.kind,
+          cardName: c.cardName || '',
+          cards: [],
+          options: (c.options || []).map((o, i) => ({ index: i, label: o.label || '' })),
+        };
+      })(),
       events: this.events.map(e => ({ ...e })),
       players: this.players.map(p => ({
         id:p.id, name:p.name, hp:p.hp, alive:p.alive,
