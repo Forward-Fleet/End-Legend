@@ -654,7 +654,12 @@ export class GameV {
       'dormantTarget','wakeTarget','setSelfHp','setHpToTwoBeasts','returnAllSoldiersAndHand',
       'selfRemove','rewindDeckTop','randomDamageTarget3','attackRandom','attackRandomFriendlySelfDestructIfKill',
       'removeNextNonHandSoldier','grantResistToSummoner','discoverInsteadOfDamage','echoIfHitFriendly',
-      'fateRewrite','costDownPerRound','noDraw'];
+      'fateRewrite','costDownPerRound','noDraw',
+      'drawLastUsed','fastForwardRound','conditionalDamageBuff','sendSoldiersToFuture',
+      'setGlobalTurnTimer','heroDispel','delayedDamage','discoverWithDamage','shuriken',
+      'lockAttack','freezeAndBurst','destroyOneEnemy','removeDeckTop','chargeIfLowHp',
+      'skipAttackForBuff','silenceAttacker','attackerTakeDamage','skipAttackForDamage',
+      'rewind','rewindInfinite','echoIfWounded'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

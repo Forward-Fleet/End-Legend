@@ -67,8 +67,10 @@ export const EFFECT_HANDLERS = {
     const amt=e.amount||1;
     if (ctx.target && ctx.target.hp!==undefined) { const i=ctx.game.cardInstance(ctx.target.instanceId); if(i) i.armor+=amt; }
     else {
+      // 英雄护甲：target='hero' 或 target 为空都给英雄
       const eq=ctx.player.equipment.armor;
       if(eq) eq.armor=(eq.armor||0)+amt;
+      else { const a=ctx.game.makeInstance('v_royal_guard');ctx.game._index.set(a.instanceId,a);a.armor=amt;a.durability=99;ctx.player.equipment.armor=a; }
     }
   },
   overload(ctx, e) { ctx.player.overloadNext += (e.amount||1); },
@@ -681,6 +683,48 @@ export const EFFECT_HANDLERS = {
   grantResistToSummoner(ctx,e){}, discoverInsteadOfDamage(ctx,e){}, echoIfHitFriendly(ctx,e){},
   fateRewrite(ctx,e){ if(ctx.source)ctx.source.immortalPending=true; },
   costDownPerRound(ctx,e){}, noDraw(ctx,e){},
+  // —— 第9批新增 ——
+  drawLastUsed(ctx, e) {
+    const id=ctx.player.lastSpellPlayed;
+    if(id&&!ctx.player.hand.includes(id)){const c=ctx.game.cardInstance(id);if(c){ctx.player.hand.push(id);ctx.player.handOrder.push(id);}}
+    else ctx.game.draw(ctx.player,1);
+  },
+  fastForwardRound(ctx, e) { ctx.game.round+=1; },
+  conditionalDamageBuff(ctx, e) {
+    const wounded=ctx.player.soldiers.some(s=>s.hp<s.maxHp);
+    if(wounded&&ctx.source){ctx.source.attack+=(e.amount||0);ctx.source.baseAttack=(ctx.source.baseAttack||0)+(e.amount||0);}
+  },
+  sendSoldiersToFuture(ctx, e) { for(const s of ctx.player.soldiers)if(s!==ctx.source)s.dormant=(e.rounds||3); },
+  setGlobalTurnTimer(ctx, e) { ctx.game.turnSeconds=e.seconds||12; },
+  heroDispel(ctx, e) { ctx.player.heroDispel=(e.turns||3); },
+  delayedDamage(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){i.pendingDamage=(i.pendingDamage||0)+(e.amount||0);}
+  },
+  discoverWithDamage(ctx, e) {
+    ctx.game.pushEvent('discoverDamage',{count:e.amount||2,damage:e.damageEach||0});
+  },
+  shuriken(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+    for(let k=0;k<(e.count||2);k++){const t=foes[Math.floor(ctx.game.rng()*foes.length)];if(t)ctx.game.dealDamage({amount:e.amount||20,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{true:true},fromSpell:true});}
+  },
+  lockAttack(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i)i.attack=e.value||33550337; },
+  freezeAndBurst(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){i.frozen=1;i.burstOnThaw=(i.maxHp-i.hp);}
+  },
+  destroyOneEnemy(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+    if(foes.length){const t=foes[Math.floor(ctx.game.rng()*foes.length)];ctx.game.instantKill(t);ctx.game.pushEvent('remove',{instanceId:t.instanceId});}
+  },
+  removeDeckTop(ctx, e) {
+    // 移除敌方牌库顶N张（简化：从公共牌库顶移除）
+    for(let k=0;k<(e.count||3);k++)if(ctx.game.deck.length)ctx.game.deck.pop();
+  },
+  // 被动语义
+  chargeIfLowHp(ctx,e){}, skipAttackForBuff(ctx,e){}, silenceAttacker(ctx,e){},
+  attackerTakeDamage(ctx,e){}, skipAttackForDamage(ctx,e){}, rewind(ctx,e){},
+  rewindInfinite(ctx,e){}, echoIfWounded(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };
