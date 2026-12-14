@@ -250,8 +250,76 @@ export const EFFECT_HANDLERS = {
     const has = ctx.game.players.some(p=>p.soldiers.some(s=>s.defId==='v_eden'));
     if (!has) { const t=ctx.game.makeInstance('v_eden'); ctx.game._index.set(t.instanceId,t); ctx.game.enterBattle(ctx.player,t,'summoned'); }
   },
+  // —— 检索（与 game_v.js 旧 switch 一致）——
+  discover(ctx, e) {
+    // 从牌堆顶往底遍历，取对应张数的满足条件的牌（非三选一）
+    const {game,player}=ctx;
+    for(let k=0;k<(e.count||e.amount||1);k++){
+      const idx=game.deck.findIndex(x=>!e.type||game.getDef(x).type===e.type);
+      if(idx>=0){const c=game.deck.splice(idx,1)[0];player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);game._index.set(c.instanceId,c);}
+      else break;
+    }
+  },
+  // —— 第2批新增 ——
+  choice(ctx, e) {
+    // 抉择：Demo 阶段取第一个选项（生产版应下发选择请求给玩家）
+    const opts=e.options||[];
+    const idx=ctx.choice||0;
+    const picked=opts[idx]||opts[0];
+    if(picked?.effects) applyEffects(ctx.game,ctx.player,picked.effects,{source:ctx.source,target:ctx.target,isSpell:ctx.isSpell,bonus:ctx.bonus,choice:ctx.choice});
+    ctx.game.pushEvent('choiceMade',{card:ctx.game.getDef(ctx.source)?.name,label:picked?.label||''});
+  },
+  drawTopReduceCostIfSoldier(ctx, e) {
+    const {game,player}=ctx;
+    const idx=game.deck.length-1;
+    if(idx<0)return;
+    const c=game.deck.pop();
+    player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);
+    game._index.set(c.instanceId,c);
+    if(game.getDef(c).type==='soldier') c.costOverride=Math.max(0,(game.getDef(c).cost||0)-1);
+  },
+  giveAllEnemySecretFlower(ctx, e) {
+    for(const pl of ctx.game.players){
+      if(pl.id===ctx.player.id)continue;
+      for(const s of pl.soldiers){s.secretRevealed=false;s.hasFlowerSecret=true;}
+    }
+  },
+  cloneSelf(ctx, e) {
+    const {game,player,source}=ctx;
+    if(!source)return;
+    for(let k=0;k<(e.count||1);k++){
+      const t=game.makeInstance(source.defId);game._index.set(t.instanceId,t);game.enterBattle(player,t,'summoned');
+    }
+  },
+  gainArmorEqualFriendlyAttack(ctx, e) {
+    const atk=(ctx.player.soldiers||[]).reduce((a,s)=>a+(s.attack||0),0);
+    const eq=ctx.player.equipment.armor;
+    if(eq)eq.armor=(eq.armor||0)+atk;
+  },
+  grantRush(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId); if(i)i.canAttackTurn=ctx.game.round; },
+  clearOverload(ctx, e) { ctx.player.overloadNext=0; },
+  deckSoldiersDamage(ctx, e) {
+    // 对牌库中所有士兵造成伤害：移除它们（简化为消灭）
+    const {game,player}=ctx;
+    game.deck=game.deck.filter(c=>{
+      if(game.getDef(c).type==='soldier'){game._index.delete(c.instanceId);return false;}
+      return true;
+    });
+  },
+  fullMoonBuff(ctx, e) {
+    for(const s of ctx.player.soldiers){s.keywords.push('超级吸血');s.attack=(s.attack||0)+1;}
+  },
+  absorbBigDamage(ctx, e) { /* 被动：由伤害链处理 */ },
+  adjacentFriendlyAttackBuff(ctx, e) { /* 被动：由攻击计算处理 */ },
+  conditionalBuff(ctx, e) { /* 被动：连击条件满足时由攻击处理 */ },
+  absorbForHero(ctx, e) { /* 被动：由伤害链处理 */ },
+  damageEqualFriendlyRaces(ctx, e) {
+    const races=new Set(ctx.player.soldiers.map(s=>ctx.game.getDef(s).faction).filter(Boolean));
+    const amt=races.size;
+    if(ctx.target)ctx.game.dealDamage({amount:amt,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
+  },
   // —— 占位（明确标注未实现）——
-  _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.game.getDef(ctx.source)?.name||''}: ${e.note||e.kind||''}`); },
+  _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };
 
 // 把 target 转成引擎 dealDamage 需要的格式

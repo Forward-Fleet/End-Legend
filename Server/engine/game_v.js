@@ -545,9 +545,9 @@ export class GameV {
       // 注能：作用于下一张法术的所有数值
       const bonus = p.enchantment;
       p.enchantment = 0; // 触发即清空
-      this.resolveEffect(p, effect, target, index, bonus, true);
+      this.applyEffectList(p, effect, target, index, bonus, true);
       // 记录上一张法术效果（供镜中故我复制）
-      if (effect && effect.kind !== 'mirrorSpell') p.lastSpellEffect = { ...effect };
+      if (effect && !Array.isArray(effect) && effect.kind !== 'mirrorSpell') p.lastSpellEffect = { ...effect };
       this.pushEvent('spellEffect', { playerId, instanceId, target });
       this.discardCard(inst);
       this.pushEvent('toDiscard', { instanceId });
@@ -609,11 +609,20 @@ export class GameV {
     if (hasKw(inst,'命运改写')) inst.immortalPending = true;
   }
 
+  applyEffectList(p, effect, target, index, bonus = 0, isSpell = false) {
+    if (!effect) return;
+    if (Array.isArray(effect)) { for (const e of effect) this.resolveEffect(p, e, target, index, bonus, isSpell); }
+    else this.resolveEffect(p, effect, target, index, bonus, isSpell);
+  }
+
   resolveEffect(p, effect, target, index, bonus = 0, isSpell = false) {
     if (!effect) return;
     // 生产级 effect 优先委托给 effects.js（新 kind 全部走这里）
     const NEW_KINDS = ['healSelf','drawForOwner','discardOpponent','transformToSnowman',
-      'silenceAll','battlecryDouble','resummonEden','summon','mindControl','doubleHp'];
+      'silenceAll','battlecryDouble','resummonEden','summon','mindControl','doubleHp',
+      'choice','drawTopReduceCostIfSoldier','giveAllEnemySecretFlower','cloneSelf',
+      'gainArmorEqualFriendlyAttack','grantRush','clearOverload','deckSoldiersDamage',
+      'fullMoonBuff','damageEqualFriendlyRaces'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;
@@ -675,7 +684,15 @@ export class GameV {
         }
         break;
       }
-      case 'discover': this.draw(p, effect.count||1); break; // 简化：发现≈摸牌
+      case 'discover': {
+        // 从牌堆顶往底遍历，取对应张数的满足条件的牌（非三选一）
+        for (let k=0;k<(effect.count||effect.amount||1);k++) {
+          const idx=this.deck.findIndex(x=>!effect.type||def(x).type===effect.type);
+          if(idx>=0){const c=this.deck.splice(idx,1)[0];p.hand.push(c.instanceId);p.handOrder.push(c.instanceId);this._index.set(c.instanceId,c);}
+          else break;
+        }
+        break;
+      }
       case 'bottomPick': this.draw(p, 1); break; // 简化：探底≈摸1张
       case 'drawBoth': { this.draw(p,effect.amount||1); const o=this.players.find(x=>x.id!==p.id); if(o) this.draw(o,effect.amount||1); break; }
       case 'drawSpell': {

@@ -109,6 +109,112 @@ export const CARD_DEFS = {
     effect: [{ kind:'aoeDamage', amount:1, scope:'enemyAll' }],
     passive: { duration:3 },
   },
+
+  // ============ 第 2 批（生命火花 ~ 献身者短匕）============
+  'v_life_spark': {
+    effect: [{ kind:'draw', amount:1, type:'spell' }],
+  },
+  'v_linden_knight': {
+    triggers: { deathrattle: [{ kind:'choice', options:[
+      { label:'棘间秘事', effects:[{kind:'discover',type:'soldier',amount:2}] },
+      { label:'漠上新花', effects:[{kind:'discover',type:'spell',amount:2}] },
+    ]}] },
+  },
+  'v_ninja': {
+    passive: { secret:true, stealth:true },
+  },
+  'v_deja_vu': {
+    effect: [{ kind:'drawTopReduceCostIfSoldier' }],
+  },
+  'v_pulse': {
+    effect: [{ kind:'damage', amount:3, target:'enemy', freeIfSpellsPlayed:3 }],
+  },
+  'v_dark_moon_jester': {
+    triggers: { battlecry:[{kind:'giveAllEnemySecretFlower'}], deathrattle:[{kind:'giveAllEnemySecretFlower'}] },
+  },
+  'v_evasion_device': {
+    slot:'armor', passive:{ secret:true, absorbBigDamage:5 },
+  },
+  'v_full_moon': {
+    effect: [{ kind:'fullMoonBuff' }],
+  },
+  'v_titan': {
+    triggers: { onPlay:[{ kind:'choice', options:[
+      { label:'点燃高山的坟堆', effects:[{kind:'damage',amount:20,target:'enemy'}] },
+      { label:'千军荡尽，万邦成灰', effects:[{kind:'clearOverload'}] },
+      { label:'天降遣，皆吊首奠锋芒', effects:[{kind:'deckSoldiersDamage',amount:3}] },
+    ]}] },
+  },
+  'v_lucky_coin': {
+    effect: [{ kind:'gainCrystal', amount:1 }],
+  },
+  'v_front_commander': {
+    passive: { adjacentFriendlyAttackBuff:1 },
+  },
+  'v_priest': {
+    triggers: { battlecry:[{ kind:'heal', amount:2, target:'unit_or_self' }] },
+  },
+  'v_temple_guardian': {
+    triggers: { onAttack:[{ kind:'buff', target:'self', hp:2, attack:2 }] },
+  },
+  'v_recruit_station': {
+    triggers: { onPlay:[{ kind:'draw', amount:1 }] },
+  },
+  'v_stand_fast': {
+    effect: [{ kind:'gainArmor', amount:15 }, { kind:'overload', amount:4 }],
+  },
+  'v_hell_is_others': {
+    effect: [{ kind:'destroy', target:'friendly' }, { kind:'destroy', target:'enemy' }],
+  },
+  'v_ash_apostle': {
+    // 扫描件效果不完整（"伤害从1到…"），待用户提供完整规则
+  },
+  'v_jungle_mark': {
+    effect: [{ kind:'gainArmorEqualFriendlyAttack' }],
+  },
+  'v_web_guard': {
+    passive: { taunt:true },
+    triggers: { battlecry:[{ kind:'cloneSelf', count:2 }] },
+  },
+  'v_animated_monument': {
+    passive: { holyShield:1, reborn:true },
+  },
+  'v_dragon_bow': {
+    effect: [{ kind:'damage', amount:2, target:'enemy' }],
+    passive: { echo:true },
+  },
+  'v_fireball': {
+    effect: [{ kind:'damage', amount:6, target:'enemy' }],
+  },
+  'v_forest_druid': {
+    triggers: { battlecry:[{ kind:'choice', options:[
+      { label:'狼形', effects:[{kind:'buff',target:'self',attack:3},{kind:'grantRush'}] },
+      { label:'熊形', effects:[{kind:'buff',target:'self',hp:5}] },
+    ]}] },
+  },
+  'v_doom_sayer': {
+    triggers: { turnStart:[{ kind:'destroyAll', scope:'all' }] },
+  },
+  'v_anti_organic': {
+    triggers: { battlecry:[{ kind:'choice', options:[
+      { label:'计数', effects:[{kind:'draw',amount:2}] },
+      { label:'煽动', effects:[{kind:'damage',amount:4,target:'enemy'}] },
+    ]}] },
+  },
+  'v_crowned_usurper': {
+    passive: { combo:true },
+    triggers: { combat:[{ kind:'conditionalBuff', condition:'enemyHeroHp<=10' }] },
+  },
+  'v_front_soldier': {},
+  'v_royal_guard': {
+    passive: { absorbForHero:true },
+  },
+  'v_unite': {
+    effect: [{ kind:'damageEqualFriendlyRaces', target:'unit' }],
+  },
+  'v_servant_dagger': {
+    slot:'weapon', passive:{ taunt:true },
+  },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }
