@@ -78,7 +78,7 @@ export const EFFECT_HANDLERS = {
   // —— AOE ——
   aoeDamage(ctx, e) {
     const { game, player } = ctx;
-    const amt=(e.amountEqualHandSize?player.hand.length:(e.amount||0))+(ctx.bonus||0);
+    const amt=(e.amountEqualHandSize?player.hand.length:e.amountEqualFriendlyCount?player.soldiers.length:(e.amount||0))+(ctx.bonus||0);
     const victims=[];
     for(const pl of game.players){
       if(!pl.alive)continue;
@@ -875,6 +875,32 @@ export const EFFECT_HANDLERS = {
   absorbDamageToAttack(ctx,e){}, overkillSplash(ctx,e){}, vanilla(ctx,e){},
   thenSpellDamageBuff(ctx,e){}, vanishOnTurnStart(ctx,e){}, combo3(ctx,e){},
   spellOnExtraDrawDiscard(ctx,e){}, delayedTarget(ctx,e){}, cannotAttack(ctx,e){},
+  // —— 第13批新增 ——
+  balanceWeapon(ctx, e) {
+    const w=ctx.player.equipment.weapon;if(!w)return;
+    const all=ctx.game.players.flatMap(p=>Object.values(p.equipment).filter(x=>x&&x!==w));
+    if(all.length){
+      w.durability=Math.max(...all.map(x=>x.durability||0));
+      w.attack=Math.max(...all.map(x=>x.attack||0));
+    }
+  },
+  conditionalBuffSelf(ctx, e) {
+    const has=(e.condition==='handCost>=6')&&ctx.player.hand.some(id=>(ctx.game.getDef(ctx.game.cardInstance(id)).cost||0)>=6);
+    if(has&&ctx.source){if(e.steadfast)ctx.source.holyShield=(ctx.source.holyShield||0)+1;if(e.reborn)ctx.source.reborn=true;}
+  },
+  noDrawTurns(ctx, e) { ctx.player.noDrawFlag=true;ctx.player.noDrawUntil=ctx.game.round+(e.turns||2); },
+  destroyFriendly(ctx, e) {
+    for(let k=0;k<(e.count||2)&&ctx.player.soldiers.length;k++){
+      const s=ctx.player.soldiers[0];ctx.game.instantKill(s);ctx.game.pushEvent('remove',{instanceId:s.instanceId});
+    }
+    ctx.game.checkDeaths();
+  },
+  buffNextSoldier(ctx, e) { ctx.player.nextSoldierBuff=true; },
+  grantRushAll(ctx, e) { for(const s of ctx.player.soldiers)s.canAttackTurn=ctx.game.round; },
+  // aoe with amountEqualFriendlyCount
+  // 被动语义
+  executeLowHp(ctx,e){ if(ctx.source)ctx.source.executeThreshold=e.executeLowHp||4; },
+  costReduceFromHand(ctx,e){}, handSpellsEcho(ctx,e){}, summonDouble(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };

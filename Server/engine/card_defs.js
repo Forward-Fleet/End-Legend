@@ -897,6 +897,33 @@ export const CARD_DEFS = {
   'v_g38_3': { triggers:{ battlecry:[{kind:'discoverOrTakeAll',count:3}] } },
   'v_g38_4': { passive:{ rush:true }, triggers:{ deathrattle:[{kind:'friendlyAllDamage',amount:1}] } },
   'v_g38_5': { triggers:{ battlecry:[{kind:'freeze',target:'unit_or_hero'}], deathrattle:[{kind:'freeze',target:'unit_or_hero'}], onAttack:[{kind:'freeze',target:'unit_or_hero'}] } },
+
+  // ============ 第 13 批（巫毒布偶 ~ 骨棘巨剑，含补齐卡）============
+  'v_g38_6': { effect:[{ kind:'bothHeroDamage',amount:5 }] },
+  'v_g38_7': { passive:{ executeLowHp:4 } },
+  'v_g38_8': { passive:{ costReduceFromHand:2,maxCost:6 } },
+  'v_g38_9': { passive:{ handSpellsEcho:33550337 } },
+  'v_g38_10': { triggers:{ battlecry:[{kind:'choice',options:[
+    {label:'教皇',effects:[{kind:'noDrawTurns',turns:2}]},
+    {label:'死神',effects:[{kind:'destroyFriendly',count:2}]},
+  ]}] } },
+  'v_add_balance': { slot:'weapon', triggers:{ turnStart:[{kind:'balanceWeapon'}] } },
+  'v_add_backstab': { effect:[{ kind:'damage',amount:2,target:'woundedUnit' }] },
+  'v_add_bandit': { triggers:{ battlecry:[{kind:'gainCoin',amount:1}] } },
+  'v_add_bushscout': { triggers:{ battlecry:[{kind:'conditionalBuffSelf',condition:'handCost>=6',steadfast:1,reborn:true}] } },
+  'v_add_borderscout': { passive:{ rush:true }, triggers:{ onAttack:[{kind:'cloneSelf',count:2}] } },
+  'v_add_blackknight': { triggers:{ battlecry:[{kind:'destroy',onlyTaunt:true,target:'unit'}] } },
+  'v_add_biographer': { triggers:{ deathrattle:[{kind:'buffNextSoldier'}] } },
+  'v_add_bloodflood': { passive:{ summonDouble:true } },
+  'v_add_boar': { passive:{ charge:true } },
+  'v_add_bedlam': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'selfDamage',amount:4}] } },
+  'v_add_bloodcliff': { effect:[{ kind:'aoeDamage',amountEqualFriendlyCount:true,scope:'enemyAll' }] },
+  'v_add_borderguard': { triggers:{ deathrattle:[{kind:'gainArmor',amount:5,target:'hero'}] } },
+  'v_add_blitz': { effect:[{ kind:'grantRushAll' },{kind:'overload',amount:2}] },
+  'v_add_bonethrower': { passive:{ rush:true }, triggers:{ deathrattle:[{kind:'discover',amount:1}] } },
+  'v_add_boneberserker': { triggers:{ onAnyDamaged:[{kind:'buffSelf',attack:1}] } },
+  'v_add_boneraptor': { passive:{ reborn:true, taunt:true, lifesteal:true } },
+  'v_add_bonegreatsword': { slot:'weapon', triggers:{ onAttack:[{kind:'discardEnemy',amount:1}] } },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }

@@ -684,7 +684,9 @@ export class GameV {
       'discardEnemy','destroyRandom','discoverOrTakeAll','healBothHeroes','friendlyAllDamage',
       'discardForArmor','discardDrawSpell','drawIfEnemyMoreCards','grantBattlecryToHandSoldier',
       'heroRewind','preventLethalOnce','absorbDamageToAttack','overkillSplash','vanilla',
-      'thenSpellDamageBuff','vanishOnTurnStart','combo3','spellOnExtraDrawDiscard','delayedTarget','cannotAttack'];
+      'thenSpellDamageBuff','vanishOnTurnStart','combo3','spellOnExtraDrawDiscard','delayedTarget','cannotAttack',
+      'balanceWeapon','conditionalBuffSelf','noDrawTurns','destroyFriendly','buffNextSoldier',
+      'grantRushAll','executeLowHp','costReduceFromHand','handSpellsEcho','summonDouble'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;
