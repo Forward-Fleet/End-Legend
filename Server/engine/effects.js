@@ -184,6 +184,8 @@ export const EFFECT_HANDLERS = {
       for(const s of [...pl.soldiers]){
         if(e.scope==='enemy'&&pl.id===ctx.player.id)continue;
         if(e.scope==='friendly'&&pl.id!==ctx.player.id)continue;
+        // filter：如 'hp<3'
+        if(e.filter==='hp<3' && s.hp>=3) continue;
         ctx.game.instantKill(s);ctx.game.pushEvent('remove',{instanceId:s.instanceId});
       }
     }
@@ -222,8 +224,34 @@ export const EFFECT_HANDLERS = {
   // —— 回响 / 触发增次 ——
   echo(ctx, e) { /* 由 triggerBattlecry 处理 */ },
 
+  // —— 第1批新增 ——
+  healSelf(ctx, e) {
+    ctx.player.hp = Math.min(ctx.game.initialHp, ctx.player.hp + (e.amount||0)+(ctx.bonus||0));
+  },
+  drawForOwner(ctx, e) { ctx.game.draw(ctx.player, e.amount||1); },
+  discardOpponent(ctx, e) {
+    const o = ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
+    if (o && o.hand.length) { const id=o.hand.shift(); ctx.game.discardCard(ctx.game.cardInstance(id)); }
+  },
+  transformToSnowman(ctx, e) {
+    const n = ctx.player.hand.length;
+    // 找一个己方战场单位变形；无则由法术本身生成
+    const i = ctx.game.cardInstance(ctx.target?.instanceId) || ctx.source;
+    if (i && i.hp!==undefined) { i.hp=i.maxHp=n; i.attack=i.baseAttack=n; i.keywords=[]; }
+  },
+  silenceAll(ctx, e) {
+    for (const pl of ctx.game.players) for (const s of pl.soldiers) {
+      s.keywords=[]; s.holyShield=0; s.resist=0; s.reborn=false; if(!s.secretRevealed)s.secretRevealed=true;
+    }
+  },
+  battlecryDouble(ctx, e) { ctx.player.battlecryDouble = true; },
+  resummonEden(ctx, e) {
+    // 仅当老的伊甸号不在场时重新召唤
+    const has = ctx.game.players.some(p=>p.soldiers.some(s=>s.defId==='v_eden'));
+    if (!has) { const t=ctx.game.makeInstance('v_eden'); ctx.game._index.set(t.instanceId,t); ctx.game.enterBattle(ctx.player,t,'summoned'); }
+  },
   // —— 占位（明确标注未实现）——
-  _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.game.getDef(ctx.source)?.name||''}: ${e.note||''}`); },
+  _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.game.getDef(ctx.source)?.name||''}: ${e.note||e.kind||''}`); },
 };
 
 // 把 target 转成引擎 dealDamage 需要的格式

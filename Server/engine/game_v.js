@@ -5,9 +5,13 @@
 
 import { createRng, shuffle } from './rng.js';
 import { applyEffects, EFFECT_HANDLERS } from './effects.js';
+import { CARD_DEFS } from './card_defs.js';
 import cardsData from './cards_v.json' with { type: 'json' };
 
-const CARD_BY_ID = Object.fromEntries(cardsData.cards.map(c => [c.id, c]));
+const CARD_BY_ID = Object.fromEntries(cardsData.cards.map(c => {
+  const exact = CARD_DEFS[c.id];
+  return [c.id, exact ? { ...c, ...exact } : c];
+}));
 export function getCardDef(id) { return CARD_BY_ID[id] || {}; }
 export const ALL_CARDS = cardsData.cards;
 
@@ -560,19 +564,23 @@ export class GameV {
   enterBattle(p, inst, source) {
     inst.entrySource = source;
     inst.canAttackTurn = this.round + 1;
-    if (hasKw(inst,'冲锋') || hasKw(inst,'突袭')) inst.canAttackTurn = this.round;
+    const passive = def(inst).passive || {};
+    if (hasKw(inst,'冲锋') || passive.charge || hasKw(inst,'突袭') || passive.rush) inst.canAttackTurn = this.round;
     inst.attackUsedThisTurn = false;
-    inst.extraActions = hasKw(inst,'连击') ? 1 : 0;
-    if (def(inst).type === 'soldier') {
+    inst.extraActions = (hasKw(inst,'连击') || passive.combo) ? 1 : 0;
+    if (def(inst).type === 'soldier' || def(inst).type === 'token') {
       p.soldiers.push(inst);
-      if (hasKw(inst,'嘲讽')) inst.taunt = true;
-      if (hasKw(inst,'圣盾')) inst.holyShield = 1;
+      if (hasKw(inst,'嘲讽') || passive.taunt) inst.taunt = true;
+      if (hasKw(inst,'圣盾') || passive.holyShield) inst.holyShield = passive.holyShield || 1;
       if (hasKw(inst,'抗性II')) inst.resist = 2;
       if (hasKw(inst,'抗性I')) inst.resist = 1;
-      if (hasKw(inst,'复生')) inst.reborn = true;
-      if (hasKw(inst,'扰魔')) inst.dispelMagic = true;
-      if (hasKw(inst,'潜行')) inst.stealth = true;
-      if (hasKw(inst,'休眠')) inst.dormant = 1;
+      if (hasKw(inst,'复生') || passive.reborn) inst.reborn = true;
+      if (hasKw(inst,'扰魔') || passive.dispelMagic) inst.dispelMagic = true;
+      if (hasKw(inst,'潜行') || passive.stealth) inst.stealth = true;
+      if (hasKw(inst,'休眠') || passive.dormant) inst.dormant = 1;
+      if (hasKw(inst,'风怒') || passive.windfury) inst.keywords.push('风怒');
+      if (passive.secret) inst.secretRevealed = false;
+      if (passive.escalatingDamage) inst.escalateN = 1;
     } else if (def(inst).type === 'building') p.buildings.push(inst);
     else if (def(inst).type === 'equipment') {
       const old = p.equipment[inst.slot];
@@ -603,6 +611,13 @@ export class GameV {
 
   resolveEffect(p, effect, target, index, bonus = 0, isSpell = false) {
     if (!effect) return;
+    // 生产级 effect 优先委托给 effects.js（新 kind 全部走这里）
+    const NEW_KINDS = ['healSelf','drawForOwner','discardOpponent','transformToSnowman',
+      'silenceAll','battlecryDouble','resummonEden','summon','mindControl','doubleHp'];
+    if (NEW_KINDS.includes(effect.kind)) {
+      applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
+      return;
+    }
     const amt = (effect.amount || 0) + (isSpell ? bonus : 0);
     switch (effect.kind) {
       case 'damage': {
@@ -617,7 +632,16 @@ export class GameV {
         else { const i = this.cardInstance(target.instanceId); if (i) i.hp = Math.min(i.maxHp, i.hp+amt); }
         break;
       }
-      case 'draw': this.draw(p, amt); break;
+      case 'draw': {
+        if (effect.type) {
+          for (let k=0;k<amt;k++) {
+            const idx=this.deck.findIndex(x=>def(x).type===effect.type);
+            if(idx>=0){const c=this.deck.splice(idx,1)[0];p.hand.push(c.instanceId);p.handOrder.push(c.instanceId);this._index.set(c.instanceId,c);}
+            else break;
+          }
+        } else this.draw(p, amt);
+        break;
+      }
       case 'gainCrystal': p.crystal = Math.min(p.crystalBox, p.crystal + amt); break;
       case 'gainCrystalBox': this.changeCrystalBox(p, amt); break;
       case 'gainArmor': {
