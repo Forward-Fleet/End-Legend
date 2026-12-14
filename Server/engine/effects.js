@@ -1,0 +1,243 @@
+// 终末传说 V — 生产级效果系统
+// 所有卡牌效果用 effect 对象表达；引擎在触发时机调用 applyEffects。
+//
+// effect 结构：{ kind, ...params }
+// 触发包装：卡定义中 triggers = { battlecry:[effect...], deathrattle:[...], turnStart:[...], ... }
+//
+// 选择型 effect（discover/choice/bottomPick）会生成 pendingChoice，等玩家确认后继续。
+
+// ============ 触发时机常量 ============
+export const TRIGGER = {
+  BATTLECRY:'battlecry',      // 战吼（仅放置）
+  DEATHRATTLE:'deathrattle',  // 亡语（被击杀致死）
+  TURN_START:'turnStart',     // 回合开始
+  TURN_END:'turnEnd',         // 回合结束
+  ON_PLAY:'onPlay',           // 出牌时
+  ON_ATTACK:'onAttack',       // 攻击后
+  ON_DAMAGED:'onDamaged',     // 受击后
+  ON_KILL:'onKill',           // 击杀后
+  SECRET:'secret',            // 奥秘触发
+  SUMMON:'summon',            // 召唤时
+  SILENCED:'silenced',        // 被沉默时
+};
+
+// ============ 效果执行器 ============
+// 每个执行器签名：(ctx, effect) => void
+// ctx = { game, player, source(实例), target(实例或英雄对象|null), choice(玩家选择索引), isSpell }
+// 返回 { needChoice } 表示需要玩家选择后再继续
+
+export const EFFECT_HANDLERS = {
+  // —— 基础数值 ——
+  damage(ctx, e) {
+    const { game, player, target, isSpell } = ctx;
+    if (!target) return;
+    const amt = (e.amount||0) + (isSpell ? (ctx.bonus||0) : 0);
+    game.dealDamage({
+      amount:amt,
+      source: isSpell ? {type:'spell',playerId:player.id} : {type:'unit',instanceId:ctx.source?.instanceId},
+      target: toTarget(target),
+      tags:{ trueDamage:!!e.true, absoluteTrue:!!e.absolute },
+      fromSpell:!!isSpell,
+    });
+  },
+  heal(ctx, e) {
+    const { game, target } = ctx;
+    if (!target) return;
+    const amt = (e.amount||0)+(ctx.bonus||0);
+    if (target.hp !== undefined) { const i = game.cardInstance(target.instanceId); if(i) i.hp=Math.min(i.maxHp,i.hp+amt); }
+    else { target.hp = Math.min(game.initialHp, target.hp+amt); }
+  },
+  draw(ctx, e) { ctx.game.draw(ctx.player, (e.amount||1)+(ctx.bonus||0)); },
+  drawBoth(ctx, e) {
+    ctx.game.draw(ctx.player, e.amount||1);
+    const o=ctx.game.players.find(x=>x.id!==ctx.player.id&&x.alive);
+    if(o) ctx.game.draw(o, e.amount||1);
+  },
+  gainCrystal(ctx, e) { ctx.player.crystal=Math.min(ctx.player.crystalBox, ctx.player.crystal+(e.amount||1)); },
+  gainCrystalBox(ctx, e) { ctx.game.changeCrystalBox(ctx.player, e.amount||1); },
+  gainArmor(ctx, e) {
+    const amt=e.amount||1;
+    if (ctx.target && ctx.target.hp!==undefined) { const i=ctx.game.cardInstance(ctx.target.instanceId); if(i) i.armor+=amt; }
+    else {
+      const eq=ctx.player.equipment.armor;
+      if(eq) eq.armor=(eq.armor||0)+amt;
+    }
+  },
+  overload(ctx, e) { ctx.player.overloadNext += (e.amount||1); },
+
+  // —— AOE ——
+  aoeDamage(ctx, e) {
+    const { game, player } = ctx;
+    const amt=(e.amount||0)+(ctx.bonus||0);
+    const victims=[];
+    for(const pl of game.players){
+      if(!pl.alive)continue;
+      if(e.scope==='enemy'&&pl.id===player.id)continue;
+      if(e.scope==='friendly'&&pl.id!==player.id)continue;
+      victims.push(...pl.soldiers);
+    }
+    for(const v of [...victims]) game.dealDamage({amount:amt,source:{type:'spell',playerId:player.id},target:{type:'unit',instanceId:v.instanceId},tags:{},fromSpell:true});
+  },
+
+  // —— 状态 ——
+  freeze(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i) i.frozen=(e.turns||1);
+  },
+  silence(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){ i.keywords=[]; i.holyShield=0; i.resist=0; i.reborn=false; if(!i.secretRevealed)i.secretRevealed=true; }
+  },
+  buff(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){ i.hp+=(e.hp||0);i.maxHp+=(e.hp||0);i.attack+=(e.attack||0);i.baseAttack+=(e.attack||0);
+      if(e.taunt)i.taunt=true; if(e.steadfast)i.holyShield=(i.holyShield||0)+(e.steadfast||1);
+      if(e.resist)i.resist=(i.resist||0)+(e.resist||1); }
+  },
+  buffSelf(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(i){ i.hp+=(e.hp||0);i.maxHp+=(e.hp||0);i.attack+=(e.attack||0);i.baseAttack+=(e.attack||0); }
+  },
+  setHpAttack(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){i.hp=i.maxHp=e.hp||1;i.attack=i.baseAttack=e.attack||1;if(e.charge)i.canAttackTurn=ctx.game.round;}
+  },
+  doubleHp(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(i){i.hp*=2;i.maxHp*=2;}
+  },
+
+  // —— 召唤 / 生成 ——
+  summon(ctx, e) {
+    const {game,player}=ctx;
+    const count=e.count||1;
+    for(let k=0;k<count;k++){
+      const t=game.makeInstance(e.tokenId);
+      game._index.set(t.instanceId,t);
+      game.enterBattle(player,t,'summoned');
+    }
+  },
+  addToDeck(ctx, e) {
+    const {game,player}=ctx;
+    for(let k=0;k<(e.amount||1);k++){const c=game.makeInstance(e.tokenId||'v_skeleton');game._index.set(c.instanceId,c);game.deck.push(c);}
+    if(e.top){ /* 放牌库顶：已在末尾 */ }
+    else game.deck=game.shuffle(game.deck,game.rng);
+  },
+  gainCoin(ctx, e) {
+    const {game,player}=ctx;
+    for(let k=0;k<(e.amount||1);k++){const c=game.makeInstance('v_lucky_coin');game._index.set(c.instanceId,c);player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);}
+  },
+
+  // —— 检索 ——
+  drawByType(ctx, e) {
+    const {game,player}=ctx;
+    for(let k=0;k<(e.amount||1);k++){
+      const idx=game.deck.findIndex(x=>{
+        const d=game.getDef(x);
+        if(e.type&&d.type!==e.type)return false;
+        if(e.rarity&&!e.rarity.includes(d.rarity))return false;
+        if(e.cost!==undefined&&(d.cost??0)!==e.cost)return false;
+        return true;
+      });
+      if(idx>=0){const c=game.deck.splice(idx,1)[0];player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);game._index.set(c.instanceId,c);}
+    }
+  },
+  drawByCosts(ctx, e) {
+    const {game,player}=ctx;
+    for(const c of (e.costs||[])){
+      const idx=game.deck.findIndex(x=>(game.getDef(x).cost??0)===c);
+      if(idx>=0){const card=game.deck.splice(idx,1)[0];player.hand.push(card.instanceId);player.handOrder.push(card.instanceId);game._index.set(card.instanceId,card);}
+    }
+  },
+  drawUntil(ctx, e) {
+    const n=Math.max(0,(e.count||3)-ctx.player.hand.length);
+    ctx.game.draw(ctx.player,n);
+  },
+  discard(ctx, e) {
+    const n=e.amount||1;
+    for(let k=0;k<n&&ctx.player.hand.length;k++){const id=ctx.player.hand.shift();ctx.game.discardCard(ctx.game.cardInstance(id));}
+  },
+  discardHandDraw(ctx, e) {
+    const n=ctx.player.hand.length;
+    for(const id of [...ctx.player.hand])ctx.game.discardCard(ctx.game.cardInstance(id));
+    ctx.player.hand=[];ctx.player.handOrder=[];
+    ctx.game.draw(ctx.player,n);
+  },
+  reshuffleHand(ctx, e) {
+    for(const id of ctx.player.hand){const c=ctx.game.cardInstance(id);if(c){if(e.costDown)c.costOverride=(ctx.game.getDef(c).cost||0)-e.costDown;ctx.game.deck.push(c);ctx.game._index.set(c.instanceId,c);}}
+    ctx.player.hand=[];ctx.player.handOrder=[];
+    ctx.game.deck=game.shuffle(ctx.game.deck,ctx.game.rng);
+  },
+
+  // —— 破坏 ——
+  destroy(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(!i)return;
+    if(e.onlyTaunt&&!i.taunt)return;
+    if(e.onlyWounded&&i.hp>=i.maxHp)return;
+    if(e.maxHp!==undefined&&i.hp>=e.maxHp)return;
+    ctx.game.instantKill(i);
+    ctx.game.pushEvent('remove',{instanceId:i.instanceId});
+  },
+  destroyAll(ctx, e) {
+    for(const pl of ctx.game.players){
+      for(const s of [...pl.soldiers]){
+        if(e.scope==='enemy'&&pl.id===ctx.player.id)continue;
+        if(e.scope==='friendly'&&pl.id!==ctx.player.id)continue;
+        ctx.game.instantKill(s);ctx.game.pushEvent('remove',{instanceId:s.instanceId});
+      }
+    }
+    ctx.game.checkDeaths();
+  },
+  setMaxHp1(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){i.maxHp=1;i.hp=Math.min(i.hp,1);}
+  },
+
+  // —— 控制 / 特殊 ——
+  mindControl(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+    const i=ctx.game.cardInstance(ctx.target?.instanceId)||foes[0];
+    if(i&&foes.includes(i)){
+      const old=ctx.game.ownerOf(i);old.soldiers=old.soldiers.filter(s=>s!==i);
+      ctx.player.soldiers.push(i);
+    }
+  },
+  damageHero(ctx, e) {
+    const h=ctx.game.players.find(p=>p.id===(ctx.target?.playerId||ctx.game.players.find(x=>x.id!==ctx.player.id)?.id));
+    if(h){h.hp-=(e.amount||1);ctx.game.checkDeaths();}
+  },
+  bothHeroDamage(ctx, e) {
+    for(const h of ctx.game.players)if(h.alive)h.hp-=(e.amount||1);
+    ctx.game.checkDeaths();
+  },
+  selfDamage(ctx, e) {
+    ctx.player.hp-=(e.amount||1);ctx.game.checkDeaths();
+  },
+  enchantNext(ctx, e) { ctx.player.enchantment+=(e.amount||1); },
+  battlecryDouble(ctx, e) { ctx.player.battlecryDouble=true; },
+  spellsPoison(ctx, e) { ctx.player.spellsPoison=true; },
+  immortalPending(ctx, e) { if(ctx.source) ctx.source.immortalPending=true; },
+
+  // —— 回响 / 触发增次 ——
+  echo(ctx, e) { /* 由 triggerBattlecry 处理 */ },
+
+  // —— 占位（明确标注未实现）——
+  _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.game.getDef(ctx.source)?.name||''}: ${e.note||''}`); },
+};
+
+// 把 target 转成引擎 dealDamage 需要的格式
+function toTarget(t){
+  if(t?.instanceId)return {type:'unit',instanceId:t.instanceId};
+  if(t?.id)return {type:'hero',playerId:t.id};
+  return t;
+}
+
+// ============ 应用一组效果 ============
+export function applyEffects(game, player, effects, opts={}){
+  for(const e of (effects||[])){
+    const handler=EFFECT_HANDLERS[e.kind]||EFFECT_HANDLERS._todo;
+    handler({game,player,source:opts.source||null,target:opts.target||null,
+      isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice},e);
+  }
+}

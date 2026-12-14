@@ -4,6 +4,7 @@
 // 词条实现以 cards_v.json 的 keywords + text 为数据源
 
 import { createRng, shuffle } from './rng.js';
+import { applyEffects, EFFECT_HANDLERS } from './effects.js';
 import cardsData from './cards_v.json' with { type: 'json' };
 
 const CARD_BY_ID = Object.fromEntries(cardsData.cards.map(c => [c.id, c]));
@@ -109,6 +110,25 @@ export class GameV {
   beginEvents() { this.events = []; }
   get currentPlayer() { return this.players[this.current]; }
   cardInstance(id) { return this._index.get(id) || null; }
+  // 供 effects.js 使用
+  makeInstance(id) { return makeInstance(id); }
+  getDef(i) { return def(i); }
+  shuffle(a) { return shuffle(a, this.rng); }
+
+  // 通用触发：按卡定义的 triggers 表执行
+  trigger(triggerName, inst, opts = {}) {
+    const d = def(inst);
+    const list = d.triggers?.[triggerName];
+    if (!list || !list.length) return;
+    const p = this.ownerOf(inst) || opts.player;
+    if (!p) return;
+    // 回响：第N次触发执行N次
+    const times = hasKw(inst,'回响') ? (inst.resonanceUses + 1) : 1;
+    if (hasKw(inst,'回响')) inst.resonanceUses += 1;
+    let n = times;
+    if (p.battlecryDouble && triggerName === 'battlecry') { n *= 2; p.battlecryDouble = false; }
+    for (let k = 0; k < n; k++) applyEffects(this, p, list, { ...opts, source: inst });
+  }
 
   // ---------- 魔能（结晶）按轮次 ----------
   seatBonus(p) { return Math.min(p.seatIndex, 3); }
@@ -281,7 +301,7 @@ export class GameV {
     this.dealDamage({ ...d, tags:{ ...d.tags, noBlock:true } });
   }
 
-  instantKill(inst) { this.removeCard(inst); this.stripFromZones(inst); }
+  instantKill(inst) { inst.instantKilled=true; this.removeCard(inst); this.stripFromZones(inst); }
 
   // ============ 死亡分支 ============
   checkDeaths() {
@@ -295,6 +315,10 @@ export class GameV {
             inst.keywords = [];
             this.pushEvent('reborn', { instanceId: inst.instanceId });
             continue;
+          }
+          // 亡语（仅被击杀致死：hp归零且进弃牌堆）
+          if (!inst.instantKilled && def(inst).triggers?.deathrattle) {
+            this.trigger('deathrattle', inst, {});
           }
           p.soldiers = p.soldiers.filter(c => c !== inst);
           this.discardCard(inst);
@@ -559,18 +583,21 @@ export class GameV {
 
   triggerBattlecry(p, inst) {
     const d = def(inst);
-    let times = hasKw(inst,'回响') ? (inst.resonanceUses + 1) : 1;
-    if (p.battlecryDouble) { times *= 2; p.battlecryDouble = false; } // 狂暴
-    inst.resonanceUses += 1;
-    const effect = d.effect || this.inferEffect(inst);
-    // 需要目标的战吼：自动选第一个合法目标
-    let target = null;
-    if (effect?.target) {
-      const ts = this.validTargets(p, effect.target);
-      target = ts[0] || null;
+    // 优先用新的 triggers 系统
+    if (d.triggers?.battlecry) {
+      const ts = this.validTargets(p, 'unit_or_hero');
+      this.trigger('battlecry', inst, { target: ts[0] || null });
+    } else {
+      // 兼容旧 effect 字段
+      const effect = d.effect || this.inferEffect(inst);
+      let target = null;
+      if (effect?.target) { const ts = this.validTargets(p, effect.target); target = ts[0] || null; }
+      const times = hasKw(inst,'回响') ? (inst.resonanceUses + 1) : 1;
+      if (hasKw(inst,'回响')) inst.resonanceUses += 1;
+      let n = times;
+      if (p.battlecryDouble) { n *= 2; p.battlecryDouble = false; }
+      for (let i = 0; i < n; i++) this.resolveEffect(p, effect, target, null, 0, false);
     }
-    for (let i = 0; i < times; i++) this.resolveEffect(p, effect, target, null, 0, false);
-    // 命运改写（悖论）：你死亡则你胜利
     if (hasKw(inst,'命运改写')) inst.immortalPending = true;
   }
 
@@ -875,10 +902,14 @@ export class GameV {
   endTurn(playerId) {
     const p = this.players.find(x => x.id === playerId);
     if (!p || p.id !== this.currentPlayer.id || this.over) return { ok:false, error:'现在不是你的回合' };
-    // 回合结束效果（冻结/休眠递减、不屈递减、焚烧结算）
+    // 当前玩家场上单位：回合结束触发
+    for (const s of [...p.soldiers]) this.trigger('turnEnd', s, {});
+    // 全局状态递减（冻结/休眠/不屈/焚烧）
     for (const pl of this.players) {
       for (const s of [...pl.soldiers]) {
         if (s.frozen > 0) s.frozen -= 1;
+        if (s.dormant > 0) s.dormant -= 1;
+        if (s.undyingTurns > 0) { s.undyingTurns -= 1; if (s.undyingTurns === 0 && s.hp <= 0) { /* 不屈结束进弃牌 */ } }
         if (s.infection > 0) { s.hp -= 4 * s.infection; this.pushEvent('burn', { instanceId:s.instanceId }); }
       }
     }
@@ -897,6 +928,9 @@ export class GameV {
     if (this.round >= 2) this.draw(np, 2);
     this.refill(np, this.round);
     for (const s of np.soldiers) { s.attackUsedThisTurn = false; s.extraActions = hasKw(s,'连击') ? 1 : 0; }
+    // 新回合玩家场上单位：回合开始触发
+    for (const s of [...np.soldiers]) this.trigger('turnStart', s, {});
+    this.checkDeaths();
     this.checkReshuffle();
     this.pushLog(`轮到 ${np.name}（第${this.round}轮）。`);
     return { ok:true };

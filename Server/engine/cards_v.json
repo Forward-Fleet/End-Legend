@@ -21,7 +21,15 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：冻结1个敌人。"
+      "text": "战吼：冻结1个敌人。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "freeze",
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_fire_elemental",
@@ -35,7 +43,16 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：造成6点伤害。"
+      "text": "战吼：造成6点伤害。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "damage",
+            "amount": 6,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_healing_potion",
@@ -81,7 +98,16 @@
       "keywords": [
         "亡语"
       ],
-      "text": "亡语：召唤2个骷髅兵。"
+      "text": "亡语：召唤2个骷髅兵。",
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "summon",
+            "tokenId": "v_skeleton",
+            "count": 2
+          }
+        ]
+      }
     },
     {
       "id": "v_chaos_mediator",
@@ -95,7 +121,15 @@
       "keywords": [
         "亡语"
       ],
-      "text": "亡语：弃置对手1张牌，双方各摸1张牌。"
+      "text": "亡语：弃置对手1张牌，双方各摸1张牌。",
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
+      }
     },
     {
       "id": "v_qi_master",
@@ -239,7 +273,15 @@
         "冲锋",
         "战吼"
       ],
-      "text": "冲锋，战吼：沉默（所有随从？）。"
+      "text": "冲锋，战吼：沉默（所有随从？）。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "silence",
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_arcane_activation",
@@ -304,7 +346,16 @@
         "嘲讽",
         "亡语"
       ],
-      "text": "嘲讽，亡语：对所有敌人造成2点伤害。"
+      "text": "嘲讽，亡语：对所有敌人造成2点伤害。",
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "aoeDamage",
+            "amount": 2,
+            "scope": "enemy"
+          }
+        ]
+      }
     },
     {
       "id": "v_death",
@@ -325,7 +376,16 @@
       "keywords": [
         "奥秘"
       ],
-      "text": "奥秘：在一个士兵即将攻击时，对攻击来源造成3点伤害（真伤？）。"
+      "text": "奥秘：在一个士兵即将攻击时，对攻击来源造成3点伤害（真伤？）。",
+      "triggers": {
+        "onAttack": [
+          {
+            "kind": "damage",
+            "amount": 3,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_frostmourne",
@@ -473,7 +533,16 @@
       "keywords": [
         "出牌触发"
       ],
-      "text": "出牌时触发三效果之一：点燃高山的坟堆——对1个士兵(可选)造成20伤害；千军荡尽万邦成灰——解除出牌人过载；天降遣皆吊首奠锋芒——对牌库内所有士兵造成3点伤害。"
+      "text": "出牌时触发三效果之一：点燃高山的坟堆——对1个士兵(可选)造成20伤害；千军荡尽万邦成灰——解除出牌人过载；天降遣皆吊首奠锋芒——对牌库内所有士兵造成3点伤害。",
+      "triggers": {
+        "onPlay": [
+          {
+            "kind": "damage",
+            "amount": 3,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_lucky_coin",
@@ -510,7 +579,16 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：为1个单位恢复2点生命。"
+      "text": "战吼：为1个单位恢复2点生命。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "heal",
+            "amount": 2,
+            "target": "friendly_unit_or_self"
+          }
+        ]
+      }
     },
     {
       "id": "v_temple_guardian",
@@ -524,7 +602,16 @@
       "keywords": [
         "进攻"
       ],
-      "text": "进攻：生命+2，伤害+2。"
+      "text": "进攻：生命+2，伤害+2。",
+      "triggers": {
+        "onAttack": [
+          {
+            "kind": "heal",
+            "amount": 2,
+            "target": "friendly_unit_or_self"
+          }
+        ]
+      }
     },
     {
       "id": "v_recruit_station",
@@ -658,7 +745,15 @@
       "keywords": [
         "回合开始"
       ],
-      "text": "回合开始时，消灭所有士兵。"
+      "text": "回合开始时，消灭所有士兵。",
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "destroyAll",
+            "scope": "all"
+          }
+        ]
+      }
     },
     {
       "id": "v_anti_organic",
@@ -876,7 +971,16 @@
       "keywords": [
         "攻击后"
       ],
-      "text": "攻击后对1个士兵造成1点伤害。"
+      "text": "攻击后对1个士兵造成1点伤害。",
+      "triggers": {
+        "onAttack": [
+          {
+            "kind": "damage",
+            "amount": 1,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_cry_for_letting_go",
@@ -1027,7 +1131,16 @@
         "回合开始",
         "亡语"
       ],
-      "text": "回合开始时造成1点伤害，亡语造成1点伤害。"
+      "text": "回合开始时造成1点伤害，亡语造成1点伤害。",
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "damage",
+            "amount": 1,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_dk_valeria",
@@ -1108,7 +1221,15 @@
       "keywords": [
         "攻击后"
       ],
-      "text": "攻击后抽1张牌。"
+      "text": "攻击后抽1张牌。",
+      "triggers": {
+        "onAttack": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
+      }
     },
     {
       "id": "v_twist",
@@ -1501,7 +1622,15 @@
       "keywords": [
         "回合结束"
       ],
-      "text": "回合结束时获得2点护甲？"
+      "text": "回合结束时获得2点护甲？",
+      "triggers": {
+        "turnEnd": [
+          {
+            "kind": "gainArmor",
+            "amount": 2
+          }
+        ]
+      }
     },
     {
       "id": "v_silence",
@@ -1586,7 +1715,16 @@
       "keywords": [
         "回合开始"
       ],
-      "text": "回合开始时，对所有敌方士兵造成1点伤害。"
+      "text": "回合开始时，对所有敌方士兵造成1点伤害。",
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "aoeDamage",
+            "amount": 1,
+            "scope": "enemy"
+          }
+        ]
+      }
     },
     {
       "id": "v_shield_guard",
@@ -1667,7 +1805,15 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：弃置所有手牌，消灭所有士兵。"
+      "text": "战吼：弃置所有手牌，消灭所有士兵。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "destroyAll",
+            "scope": "all"
+          }
+        ]
+      }
     },
     {
       "id": "v_demon_child",
@@ -1681,7 +1827,16 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：对你造成3点伤害。"
+      "text": "战吼：对你造成3点伤害。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "damage",
+            "amount": 3,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_hell_hound",
@@ -1700,6 +1855,14 @@
       "effect": {
         "kind": "discard",
         "amount": 2
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "discard",
+            "amount": 2
+          }
+        ]
       }
     },
     {
@@ -1776,7 +1939,16 @@
       "keywords": [
         "奥秘"
       ],
-      "text": "奥秘：你的英雄受击后/3个轮次后？对随机单位造成10点伤害。"
+      "text": "奥秘：你的英雄受击后/3个轮次后？对随机单位造成10点伤害。",
+      "triggers": {
+        "onDamaged": [
+          {
+            "kind": "damage",
+            "amount": 10,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_electrocannon",
@@ -1816,7 +1988,15 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：摸1张牌。"
+      "text": "战吼：摸1张牌。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
+      }
     },
     {
       "id": "v_recruit",
@@ -1868,7 +2048,16 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：对敌方随机造成3点伤害。"
+      "text": "战吼：对敌方随机造成3点伤害。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "damage",
+            "amount": 3,
+            "target": "unit_or_hero"
+          }
+        ]
+      }
     },
     {
       "id": "v_crush_wall",
@@ -1996,7 +2185,15 @@
         "过载II",
         "回合开始"
       ],
-      "text": "锁定过载II：回合开始时释放3次闪电链。"
+      "text": "锁定过载II：回合开始时释放3次闪电链。",
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "overload",
+            "amount": 2
+          }
+        ]
+      }
     },
     {
       "id": "v_rust_watcher",
@@ -2190,7 +2387,16 @@
       "type": "spell",
       "rarity": "rare",
       "faction": "神圣",
-      "text": "令1个友方士兵生命+4攻击+4，并在回合结束时死亡。"
+      "text": "令1个友方士兵生命+4攻击+4，并在回合结束时死亡。",
+      "triggers": {
+        "turnEnd": [
+          {
+            "kind": "heal",
+            "amount": 4,
+            "target": "friendly_unit_or_self"
+          }
+        ]
+      }
     },
     {
       "id": "v_heavy_assault",
@@ -2234,7 +2440,16 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：攻击所有可攻击的敌人，每次攻击1次，攻击+1。"
+      "text": "战吼：攻击所有可攻击的敌人，每次攻击1次，攻击+1。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "buff",
+            "attack": 1,
+            "target": "unit"
+          }
+        ]
+      }
     },
     {
       "id": "v_heat_death",
@@ -2319,7 +2534,15 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：抽6张牌（优先抽消耗较低的牌？）。"
+      "text": "战吼：抽6张牌（优先抽消耗较低的牌？）。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "draw",
+            "amount": 6
+          }
+        ]
+      }
     },
     {
       "id": "v_b21_1",
@@ -2366,6 +2589,15 @@
       ],
       "meta": {
         "group": 21
+      },
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "aoeDamage",
+            "amount": 2,
+            "scope": "enemy"
+          }
+        ]
       }
     },
     {
@@ -2420,6 +2652,15 @@
       "attack": 2,
       "meta": {
         "group": 21
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "heal",
+            "amount": 3,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -2439,6 +2680,14 @@
       "attack": 2,
       "meta": {
         "group": 21
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "discover",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -2488,6 +2737,14 @@
       "slot": "weapon",
       "meta": {
         "group": 21
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "gainCrystal",
+            "amount": 10
+          }
+        ]
       }
     },
     {
@@ -2505,6 +2762,15 @@
       "attack": 0,
       "meta": {
         "group": 22
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "damage",
+            "amount": 1,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -2540,6 +2806,20 @@
       "attack": 0,
       "meta": {
         "group": 22
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ],
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -2572,6 +2852,15 @@
       ],
       "meta": {
         "group": 22
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "buff",
+            "attack": 2,
+            "target": "unit"
+          }
+        ]
       }
     },
     {
@@ -2607,6 +2896,15 @@
       "attack": 4,
       "meta": {
         "group": 22
+      },
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "heal",
+            "amount": 3,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -2637,6 +2935,15 @@
       "attack": 6,
       "meta": {
         "group": 22
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "aoeDamage",
+            "amount": 4,
+            "scope": "enemy"
+          }
+        ]
       }
     },
     {
@@ -2716,6 +3023,15 @@
       "attack": 0,
       "meta": {
         "group": 23
+      },
+      "triggers": {
+        "turnEnd": [
+          {
+            "kind": "heal",
+            "amount": 1,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -2971,6 +3287,14 @@
       "attack": 4,
       "meta": {
         "group": 24
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 4
+          }
+        ]
       }
     },
     {
@@ -3089,6 +3413,14 @@
       "attack": 1,
       "meta": {
         "group": 25
+      },
+      "triggers": {
+        "turnEnd": [
+          {
+            "kind": "overload",
+            "amount": 3
+          }
+        ]
       }
     },
     {
@@ -3168,6 +3500,13 @@
       },
       "effect": {
         "kind": "doubleHp"
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "doubleHp"
+          }
+        ]
       }
     },
     {
@@ -3218,6 +3557,14 @@
       "attack": 4,
       "meta": {
         "group": 26
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -3335,6 +3682,15 @@
       "attack": 2,
       "meta": {
         "group": 27
+      },
+      "triggers": {
+        "onAttack": [
+          {
+            "kind": "damage",
+            "amount": 4,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -3379,6 +3735,15 @@
       "attack": 7,
       "meta": {
         "group": 27
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "damage",
+            "amount": 7,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -3424,6 +3789,15 @@
       "keywords": [],
       "meta": {
         "group": 27
+      },
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "damage",
+            "amount": 4,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -3441,6 +3815,15 @@
       "slot": "weapon",
       "meta": {
         "group": 27
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "damage",
+            "amount": 4,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -3506,6 +3889,15 @@
       "attack": 2,
       "meta": {
         "group": 28
+      },
+      "triggers": {
+        "turnStart": [
+          {
+            "kind": "buff",
+            "steadfast": 1,
+            "target": "unit"
+          }
+        ]
       }
     },
     {
@@ -3541,6 +3933,14 @@
       "attack": 2,
       "meta": {
         "group": 28
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "gainArmor",
+            "amount": 3
+          }
+        ]
       }
     },
     {
@@ -3618,6 +4018,15 @@
       "attack": 1,
       "meta": {
         "group": 28
+      },
+      "triggers": {
+        "turnEnd": [
+          {
+            "kind": "heal",
+            "amount": 3,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -3805,6 +4214,15 @@
       "slot": "weapon",
       "meta": {
         "group": 30
+      },
+      "triggers": {
+        "onAttack": [
+          {
+            "kind": "heal",
+            "amount": 3,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -3990,6 +4408,15 @@
         "taunt": true,
         "windfury": true,
         "target": "unit"
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "buff",
+            "taunt": true,
+            "target": "unit"
+          }
+        ]
       }
     },
     {
@@ -4099,6 +4526,14 @@
       "attack": 3,
       "meta": {
         "group": 32
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -4195,6 +4630,14 @@
       "attack": 2,
       "meta": {
         "group": 32
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -4245,6 +4688,15 @@
       "attack": 0,
       "meta": {
         "group": 32
+      },
+      "triggers": {
+        "turnEnd": [
+          {
+            "kind": "damage",
+            "amount": 12,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -4356,6 +4808,14 @@
       "attack": 5,
       "meta": {
         "group": 33
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "discard",
+            "amount": 2
+          }
+        ]
       }
     },
     {
@@ -4374,6 +4834,14 @@
       "attack": 5,
       "meta": {
         "group": 33
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -4467,6 +4935,15 @@
       "attack": 1,
       "meta": {
         "group": 34
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "heal",
+            "amount": 2,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -4484,6 +4961,14 @@
       "attack": 0,
       "meta": {
         "group": 34
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 2
+          }
+        ]
       }
     },
     {
@@ -4502,6 +4987,14 @@
       "attack": 2,
       "meta": {
         "group": 34
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "draw",
+            "amount": 2
+          }
+        ]
       }
     },
     {
@@ -4579,6 +5072,15 @@
       ],
       "meta": {
         "group": 34
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "heal",
+            "amount": 8,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -4684,6 +5186,15 @@
       ],
       "meta": {
         "group": 35
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "aoeDamage",
+            "amount": 1,
+            "scope": "enemy"
+          }
+        ]
       }
     },
     {
@@ -4716,6 +5227,15 @@
       "attack": 4,
       "meta": {
         "group": 35
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "heal",
+            "amount": 1,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -4824,6 +5344,14 @@
       "attack": 2,
       "meta": {
         "group": 36
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "discover",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -4903,6 +5431,14 @@
       "effect": {
         "kind": "addToDeck",
         "amount": 5
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "drawUntil",
+            "count": 5
+          }
+        ]
       }
     },
     {
@@ -4921,6 +5457,14 @@
       "attack": 3,
       "meta": {
         "group": 37
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "draw",
+            "amount": 2
+          }
+        ]
       }
     },
     {
@@ -4967,6 +5511,14 @@
       ],
       "meta": {
         "group": 37
+      },
+      "triggers": {
+        "turnEnd": [
+          {
+            "kind": "draw",
+            "amount": 2
+          }
+        ]
       }
     },
     {
@@ -5010,6 +5562,15 @@
       ],
       "meta": {
         "group": 37
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "damage",
+            "amount": 1,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -5059,6 +5620,15 @@
       "text": "亡语：为双方英雄恢复2点生命。",
       "meta": {
         "group": 38
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "heal",
+            "amount": 2,
+            "target": "friendly_unit_or_self"
+          }
+        ]
       }
     },
     {
@@ -5094,6 +5664,14 @@
       "text": "战吼：发现1张牌；若你的手牌≤3，改为获得全部3张。",
       "meta": {
         "group": 38
+      },
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "discover",
+            "amount": 1
+          }
+        ]
       }
     },
     {
@@ -5112,6 +5690,15 @@
       "text": "突袭，亡语：对所有友方单位造成1点伤害。",
       "meta": {
         "group": 38
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "damage",
+            "amount": 1,
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -5131,6 +5718,14 @@
       "text": "战吼与亡语：冻结1个士兵。攻击会冻结目标。",
       "meta": {
         "group": 38
+      },
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "freeze",
+            "target": "unit_or_hero"
+          }
+        ]
       }
     },
     {
@@ -5248,7 +5843,15 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：获得1张幸运币。"
+      "text": "战吼：获得1张幸运币。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "gainCoin",
+            "amount": 1
+          }
+        ]
+      }
     },
     {
       "id": "v_add_bushscout",
@@ -5264,7 +5867,16 @@
         "圣盾",
         "复生"
       ],
-      "text": "战吼：若手牌中有消耗≥6的牌，获得圣盾和复生。"
+      "text": "战吼：若手牌中有消耗≥6的牌，获得圣盾和复生。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "buff",
+            "steadfast": 1,
+            "target": "unit"
+          }
+        ]
+      }
     },
     {
       "id": "v_add_borderscout",
@@ -5292,7 +5904,16 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：消灭1个嘲讽士兵。"
+      "text": "战吼：消灭1个嘲讽士兵。",
+      "triggers": {
+        "battlecry": [
+          {
+            "kind": "destroy",
+            "onlyTaunt": true,
+            "target": "unit"
+          }
+        ]
+      }
     },
     {
       "id": "v_add_biographer",
@@ -5371,7 +5992,15 @@
       "keywords": [
         "亡语"
       ],
-      "text": "亡语：你获得5点护甲。"
+      "text": "亡语：你获得5点护甲。",
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "gainArmor",
+            "amount": 5
+          }
+        ]
+      }
     },
     {
       "id": "v_add_blitz",
@@ -5398,7 +6027,15 @@
         "突袭",
         "亡语"
       ],
-      "text": "突袭，亡语：发现1张牌。"
+      "text": "突袭，亡语：发现1张牌。",
+      "triggers": {
+        "deathrattle": [
+          {
+            "kind": "discover",
+            "amount": 1
+          }
+        ]
+      }
     },
     {
       "id": "v_add_boneberserker",
