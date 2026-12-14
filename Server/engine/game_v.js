@@ -404,14 +404,68 @@ export class GameV {
     return this.playCard(playerId, c.instanceId, target, index);
   }
 
-  // 根据关键词/文本推断的简易效果描述（v1 只覆盖核心数值效果）
+  // 效果编译器：把卡面文本解析成结构化效果（数据驱动，覆盖常见模式）
   inferEffect(inst) {
     const d = def(inst); const text = d.text || '';
+    if (d.effect) return d.effect; // 卡表显式定义优先
     let m;
-    if (m = text.match(/造成(\d+)点伤害/)) return { kind:'damage', amount:+m[1], target:'unit_or_hero' };
-    if (m = text.match(/恢复(\d+)点生命|生命\+(\d+)/)) return { kind:'heal', amount:+(m[1]||m[2]), target:'friendly_unit_or_self' };
-    if (m = text.match(/抽(\d+)张牌/)) return { kind:'draw', amount:+m[1] };
-    if (text.includes('获得1个终末结晶') || text.includes('获得1点结晶')) return { kind:'gainCrystal', amount:1 };
+    const num = (s) => s ? +s : 0;
+    // 真伤 / 绝对真伤的伤害
+    if (m = text.match(/造成(\d+)点(绝对)?真伤/)) return { kind:'damage', amount:num(m[1]), target:'unit_or_hero', absolute:m[2] ? true : false, true:true };
+    // 对所有敌人造成伤害（AOE）
+    if (m = text.match(/对所有(?:敌方|)敌人?士兵?造成(\d+)点伤害/))
+      return { kind:'aoeDamage', amount:num(m[1]), scope:'enemy' };
+    // 对所有友方造成（负面）
+    if (m = text.match(/对所有友方(?:士兵|单位)造成(\d+)点伤害/))
+      return { kind:'aoeDamage', amount:num(m[1]), scope:'friendly' };
+    // 对1个目标造成伤害
+    if (m = text.match(/对1个(?:受伤的)?(?:敌方)?士兵?造成(\d+)点伤害/))
+      return { kind:'damage', amount:num(m[1]), target:'unit_or_hero' };
+    // 造成N点伤害（通用兜底）
+    if (m = text.match(/造成(\d+)点伤害/)) return { kind:'damage', amount:num(m[1]), target:'unit_or_hero' };
+    // 治疗
+    if (m = text.match(/恢复(\d+)点生命/)) return { kind:'heal', amount:num(m[1]), target:'friendly_unit_or_self' };
+    if (m = text.match(/生命\+(\d+)/)) return { kind:'buffSelf', hp:num(m[1]) };
+    // 抽牌
+    if (m = text.match(/抽(\d+)张牌/)) return { kind:'draw', amount:num(m[1]) };
+    if (text.includes('摸1张牌') || text.includes('抽1张牌')) return { kind:'draw', amount:1 };
+    // 获得结晶 / 载荷
+    if (m = text.match(/获得(\d+)个?(?:终末)?结晶/)) return { kind:'gainCrystal', amount:num(m[1]) };
+    if (m = text.match(/获得(\d+)个?结晶载荷/)) return { kind:'gainCrystalBox', amount:num(m[1]) };
+    // 护甲
+    if (m = text.match(/获得(\d+)点护甲/)) return { kind:'gainArmor', amount:num(m[1]) };
+    // 过载
+    if (m = text.match(/过载(\d+)/)) return { kind:'overload', amount:num(m[1]) };
+    // 冻结
+    if (text.includes('冻结')) return { kind:'freeze', target:'unit_or_hero' };
+    // 沉默
+    if (text.includes('沉默')) return { kind:'silence', target:'unit_or_hero' };
+    // 召唤 token
+    if (m = text.match(/召唤2个骷髅兵/)) return { kind:'summonToken', tokenId:'v_skeleton', count:2 };
+    // 发现
+    if (m = text.match(/发现(\d+)?张?(?:牌|士兵|法术)?/)) return { kind:'discover', count:num(m[1]||1) };
+    // 探底
+    if (text.includes('探底')) return { kind:'bottomPick', count:3 };
+    // 双方抽牌
+    if (text.includes('双方抽') || text.includes('双方各摸')) return { kind:'drawBoth', amount:1 };
+    // 特定：斩杀/处决类（消灭1个士兵）
+    if (text.includes('消灭1个士兵') || text.includes('消灭一个士兵')) return { kind:'destroy', target:'unit' };
+    if (text.includes('消灭1个嘲讽')) return { kind:'destroyTaunt', target:'unit' };
+    if (text.includes('消灭1个受伤')) return { kind:'destroyWounded', target:'unit' };
+    // 获得幸运币
+    if (text.includes('幸运币')) return { kind:'gainCoin', count:1 };
+    // 抽法术牌
+    if (text.match(/抽(\d+)张法术牌/)) return { kind:'drawSpell', amount:+text.match(/抽(\d+)张法术牌/)[1] };
+    if (text.includes('法术牌') && text.includes('抽')) return { kind:'drawSpell', amount:1 };
+    // 弃牌再抽等量
+    if (text.includes('弃掉所有手牌')) return { kind:'discardHandDraw' };
+    if (text.match(/弃(\d+)张牌，抽(\d+)/)) return { kind:'discardDraw', discard:+text.match(/弃(\d+)张牌/)[1], draw:+text.match(/抽(\d+)/)[1] };
+    // 生命上限变为1
+    if (text.includes('生命上限变为1')) return { kind:'setMaxHp1', target:'unit' };
+    // 复制上一张法术（镜中故我）
+    if (text.includes('视为你使用的上一张法术')) return { kind:'mirrorSpell' };
+    // Buff一个士兵
+    if (m = text.match(/生命\+(\d+)[，,]?\s*攻击\+(\d+)/)) return { kind:'buff', hp:+m[1], attack:+m[2], target:'unit' };
     return null;
   }
 
@@ -444,6 +498,8 @@ export class GameV {
       const bonus = p.enchantment;
       p.enchantment = 0; // 触发即清空
       this.resolveEffect(p, effect, target, index, bonus, true);
+      // 记录上一张法术效果（供镜中故我复制）
+      if (effect && effect.kind !== 'mirrorSpell') p.lastSpellEffect = { ...effect };
       this.pushEvent('spellEffect', { playerId, instanceId, target });
       this.discardCard(inst);
       this.pushEvent('toDiscard', { instanceId });
@@ -509,7 +565,82 @@ export class GameV {
       case 'draw': this.draw(p, amt); break;
       case 'gainCrystal': p.crystal = Math.min(p.crystalBox, p.crystal + amt); break;
       case 'gainCrystalBox': this.changeCrystalBox(p, amt); break;
+      case 'gainArmor': {
+        if (target?.type === 'hero') { const h = this.players.find(x=>x.id===target.playerId); if (h) { const eq=h.equipment.armor; if(eq) eq.armor+=amt; else { const a=makeInstance('v_shield_guard'); a.armor=amt; a.durability=99; h.equipment.armor=a; } } }
+        else { const i=this.cardInstance(target?.instanceId); if(i) i.armor+=amt; }
+        break;
+      }
       case 'overload': p.overloadNext += amt; break;
+      case 'aoeDamage': {
+        for (const pl of this.players) {
+          if (!pl.alive) continue;
+          const victims = effect.scope === 'enemy' ? (pl.id===p.id?[]:pl.soldiers)
+                        : effect.scope === 'friendly' ? (pl.id===p.id?pl.soldiers:[])
+                        : pl.soldiers;
+          for (const s of [...victims]) this.dealDamage({ amount:amt,
+            source:{type:'spell',playerId:p.id}, target:{type:'unit',instanceId:s.instanceId},
+            tags:{}, fromSpell:true });
+        }
+        break;
+      }
+      case 'freeze': { const i=this.cardInstance(target?.instanceId); if(i) i.frozen = effect.turns||1; break; }
+      case 'silence': {
+        const i=this.cardInstance(target?.instanceId);
+        if(i){ i.keywords=[]; i.holyShield=0; i.resist=0; i.reborn=false; if(i.secretRevealed===false) i.secretRevealed=true; }
+        break;
+      }
+      case 'summonToken': {
+        for (let k=0;k<(effect.count||1);k++) {
+          const t=makeInstance(effect.tokenId); this._index.set(t.instanceId,t);
+          this.enterBattle(p,t,'summoned');
+        }
+        break;
+      }
+      case 'discover': this.draw(p, effect.count||1); break; // 简化：发现≈摸牌
+      case 'bottomPick': this.draw(p, 1); break; // 简化：探底≈摸1张
+      case 'drawBoth': { this.draw(p,effect.amount||1); const o=this.players.find(x=>x.id!==p.id); if(o) this.draw(o,effect.amount||1); break; }
+      case 'drawSpell': {
+        for (let k=0;k<(effect.amount||1);k++) {
+          const idx=this.deck.findIndex(c=>def(c).type==='spell');
+          if(idx>=0){const c=this.deck.splice(idx,1)[0];p.hand.push(c.instanceId);p.handOrder.push(c.instanceId);this._index.set(c.instanceId,c);}
+        }
+        break;
+      }
+      case 'discardHandDraw': {
+        const n=p.hand.length; p.hand=[]; p.handOrder=[]; this.draw(p,n); break;
+      }
+      case 'discardDraw': {
+        for(let k=0;k<(effect.discard||0)&&p.hand.length;k++){const id=p.hand.shift();this.discardCard(this.cardInstance(id));}
+        this.draw(p,effect.draw||0); break;
+      }
+      case 'gainCoin': {
+        for(let k=0;k<(effect.count||1);k++){const c=makeInstance('v_lucky_coin');this._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.handOrder.push(c.instanceId);}
+        break;
+      }
+      case 'destroy': case 'destroyTaunt': case 'destroyWounded': {
+        const i=this.cardInstance(target?.instanceId);
+        if(i){
+          if(effect.kind==='destroyTaunt'&&!i.taunt)break;
+          if(effect.kind==='destroyWounded'&&i.hp>=i.maxHp)break;
+          this.instantKill(i); this.pushEvent('remove',{instanceId:i.instanceId});
+        }
+        break;
+      }
+      case 'setMaxHp1': { const i=this.cardInstance(target?.instanceId); if(i){i.maxHp=1;i.hp=Math.min(i.hp,1);} break; }
+      case 'mirrorSpell': { // 简化：视为上一张法术的伤害效果（记忆在 p.lastSpellEffect）
+        const eff=p.lastSpellEffect; if(eff) this.resolveEffect(p,eff,target,index,bonus,isSpell);
+        break;
+      }
+      case 'buff': {
+        const i=this.cardInstance(target?.instanceId);
+        if(i){i.hp+=(effect.hp||0);i.maxHp+=(effect.hp||0);i.attack+=(effect.attack||0);i.baseAttack+=(effect.attack||0);}
+        break;
+      }
+      case 'buffSelf': {
+        const i = this.cardInstance(target?.instanceId);
+        if (i) { i.hp += effect.hp||0; i.maxHp += effect.hp||0; }
+        break;
+      }
       case 'addResist': { const i = this.cardInstance(target?.instanceId); if (i) i.resist += amt; break; }
       case 'setHpAttack': { const i = this.cardInstance(target?.instanceId); if (i) { i.hp=i.maxHp=amt; i.attack=i.baseAttack=amt; } break; }
     }

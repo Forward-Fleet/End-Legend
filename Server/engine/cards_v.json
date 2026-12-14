@@ -4981,6 +4981,405 @@
       "meta": {
         "group": 37
       }
+    },
+    {
+      "id": "v_g38_1",
+      "name": "自动机兵·治疗",
+      "cost": 1,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "机械",
+      "hp": 1,
+      "attack": 1,
+      "keywords": [
+        "亡语"
+      ],
+      "text": "亡语：为双方英雄恢复2点生命。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_2",
+      "name": "结晶矿脉",
+      "cost": 5,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "机械",
+      "hp": 9,
+      "attack": 0,
+      "keywords": [
+        "回合开始"
+      ],
+      "text": "回合开始时，获得2个额外的终末结晶。无法攻击。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_3",
+      "name": "军需官",
+      "cost": 3,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "人类",
+      "hp": 2,
+      "attack": 3,
+      "keywords": [
+        "战吼",
+        "发现"
+      ],
+      "text": "战吼：发现1张牌；若你的手牌≤3，改为获得全部3张。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_4",
+      "name": "蠹役",
+      "cost": 3,
+      "type": "soldier",
+      "rarity": "rare",
+      "faction": "节肢",
+      "hp": 4,
+      "attack": 4,
+      "keywords": [
+        "突袭",
+        "亡语"
+      ],
+      "text": "突袭，亡语：对所有友方单位造成1点伤害。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_5",
+      "name": "冰霜术士",
+      "cost": 4,
+      "type": "soldier",
+      "rarity": "rare",
+      "faction": "人类",
+      "hp": 4,
+      "attack": 1,
+      "keywords": [
+        "战吼",
+        "亡语",
+        "冻结"
+      ],
+      "text": "战吼与亡语：冻结1个士兵。攻击会冻结目标。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_6",
+      "name": "巫毒布偶",
+      "cost": 1,
+      "type": "spell",
+      "rarity": "rare",
+      "faction": "邪能",
+      "keywords": [],
+      "text": "双方英雄生命-5。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_7",
+      "name": "斩首者",
+      "cost": 6,
+      "type": "soldier",
+      "rarity": "epic",
+      "faction": "恶魔",
+      "hp": 6,
+      "attack": 5,
+      "keywords": [
+        "处决"
+      ],
+      "text": "若选中目标的生命<4，则无视反击直接处决。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_8",
+      "name": "黑市商人",
+      "cost": 4,
+      "type": "soldier",
+      "rarity": "epic",
+      "faction": "矮人",
+      "hp": 5,
+      "attack": 2,
+      "keywords": [],
+      "text": "不消耗≤6的手牌，消耗-2？",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_9",
+      "name": "群星编织者",
+      "cost": 6,
+      "type": "soldier",
+      "rarity": "legendary",
+      "faction": "精灵",
+      "hp": 7,
+      "attack": 5,
+      "keywords": [
+        "回响"
+      ],
+      "text": "你手中的法术均视为拥有\"持续33550337轮次的回响\"。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_g38_10",
+      "name": "厄兆先锋",
+      "cost": 4,
+      "type": "soldier",
+      "rarity": "legendary",
+      "faction": "恶魔",
+      "hp": 3,
+      "attack": 5,
+      "keywords": [
+        "战吼",
+        "抉择"
+      ],
+      "text": "战吼·两难困境：选项一·塔罗牌「教皇」：2个轮次内无法在回合开始时抽牌；选项二·塔罗牌「死神」：消灭我方2个士兵。",
+      "meta": {
+        "group": 38
+      }
+    },
+    {
+      "id": "v_add_balance",
+      "name": "均衡之刃",
+      "cost": 4,
+      "type": "equipment",
+      "rarity": "epic",
+      "faction": "武器",
+      "slot": "weapon",
+      "durability": 3,
+      "attack": 3,
+      "keywords": [],
+      "text": "每次你的回合开始时，本武器耐久=场上耐久最高武器的耐久，攻击=场上攻击最高武器的攻击（分别判定）。"
+    },
+    {
+      "id": "v_add_backstab",
+      "name": "背刺",
+      "cost": 0,
+      "type": "spell",
+      "rarity": "rare",
+      "faction": "暗影",
+      "keywords": [],
+      "text": "对1个受伤的士兵造成2点伤害。"
+    },
+    {
+      "id": "v_add_bandit",
+      "name": "强盗",
+      "cost": 2,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "公会",
+      "hp": 1,
+      "attack": 2,
+      "keywords": [
+        "战吼"
+      ],
+      "text": "战吼：获得1张幸运币。"
+    },
+    {
+      "id": "v_add_bushscout",
+      "name": "灌木斥候",
+      "cost": 2,
+      "type": "soldier",
+      "rarity": "rare",
+      "faction": "超凡",
+      "hp": 2,
+      "attack": 2,
+      "keywords": [
+        "战吼",
+        "圣盾",
+        "复生"
+      ],
+      "text": "战吼：若手牌中有消耗≥6的牌，获得圣盾和复生。"
+    },
+    {
+      "id": "v_add_borderscout",
+      "name": "边境侦查兵",
+      "cost": 3,
+      "type": "soldier",
+      "rarity": "epic",
+      "faction": "人类",
+      "hp": 2,
+      "attack": 2,
+      "keywords": [
+        "进攻"
+      ],
+      "text": "进攻：克隆2次。"
+    },
+    {
+      "id": "v_add_blackknight",
+      "name": "黑骑士",
+      "cost": 5,
+      "type": "soldier",
+      "rarity": "legendary",
+      "faction": "亡灵",
+      "hp": 4,
+      "attack": 5,
+      "keywords": [
+        "战吼"
+      ],
+      "text": "战吼：消灭1个嘲讽士兵。"
+    },
+    {
+      "id": "v_add_biographer",
+      "name": "传记作家",
+      "cost": 2,
+      "type": "soldier",
+      "rarity": "rare",
+      "faction": "人类",
+      "hp": 1,
+      "attack": 1,
+      "keywords": [
+        "亡语"
+      ],
+      "text": "亡语：令你下张士兵牌获得两张?（效果不明，占位）。"
+    },
+    {
+      "id": "v_add_bloodflood",
+      "name": "铁血洪流·苏热纳特",
+      "cost": 2,
+      "type": "soldier",
+      "rarity": "legendary",
+      "faction": "人类",
+      "hp": 2,
+      "attack": 2,
+      "keywords": [],
+      "text": "我方召唤量翻倍。"
+    },
+    {
+      "id": "v_add_boar",
+      "name": "野猪",
+      "cost": 1,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "野兽",
+      "hp": 1,
+      "attack": 1,
+      "keywords": [
+        "冲锋"
+      ],
+      "text": "冲锋。"
+    },
+    {
+      "id": "v_add_bedlam",
+      "name": "贝德兰掠夺者",
+      "cost": 2,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "人类",
+      "hp": 6,
+      "attack": 3,
+      "keywords": [
+        "战吼",
+        "嘲讽"
+      ],
+      "text": "战吼：受到4点伤害，嘲讽。"
+    },
+    {
+      "id": "v_add_bloodcliff",
+      "name": "血染红崖",
+      "cost": 5,
+      "type": "spell",
+      "rarity": "legendary",
+      "faction": "暗影",
+      "keywords": [],
+      "text": "对所有敌方士兵造成等同于友方士兵数的伤害。"
+    },
+    {
+      "id": "v_add_borderguard",
+      "name": "戍边卫兵",
+      "cost": 3,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "人类",
+      "hp": 4,
+      "attack": 1,
+      "keywords": [
+        "亡语"
+      ],
+      "text": "亡语：你获得5点护甲。"
+    },
+    {
+      "id": "v_add_blitz",
+      "name": "闪击战",
+      "cost": 1,
+      "type": "spell",
+      "rarity": "epic",
+      "faction": "邪能",
+      "keywords": [
+        "过载2"
+      ],
+      "text": "本回合内你的士兵获得突袭，过载2。"
+    },
+    {
+      "id": "v_add_bonethrower",
+      "name": "掷骨猎人",
+      "cost": 3,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "人类",
+      "hp": 1,
+      "attack": 2,
+      "keywords": [
+        "突袭",
+        "亡语"
+      ],
+      "text": "突袭，亡语：发现1张牌。"
+    },
+    {
+      "id": "v_add_boneberserker",
+      "name": "骨刃狂战士",
+      "cost": 3,
+      "type": "soldier",
+      "rarity": "common",
+      "faction": "矮人",
+      "hp": 4,
+      "attack": 2,
+      "keywords": [],
+      "text": "在1个士兵扣血后，攻击+1。"
+    },
+    {
+      "id": "v_add_boneraptor",
+      "name": "骨化迅猛龙",
+      "cost": 3,
+      "type": "soldier",
+      "rarity": "rare",
+      "faction": "野兽",
+      "hp": 2,
+      "attack": 2,
+      "keywords": [
+        "复生",
+        "嘲讽",
+        "吸血"
+      ],
+      "text": "复生，嘲讽，吸血。"
+    },
+    {
+      "id": "v_add_bonegreatsword",
+      "name": "骨棘巨剑",
+      "cost": 4,
+      "type": "equipment",
+      "rarity": "epic",
+      "faction": "武器",
+      "slot": "weapon",
+      "durability": 2,
+      "attack": 2,
+      "keywords": [
+        "攻击后"
+      ],
+      "text": "攻击后弃对手1张牌。"
     }
   ]
 }
