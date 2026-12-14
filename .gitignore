@@ -11,6 +11,9 @@ release/
 *.AppImage
 *.app
 
+# 本地工具二进制（cloudflared 等，用户自行安装）
+tools/
+
 # 缓存
 .npm-cache/
 *.log
