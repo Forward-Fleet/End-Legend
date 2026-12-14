@@ -649,7 +649,12 @@ export class GameV {
       'summonRandomCost','buffRandomFriendly','buffFaction','delayedAoe','evolve',
       'grantTauntDeathrattle','grantDispelMagic','grantPoison','grantWindfury','discardSelfFromDeck',
       'grantComboToDeckAndHandSoldiers','attackThatUnit','freeIfDamagedThisTurn','costReduceIfFactionInHand',
-      'noDrawOnTurnStart','handLimitBonus','deckTopManipulate','preferLowCost','buff'];
+      'noDrawOnTurnStart','handLimitBonus','deckTopManipulate','preferLowCost','buff',
+      'discoverSummon','fillHandWithCoins','addSoldierSlot','freezeCount','summonCostSum',
+      'dormantTarget','wakeTarget','setSelfHp','setHpToTwoBeasts','returnAllSoldiersAndHand',
+      'selfRemove','rewindDeckTop','randomDamageTarget3','attackRandom','attackRandomFriendlySelfDestructIfKill',
+      'removeNextNonHandSoldier','grantResistToSummoner','discoverInsteadOfDamage','echoIfHitFriendly',
+      'fateRewrite','costDownPerRound','noDraw'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

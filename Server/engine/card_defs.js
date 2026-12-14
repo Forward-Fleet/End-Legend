@@ -684,6 +684,55 @@ export const CARD_DEFS = {
   'v_b23_5': {
     passive: { deckTopManipulate:3 },
   },
+
+  // ============ 第 8 批（龙巢护工 ~ 跃迁者）============
+  'v_b23_6': { passive:{ grantResistToSummoner:1 } },
+  'v_b23_7': { effect:[{ kind:'discoverSummon',minCost:8,count:1 }] },
+  'v_b23_8': { passive:{ discoverInsteadOfDamage:true } },
+  'v_b23_9': { triggers:{ beforeAttack:[{kind:'setHpToTwoBeasts'}] } },
+  'v_b23_10': { passive:{ charge:true } },
+  'v_b24_1': { passive:{ noDraw:true } },
+  'v_b24_2': { triggers:{ battlecry:[{kind:'attackRandom'}] } },
+  'v_b24_3': { passive:{ echo:true }, triggers:{ battlecry:[{kind:'draw',amount:1}] } },
+  'v_b24_4': {
+    effect:[{ kind:'randomDamage',amount:3,countTarget:3 }],
+    passive:{ echoIfHitFriendly:true },
+  },
+  'v_b24_5': { passive:{ poison:true, reborn:true } },
+  'v_b24_6': { effect:[{ kind:'fillHandWithCoins' }] },
+  'v_b24_7': {
+    triggers:{ battlecry:[{kind:'dormantTarget',rounds:33550337}], deathrattle:[{kind:'wakeTarget'}] },
+  },
+  'v_b24_8': { effect:[{ kind:'addSoldierSlot' }] },
+  'v_b24_9': {
+    slot:'weapon',
+    triggers:{ battlecry:[{kind:'attackRandomFriendlySelfDestructIfKill'}] },
+    passive:{ fateRewrite:true },
+  },
+  'v_b24_10': {
+    passive:{ echo:true },
+    triggers:{ deathrattle:[{kind:'discard',amount:2},{kind:'draw',amount:4}] },
+  },
+  'v_b25_1': { triggers:{ battlecry:[{kind:'drawUntil',count:3}] } },
+  'v_b25_2': { passive:{ enchant:2, holyShield:1 } },
+  'v_b25_3': { triggers:{ onAttack:[{kind:'setSelfHp',value:6}] } },
+  'v_b25_4': { passive:{ taunt:true, dispelMagic:true, stealth:true } },
+  'v_b25_5': { effect:[{ kind:'freezeCount',count:2,target:'enemy' },{kind:'damage',amount:3,target:'enemy'}] },
+  'v_b25_6': { triggers:{ deathrattle:[{kind:'draw',amountEqual:'openCount'}] } },
+  'v_b25_7': {
+    triggers:{ turnEnd:[{kind:'returnAllSoldiersAndHand'}, {kind:'selfRemove'}, {kind:'overload',amount:3}] },
+  },
+  'v_b25_8': { effect:[{ kind:'summonCostSum',sum:12,count:2 },{kind:'overload',amount:2}], passive:{ echo:true } },
+  'v_b25_9': { passive:{ costDownPerRound:1 } },
+  'v_b25_10': { effect:[{ kind:'extraTurn' }] },
+  'v_b26_1': { triggers:{ onKill:[{kind:'selfDamage',amount:2}] } },
+  'v_b26_2': { triggers:{ battlecry:[{kind:'doubleHp'}] } },
+  'v_b26_3': { triggers:{ battlecry:[{kind:'rewindDeckTop',count:2}] } },
+  'v_b26_4': {
+    passive:{ secret:true },
+    triggers:{ secret:[{kind:'removeNextNonHandSoldier'}] },
+  },
+  'v_b26_5': { passive:{ charge:true }, triggers:{ battlecry:[{kind:'draw',amount:1}] } },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }

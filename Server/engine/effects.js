@@ -464,7 +464,11 @@ export const EFFECT_HANDLERS = {
   },
   randomDamage(ctx, e) {
     const all=ctx.game.players.flatMap(p=>p.soldiers);
-    if(all.length){const t=all[Math.floor(ctx.game.rng()*all.length)];ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{},fromSpell:true});}
+    const times=Math.min(e.countTarget||1,all.length);
+    for(let k=0;k<times;k++){
+      const t=all[Math.floor(ctx.game.rng()*all.length)];
+      ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{},fromSpell:true});
+    }
   },
   peekDrawDamageEqualCost(ctx, e) {
     const idx=ctx.game.deck.length-1;if(idx<0)return;
@@ -625,6 +629,58 @@ export const EFFECT_HANDLERS = {
   // 被动语义
   freeIfDamagedThisTurn(ctx,e){}, costReduceIfFactionInHand(ctx,e){}, noDrawOnTurnStart(ctx,e){},
   handLimitBonus(ctx,e){}, deckTopManipulate(ctx,e){}, preferLowCost(ctx,e){},
+  // —— 第8批新增 ——
+  discoverSummon(ctx, e) {
+    const {game,player}=ctx;
+    const card=game.deck.find(c=>{const d=game.getDef(c);return d.type==='soldier'&&(d.cost??0)>=(e.minCost||8);});
+    if(card){const t=game.makeInstance(card.defId);game._index.set(t.instanceId,t);game.enterBattle(player,t,'summoned');}
+  },
+  fillHandWithCoins(ctx, e) {
+    while(ctx.player.hand.length<20){const c=ctx.game.makeInstance('v_lucky_coin');ctx.game._index.set(c.instanceId,c);ctx.player.hand.push(c.instanceId);ctx.player.handOrder.push(c.instanceId);}
+  },
+  addSoldierSlot(ctx, e) { ctx.player.maxSoldiers=(ctx.player.maxSoldiers||ctx.game.config.maxSoldiers)+1; },
+  freezeCount(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+    for(let k=0;k<Math.min(e.count||2,foes.length);k++)foes[k].frozen=1;
+    if(ctx.target)ctx.game.dealDamage({amount:e.amount||3,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
+  },
+  summonCostSum(ctx, e) {
+    const {game,player}=ctx;const cost=e.sum||12;
+    // 简化：召唤一个高费士兵
+    const card=game.deck.find(c=>{const d=game.getDef(c);return d.type==='soldier'&&(d.cost||0)>=Math.ceil(cost/2);});
+    for(let k=0;k<(e.count||1);k++){const t=game.makeInstance(card?card.defId:'v_infantry');game._index.set(t.instanceId,t);game.enterBattle(player,t,'summoned');}
+  },
+  dormantTarget(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dormant=e.rounds||1; },
+  wakeTarget(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dormant=0; },
+  setSelfHp(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){i.hp=e.value;i.maxHp=Math.max(i.maxHp,e.value);} },
+  setHpToTwoBeasts(ctx, e) {},
+  returnAllSoldiersAndHand(ctx, e) {
+    for(const pl of ctx.game.players)for(const s of [...pl.soldiers]){pl.soldiers=pl.soldiers.filter(x=>x!==s);pl.hand.push(s.instanceId);pl.handOrder.push(s.instanceId);}
+  },
+  selfRemove(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){ctx.game.instantKill(i);ctx.game.pushEvent('remove',{instanceId:i.instanceId});} },
+  rewindDeckTop(ctx, e) { ctx.game.deck=ctx.game.shuffle(ctx.game.deck); },
+  randomDamageTarget3(ctx, e) {
+    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    for(let k=0;k<Math.min(e.countTarget||3,all.length);k++){
+      const i=all[Math.floor(ctx.game.rng()*all.length)];
+      ctx.game.dealDamage({amount:e.amount||3,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:i.instanceId},tags:{},fromSpell:true});
+    }
+  },
+  attackRandom(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(foes.length&&src){const t=foes[Math.floor(ctx.game.rng()*foes.length)];ctx.game.dealDamage({amount:src.attack||0,source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:t.instanceId},tags:{}});}
+  },
+  attackRandomFriendlySelfDestructIfKill(ctx, e) {
+    const mine=ctx.player.soldiers.filter(s=>s!==ctx.source);
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(mine.length&&src){const t=mine[Math.floor(ctx.game.rng()*mine.length)];const before=t.hp;ctx.game.dealDamage({amount:src.attack||0,source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:t.instanceId},tags:{}});if(t.hp<=before&&t.hp<=0){ctx.game.instantKill(src);}}
+  },
+  removeNextNonHandSoldier(ctx, e) {},
+  // 被动语义
+  grantResistToSummoner(ctx,e){}, discoverInsteadOfDamage(ctx,e){}, echoIfHitFriendly(ctx,e){},
+  fateRewrite(ctx,e){ if(ctx.source)ctx.source.immortalPending=true; },
+  costDownPerRound(ctx,e){}, noDraw(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };
