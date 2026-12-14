@@ -170,6 +170,7 @@ export class GameV {
     this.discard = this.discard.filter(c => c !== inst);
   }
   ownerOf(inst) {
+    if (!inst) return null;
     for (const p of this.players) {
       if (p.hand.includes(inst.instanceId) || p.soldiers.includes(inst) ||
           p.buildings.includes(inst) || Object.values(p.equipment).includes(inst)) return p;
@@ -567,6 +568,8 @@ export class GameV {
   }
 
   splash(a, target, n) {
+    // 横扫只针对士兵目标；攻击英雄时不产生横扫
+    if (target.type !== 'unit' || !target.instanceId) return;
     const foe = this.ownerOf(this.cardInstance(target.instanceId));
     if (!foe) return;
     const idx = foe.soldiers.findIndex(s => s.instanceId === target.instanceId);
