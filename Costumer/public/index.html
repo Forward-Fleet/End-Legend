@@ -411,17 +411,17 @@ function render(){
   // 对手
   $('opponents').innerHTML=state.players.filter(p=>p.id!==myId).map(p=>stripHtml(p,false)).join('')||'<div class="player-strip">（等待其他玩家）</div>';
   // 自己
-  $('myInfo').innerHTML=`${me?.name||''} · HP ${me?.hp??0}/${serverConfig.initialHp||30} · 魔能 ${me?.mana??0}/${me?.manaBox??0} · 手牌 ${me?.handCount??0}`;
+  $('myInfo').innerHTML=`${me?.name||''} · HP ${me?.hp??0}/${serverConfig.initialHp||30} · 结晶 ${me?.crystal??me?.mana??0}/${me?.crystalBox??me?.manaBox??0} · 手牌 ${me?.handCount??0}`;
   $('hand').innerHTML=(me?.hand||[]).map(inst=>{
     const d=cardDefs[inst.defId]||{};
-    const can=state.current===myId&&!spectator&&!state.pending&&!state.choice&&(me?.mana??0)>=(d.cost??0);
+    const can=state.current===myId&&!spectator&&!state.pending&&!state.choice&&(me?.crystal??me?.mana??0)>=(d.cost??0);
     return cardHtml(inst,can?`<button onclick="playCard('${inst.instanceId}')">打出</button>`:'');
   }).join('');
   // pending
   const pend=state.pending;
   if(pend?.type==='block'&&pend.defenderId===myId){
     $('pending').style.display='block';
-    $('pending').innerHTML=`<b>格挡响应！</b> 消耗1魔能挡下这次伤害？ <button class="primary" onclick="send({type:'Block',accept:true})">格挡</button><button onclick="send({type:'Block',accept:false})">不格挡</button>`;
+    $('pending').innerHTML=`<b>格挡响应！</b> 消耗1结晶挡下这次伤害？ <button class="primary" onclick="send({type:'Block',accept:true})">格挡</button><button onclick="send({type:'Block',accept:false})">不格挡</button>`;
   }else if(pend){$('pending').style.display='block';$('pending').innerHTML='等待防守方响应…'}else $('pending').style.display='none';
   // choice
   const ch=state.choice;
@@ -451,7 +451,7 @@ function stripHtml(p,isMe){
             :`<div class="equip-slot">${slotNames[k]}</div>`;
   }).join('');
   return `<div class="player-strip ${p.id===state.current?'active':''}" data-player-id="${p.id}">
-    <div><span class="nm">${p.name}</span> · HP ${p.hp} · 手牌 ${p.handCount} · 魔能 ${p.mana}/${p.manaBox} ${p.alive?'':'[死亡]'}</div>
+    <div><span class="nm">${p.name}</span> · HP ${p.hp} · 手牌 ${p.handCount} · 结晶 ${p.crystal??p.mana}/${p.crystalBox??p.manaBox} ${p.alive?'':'[死亡]'}</div>
     <div class="hero-chip${heroTargetable}" data-hero-id="${p.id}">🛡 ${p.name}</div>
     <div class="zone-label">装备</div><div class="equip-row">${eqRow}</div>
     <div class="zone-label">士兵</div><div class="unit-row">${soldiers}</div>

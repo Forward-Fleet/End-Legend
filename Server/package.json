@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/engine_v.test.js"
   },
   "dependencies": {
     "ws": "^8.18.0"

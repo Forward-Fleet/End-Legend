@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Game, DEFAULT_CONFIG } from './engine/game.js';
-import { CARDS } from './engine/cards.js';
+import GameV, { DEFAULT_CONFIG, ALL_CARDS } from './engine/game_v.js';
+const CARDS = ALL_CARDS;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROTOCOL_VERSION = '27.0.0-beta';
@@ -186,7 +186,7 @@ wss.on('connection', (ws) => {
       const members = [...room.players.entries()].filter(([, m]) => !m.spectator);
       if (members.length < 2) return send(ws, { type: 'Error', message: '至少需要2名玩家' });
       if (!members.every(([, m]) => m.ready)) return send(ws, { type: 'Error', message: '需要所有玩家准备后才能开始' });
-      room.game = new Game({ config: room.config, players: members.map(([id, m]) => ({ id, name: m.name })) });
+      room.game = new GameV({ config: room.config, players: members.map(([id, m]) => ({ id, name: m.name })) });
       room.game.beginEvents();
       room.game.start();
       room.started = true;
@@ -207,6 +207,7 @@ wss.on('connection', (ws) => {
       case 'PlayCard': result = room.game.playCard(playerId, msg.instanceId, msg.target || null, msg.choice ?? null); break;
       case 'Attack': result = room.game.attack(playerId, msg.attackerId, msg.target); break;
       case 'UseBuilding': result = room.game.useBuilding(playerId, msg.instanceId, msg.target || null); break;
+      case 'UseSkill': result = room.game.useSkill(playerId, msg.instanceId); break;
       case 'Block': room.game.resolveBlock(!!msg.accept); result = { ok: true }; break;
       case 'EndTurn': result = room.game.endTurn(playerId); break;
       case 'DeathChoice': result = { ok: true, message: '当前版本自动处理死亡选择' }; break;
