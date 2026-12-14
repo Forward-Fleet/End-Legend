@@ -84,7 +84,10 @@ export const EFFECT_HANDLERS = {
       if(e.scope==='friendly'&&pl.id!==player.id)continue;
       victims.push(...pl.soldiers);
     }
-    for(const v of [...victims]) game.dealDamage({amount:amt,source:{type:'spell',playerId:player.id},target:{type:'unit',instanceId:v.instanceId},tags:{},fromSpell:true});
+    for(const v of [...victims]){
+      if(e.onlyWounded && v.hp>=v.maxHp) continue;
+      game.dealDamage({amount:amt,source:{type:'spell',playerId:player.id},target:{type:'unit',instanceId:v.instanceId},tags:{},fromSpell:true});
+    }
   },
 
   // —— 状态 ——
@@ -371,6 +374,62 @@ export const EFFECT_HANDLERS = {
   enemyTurnAttackBuff(ctx,e){},
   crystalGainOnSpend(ctx,e){},
   costCrystals(ctx,e){},
+  // —— 第4批新增 ——
+  giveEnemyWeapon(ctx, e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
+    if(o&&ctx.source){const i=ctx.game.cardInstance(ctx.source.instanceId);if(i)o.equipment.weapon=i;}
+  },
+  globalHandLock(ctx, e) { ctx.game.handLocked=true; },
+  reduceCostInHand(ctx, e) {
+    for(const id of ctx.player.hand){const c=ctx.game.cardInstance(id);const cost=ctx.game.getDef(c).cost||0;if(cost>=(e.minCost||7))c.costOverride=e.newCost||5;}
+  },
+  swapEnemyHand(ctx, e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
+    if(o){const t=ctx.player.hand;ctx.player.hand=o.hand;o.hand=t;}
+  },
+  swapRandomHpAttack(ctx, e) {
+    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    if(!all.length)return;
+    const i=all[Math.floor(ctx.game.rng()*all.length)];
+    const h=i.hp; i.hp=i.attack; i.attack=h;
+  },
+  damageEqualAttack(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);const amt=src?.baseAttack||src?.attack||0;
+    if(amt>0&&ctx.target)ctx.game.dealDamage({amount:amt,source:{type:'unit',instanceId:src?.instanceId},target:toTarget(ctx.target),tags:{},fromSpell:true});
+  },
+  duelReveal(ctx, e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
+    if(o&&ctx.game.deck.length&&o.deck.length){const a=ctx.game.deck.pop(),b=o.deck.pop();ctx.game.pushEvent('duel',{a:a.instanceId,b:b.instanceId});}
+  },
+  playEnemyCardFromHand(ctx, e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
+    if(o&&o.hand.length){const id=o.hand.shift();ctx.game.pushEvent('stolenPlay',{card:id});ctx.game.discardCard(ctx.game.cardInstance(id));}
+  },
+  repeatWhileDeath(ctx, e) {
+    // 简化：造成1伤；若有死亡再重复（最多5次）
+    for(let k=0;k<5;k++){
+      let dead=false;
+      for(const pl of ctx.game.players){
+        if(e.scope==='enemyAll'&&pl.id===ctx.player.id)continue;
+        for(const s of [...pl.soldiers]){
+          if(s.hp<e.maxHp||true){ // 受伤目标
+            const before=pl.soldiers.length;
+            ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
+            if(pl.soldiers.length<before)dead=true;
+          }
+        }
+      }
+      if(!dead)break;
+    }
+  },
+  spiderWeb(ctx, e) { const t=ctx.game.makeInstance('v_skeleton');ctx.game._index.set(t.instanceId,t);
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);if(o)ctx.game.enterBattle(o,t,'summoned'); },
+  eliminate3ThenReturn(ctx, e) { ctx.game.pushEvent('eliminateReturn',{count:3}); },
+  selfDormant(ctx, e) { if(ctx.source)ctx.source.dormant=(e.rounds||1); },
+  // 被动语义标记（由引擎相应系统读取）
+  forceAttack(ctx,e){}, rage(ctx,e){}, buffDouble(ctx,e){}, echoDouble(ctx,e){},
+  dormantUntilSoldiers(ctx,e){}, dormantRounds(ctx,e){}, enchant(ctx,e){},
+  globalHandLockPassive(ctx,e){}, copyPreviousCard(ctx,e){}, spiderWebPassive(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };

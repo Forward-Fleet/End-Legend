@@ -577,7 +577,7 @@ export class GameV {
       if (hasKw(inst,'复生') || passive.reborn) inst.reborn = true;
       if (hasKw(inst,'扰魔') || passive.dispelMagic) inst.dispelMagic = true;
       if (hasKw(inst,'潜行') || passive.stealth) inst.stealth = true;
-      if (hasKw(inst,'休眠') || passive.dormant) inst.dormant = 1;
+      if (hasKw(inst,'休眠') || passive.dormant || passive.dormantRounds) inst.dormant = passive.dormantRounds || 1;
       if (hasKw(inst,'风怒') || passive.windfury) inst.keywords.push('风怒');
       if (passive.secret) inst.secretRevealed = false;
       if (passive.escalatingDamage) inst.escalateN = 1;
@@ -626,7 +626,12 @@ export class GameV {
       'adjacentDamage','damageEqualArmor','buffAllFriendlyOther','returnTargetToEnemyHand',
       'copyDeathrattleToHandSoldiers','selfDestruct','thenGrantPoison',
       'extraCostIfFriendlySoldier','selfDamageIfKill','swapHandSoldierWithEnemySoldier',
-      'bottomPick','delayedSummon','enemyTurnAttackBuff','crystalGainOnSpend','costCrystals'];
+      'bottomPick','delayedSummon','enemyTurnAttackBuff','crystalGainOnSpend','costCrystals',
+      'giveEnemyWeapon','globalHandLock','reduceCostInHand','swapEnemyHand','swapRandomHpAttack',
+      'damageEqualAttack','duelReveal','playEnemyCardFromHand','repeatWhileDeath','spiderWeb',
+      'eliminate3ThenReturn','selfDormant','forceAttack','rage','buffDouble','echoDouble',
+      'dormantUntilSoldiers','dormantRounds','enchant','globalHandLockPassive','copyPreviousCard','spiderWebPassive',
+      'destroy','destroyAll','aoeDamage'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

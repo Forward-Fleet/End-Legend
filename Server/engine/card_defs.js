@@ -312,6 +312,101 @@ export const CARD_DEFS = {
   'v_twist': {
     effect: [{ kind:'discardHandDraw' }],
   },
+
+  // ============ 第 4 批（忏悔 ~ 生机图腾）============
+  'v_confession': {
+    slot:'weapon', effect:[{kind:'giveEnemyWeapon',forceAttack:true}],
+  },
+  'v_man_in_sleeve': {
+    triggers: { deathrattle:[{kind:'globalHandLock'}] },
+  },
+  'v_mirror_flower': {
+    passive: { copyPreviousCard:true },
+  },
+  'v_fiction_historian': {
+    triggers: { battlecry:[{kind:'drawByType',type:'soldier',rarity:['legendary','rare'],amount:3}] },
+  },
+  'v_dragon_soul_mentor': {
+    triggers: { battlecry:[{kind:'reduceCostInHand',minCost:7,newCost:5}] },
+  },
+  'v_walls_have_eyes': {
+    passive: { secret:true },
+    triggers: { secret:[{kind:'swapEnemyHand'}] },
+  },
+  'v_execute': {
+    effect: [{ kind:'destroy', target:'unit' }],
+  },
+  'v_piglin_brute': {
+    passive: { taunt:true, lifesteal:true },
+  },
+  'v_force_lightning': {
+    effect: [{ kind:'damage', amount:4, target:'enemy' }],
+    optional: { payHp2: { kind:'damage', amount:4, target:'enemy' } },
+  },
+  'v_zealot': {
+    triggers: { battlecry:[{kind:'swapRandomHpAttack'}] },
+  },
+  'v_grave_gargoyle': {
+    passive: { dormantUntilSoldiers:2 },
+  },
+  'v_zealot2': {
+    passive: { buffDouble:true },
+  },
+  'v_spider_web': {
+    effect: [{ kind:'spiderWeb' }],
+  },
+  'v_iron_crown_usurper': {
+    passive: { enchant:6 },
+  },
+  'v_void_rift': {
+    triggers: { onPlay:[{kind:'eliminate3ThenReturn'}] },
+  },
+  'v_frost_ward': {
+    passive: { secret:true },
+    triggers: { secret:[{kind:'gainArmor',amount:8,target:'hero'}] },
+  },
+  'v_rusted_seed': {
+    passive: { dormantRounds:3 },
+  },
+  'v_rage_barbarian': {
+    passive: { sweep:2, rage:true },
+  },
+  'v_storm_beast': {
+    triggers: { deathrattle:[{kind:'damageEqualAttack',target:'enemy'}] },
+  },
+  'v_duel_master': {
+    passive: { taunt:true },
+    triggers: { battlecry:[{kind:'duelReveal'}] },
+  },
+  'v_power_word': {
+    effect: [{ kind:'destroy', onlyWounded:true, target:'unit' }],
+  },
+  'v_mob_boss': {
+    passive: { taunt:true },
+    triggers: { battlecry:[{kind:'playEnemyCardFromHand'}] },
+  },
+  'v_defile': {
+    effect: [{ kind:'repeatWhileDeath',amount:1,scope:'enemyAll' }],
+  },
+  'v_star_swarm': {
+    triggers: { onKill:[{kind:'gainCrystalBox',amount:1}], onCrystalConvert:[{kind:'summonToken',tokenId:'v_star_egg',count:2}] },
+  },
+  'v_active_sanctuary': {
+    triggers: { onAttack:[{kind:'selfDormant'}] },
+  },
+  'v_auto_charge': {
+    passive: { enchant:1 },
+  },
+  'v_pure_spirit': {},
+  'v_echo_form': {
+    passive: { echoDouble:true },
+  },
+  'v_undermine': {
+    effect: [{ kind:'aoeDamage', amount:3, scope:'enemyAll', onlyWounded:true }],
+  },
+  'v_life_totem': {
+    triggers: { turnEnd:[{kind:'gainArmor',amount:2,target:'hero'}] },
+  },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }
