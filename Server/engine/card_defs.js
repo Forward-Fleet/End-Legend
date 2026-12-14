@@ -769,6 +769,53 @@ export const CARD_DEFS = {
   'v_b29_3': { effect:[{ kind:'reviveByCost',costs:[1,2,3] }] },
   'v_b29_4': { triggers:{ onPlay:[{kind:'destroyOneEnemy'},{kind:'removeDeckTop',count:3,target:'enemy'}] } },
   'v_b29_5': { triggers:{ onAttack:[{kind:'damage',amount:5,target:'enemy'}] } },
+
+  // ============ 第 10 批（暴风雪 ~ 次声波弹幕）============
+  'v_b29_6': { effect:[{ kind:'aoeDamage',amount:3,scope:'enemyAll',freezeAll:true }] },
+  'v_b29_7': { passive:{ untargetableBySoldiers:true } },
+  'v_b29_8': { effect:[{ kind:'choice',options:[
+    {label:'饥荒',effects:[{kind:'removeDeck',count:4}]},
+    {label:'侵袭',effects:[{kind:'selfDamage',amount:6}]},
+  ]}] },
+  'v_b29_9': { slot:'weapon', triggers:{ deathrattle:[{kind:'reshuffleWithEffects'}] } },
+  'v_b29_10': { effect:[{ kind:'destroyAll',scope:'all' },{kind:'reviveOne'},{kind:'draw',amount:1}] },
+  'v_b30_1': { effect:[{ kind:'buffWeapon',amount:2 }] },
+  'v_b30_2': { effect:[{ kind:'freeze',target:'unit_or_hero' }] },
+  'v_b30_3': {
+    slot:'weapon',
+    passive:{ igniteOnFirstAttack:true, ignitedHpBuff:3, ignitedDamage:6 },
+  },
+  'v_b30_4': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'selfDamage',amount:10}] } },
+  'v_b30_5': { passive:{ adjacentAttackBuff:3 } },
+  'v_b30_6': { effect:[{ kind:'freezeAllEnemies' },{kind:'summon',tokenId:'v_ice_dragon',count:1}] },
+  'v_b30_7': { passive:{ costDownPerFriendly:1 } },
+  'v_b30_8': { passive:{ holyShield:1, echo:true } },
+  'v_b30_9': { slot:'weapon', passive:{ autoShootOnPlayOrAttack:true, ignoreCounter:true } },
+  'v_b30_10': { triggers:{ turnEnd:[{kind:'turnDeathToZombie'}] } },
+  'v_b31_1': { passive:{ attackPerEnemy:1 } },
+  'v_b31_2': { effect:[{ kind:'damage',amount:3,target:'enemy',sweep:1 }] },
+  'v_b31_3': { effect:[{ kind:'freeze',target:'unit_or_hero' },{kind:'damage',amount:3,target:'enemy'}] },
+  'v_b31_4': { triggers:{ battlecry:[{kind:'buff',target:'unit',taunt:true,windfuryFlag:true}] } },
+  'v_b31_5': { effect:[{ kind:'choice',options:[
+    {label:'混乱矩阵',effects:[{kind:'damage',amount:2,target:'enemy'},{kind:'healSelf',amount:2}]},
+    {label:'染血之冠',effects:[{kind:'damageFriendly',amount:2},{kind:'draw',amount:3}]},
+  ]}] },
+  'v_b31_6': {
+    passive:{ secret:true },
+    triggers:{ secret:[{kind:'aoeDamage',amount:8,scope:'enemyAll'}] },
+  },
+  'v_b31_7': { triggers:{ onPlay:[{kind:'silenceTaunt'}] } },
+  'v_b31_8': { effect:[{ kind:'buff',target:'unit',steadfast:1,taunt:true,hp:4,undying:1 }] },
+  'v_b31_9': { effect:[{ kind:'ignite',target:'enemy' }] },
+  'v_b31_10': { triggers:{ battlecry:[{kind:'flipEnemyHandCard'}] } },
+  'v_b32_1': { triggers:{ deathrattle:[{kind:'drawBoth',amount:1}] } },
+  'v_b32_2': { triggers:{ deathrattle:[{kind:'grantWindfuryRandom'}] } },
+  'v_b32_3': { passive:{ spellCostDown:1 } },
+  'v_b32_4': {
+    passive:{ secret:true },
+    triggers:{ secret:[{kind:'silenceIfManySoldiers',threshold:4}] },
+  },
+  'v_b32_5': { effect:[{ kind:'sonicBarrage' }] },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }

@@ -659,7 +659,12 @@ export class GameV {
       'setGlobalTurnTimer','heroDispel','delayedDamage','discoverWithDamage','shuriken',
       'lockAttack','freezeAndBurst','destroyOneEnemy','removeDeckTop','chargeIfLowHp',
       'skipAttackForBuff','silenceAttacker','attackerTakeDamage','skipAttackForDamage',
-      'rewind','rewindInfinite','echoIfWounded'];
+      'rewind','rewindInfinite','echoIfWounded',
+      'removeDeck','reshuffleWithEffects','reviveOne','freezeAllEnemies','turnDeathToZombie',
+      'damageFriendly','silenceTaunt','ignite','flipEnemyHandCard','grantWindfuryRandom',
+      'silenceIfManySoldiers','sonicBarrage','untargetableBySoldiers','igniteOnFirstAttack',
+      'ignitedHpBuff','ignitedDamage','adjacentAttackBuff','costDownPerFriendly',
+      'autoShootOnPlayOrAttack','attackPerEnemy','windfuryFlag','undying','spellCostDown'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

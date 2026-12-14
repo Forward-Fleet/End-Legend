@@ -105,7 +105,9 @@ export const EFFECT_HANDLERS = {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
     if(i){ i.hp+=(e.hp||0);i.maxHp+=(e.hp||0);i.attack+=(e.attack||0);i.baseAttack+=(e.attack||0);
       if(e.taunt)i.taunt=true; if(e.steadfast)i.holyShield=(i.holyShield||0)+(e.steadfast||1);
-      if(e.resist)i.resist=(i.resist||0)+(e.resist||1); }
+      if(e.resist)i.resist=(i.resist||0)+(e.resist||1);
+      if(e.undying)i.undyingTurns=(i.undyingTurns||0)+(e.undying||1);
+      if(e.windfuryFlag&&!i.keywords.includes('风怒'))i.keywords.push('风怒'); }
   },
   buffSelf(ctx, e) {
     const i=ctx.game.cardInstance(ctx.source?.instanceId);
@@ -725,6 +727,62 @@ export const EFFECT_HANDLERS = {
   chargeIfLowHp(ctx,e){}, skipAttackForBuff(ctx,e){}, silenceAttacker(ctx,e){},
   attackerTakeDamage(ctx,e){}, skipAttackForDamage(ctx,e){}, rewind(ctx,e){},
   rewindInfinite(ctx,e){}, echoIfWounded(ctx,e){},
+  // —— 第10批新增 ——
+  removeDeck(ctx, e) { for(let k=0;k<(e.count||4)&&ctx.game.deck.length;k++)ctx.game.deck.pop(); },
+  reshuffleWithEffects(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(i){ctx.game.deck.push(i);ctx.game._index.set(i.instanceId,i);ctx.game.deck=ctx.game.shuffle(ctx.game.deck);}
+  },
+  reviveOne(ctx, e) {
+    const dead=ctx.game.discard.find(c=>ctx.game.getDef(c).type==='soldier');
+    if(dead){ctx.game.discard=ctx.game.discard.filter(c=>c!==dead);ctx.game.enterBattle(ctx.player,dead,'summoned');}
+  },
+  freezeAllEnemies(ctx, e) {
+    for(const p of ctx.game.players)if(p.id!==ctx.player.id)for(const s of p.soldiers)s.frozen=1;
+  },
+  turnDeathToZombie(ctx, e) {
+    // 简化：本轮死亡士兵转化为尸鬼（用小兵占位）
+    for(const p of ctx.game.players){
+      const dead=p.soldiers.filter(s=>s.hp<=0);
+      for(const d of dead){p.soldiers=p.soldiers.filter(x=>x!==d);const z=ctx.game.makeInstance('v_zombie');ctx.game._index.set(z.instanceId,z);z.hp=z.maxHp=3;z.attack=z.baseAttack=3;z.taunt=true;ctx.game.enterBattle(p,z,'summoned');}
+    }
+  },
+  damageFriendly(ctx, e) {
+    const mine=ctx.player.soldiers;
+    if(mine.length){const t=mine[Math.floor(ctx.game.rng()*mine.length)];ctx.game.dealDamage({amount:e.amount||2,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{},fromSpell:true});}
+  },
+  silenceTaunt(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers).filter(s=>s.taunt);
+    if(foes[0]){foes[0].keywords=[];foes[0].taunt=false;foes[0].holyShield=0;}
+  },
+  ignite(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.infection=(i.infection||0)+1;
+  },
+  flipEnemyHandCard(ctx, e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
+    if(o&&o.hand.length){const id=o.hand[Math.floor(ctx.game.rng()*o.hand.length)];ctx.game.pushEvent('flipHandCard',{player:o.id,card:id});}
+  },
+  grantWindfuryRandom(ctx, e) {
+    const mine=ctx.player.soldiers;
+    if(mine.length){const t=mine[Math.floor(ctx.game.rng()*mine.length)];if(!t.keywords.includes('风怒'))t.keywords.push('风怒');}
+  },
+  silenceIfManySoldiers(ctx, e) {
+    const mine=ctx.player.soldiers.filter(s=>s.hp!==undefined);
+    if(mine.length>=(e.threshold||4))for(const s of mine)s.keywords=[];
+  },
+  sonicBarrage(ctx, e) {
+    const idx=ctx.game.deck.findIndex(c=>ctx.game.getDef(c).type==='soldier');
+    if(idx<0)return;
+    const card=ctx.game.deck.splice(idx,1)[0];ctx.game._index.delete(card.instanceId);
+    const dmg=card.maxHp||1;
+    if(ctx.target)ctx.game.dealDamage({amount:dmg,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
+  },
+  // 被动语义
+  untargetableBySoldiers(ctx,e){}, igniteOnFirstAttack(ctx,e){}, ignitedHpBuff(ctx,e){},
+  ignitedDamage(ctx,e){}, adjacentAttackBuff(ctx,e){}, costDownPerFriendly(ctx,e){},
+  autoShootOnPlayOrAttack(ctx,e){}, attackPerEnemy(ctx,e){}, windfuryFlag(ctx,e){},
+  undying(ctx,e){ if(ctx.source)ctx.source.undyingTurns=(e.undying||1); },
+  spellCostDown(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };
