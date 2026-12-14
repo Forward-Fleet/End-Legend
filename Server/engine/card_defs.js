@@ -215,6 +215,103 @@ export const CARD_DEFS = {
   'v_servant_dagger': {
     slot:'weapon', passive:{ taunt:true },
   },
+
+  // ============ 第 3 批（曼陀罗飞镖 ~ 转！）============
+  'v_mandala_dart': {
+    effect: [{ kind:'damage', amount:2, target:'enemy', thenGrantPoison:true }],
+  },
+  'v_windstone': {
+    triggers: { battlecry:[{kind:'draw',amount:1,type:'spell'},{kind:'enchantNext',amount:1}] },
+  },
+  'v_echo_agent': {
+    passive: { rush:true, bottomPick:true },
+  },
+  'v_abyss_soul': {
+    triggers: { onKill:[{kind:'adjacentDamage',amount:2}] },
+  },
+  'v_stone_ancesor': {
+    triggers: { turnEnd:[{kind:'damageEqualArmor',target:'enemy'}] },
+  },
+  'v_equivalent_exchange': {
+    effect: [{ kind:'swapHandSoldierWithEnemySoldier' },{kind:'overload',amount:1}],
+  },
+  'v_skeleton': {
+    passive: { reborn:true },
+  },
+  'v_glowfungus': {
+    effect: [{ kind:'damage', amount:2, target:'enemy' },{kind:'damage',amount:2,target:'enemy'},{kind:'draw',amount:2}],
+  },
+  'v_auto_guard': {
+    passive: { taunt:true, holyShield:1 },
+  },
+  'v_twisted_spider': {
+    triggers: { onAnyCardPlayed:[{kind:'draw',amount:1}] },
+  },
+  'v_fire_raider': {
+    triggers: { onAttack:[{kind:'damage',amount:1,target:'enemy'}] },
+  },
+  'v_cry_for_letting_go': {
+    effect: [{ kind:'aoeDamage', amount:3, scope:'enemyAll', extraCostIfFriendlySoldier:1 }],
+  },
+  'v_counter_firebomb': {
+    passive: { secret:true },
+    triggers: { secret:[{kind:'aoeDamage',amount:4,scope:'enemyAll'}] },
+  },
+  'v_atst': {
+    passive: { rush:true, holyShield:1, lifesteal:true, windfury:true },
+  },
+  'v_krosh_son': {
+    passive: { delayedSummon:{rounds:4,token:'v_rex_krosh'} },
+  },
+  'v_harpy': {
+    passive: { windfury:true },
+  },
+  'v_temple_knight': {
+    passive: { holyShield:1, taunt:true },
+  },
+  'v_flame_storm': {
+    effect: [{ kind:'aoeDamage', amount:5, scope:'enemyAll' }],
+  },
+  'v_death_shot': {
+    effect: [{ kind:'damage', amount:5, target:'enemy', selfDamageIfKill:3 }],
+  },
+  'v_spear_naru': {
+    passive: { rush:true },
+    triggers: { onAttack:[{kind:'returnTargetToEnemyHand'}] },
+  },
+  'v_pacemaker': {
+    slot:'weapon',
+    triggers: { deathrattle:[{kind:'healSelf',amount:10,costCrystals:10}], turnStart:[{kind:'selfDestruct'}] },
+  },
+  'v_doom_cycle': {
+    effect: [{ kind:'copyDeathrattleToHandSoldiers' }],
+  },
+  'v_soul skull': {
+    triggers: { turnStart:[{kind:'damage',amount:1,target:'enemy'}], deathrattle:[{kind:'damage',amount:1,target:'enemy'}] },
+  },
+  'v_dk_valeria': {
+    passive: { holyShield:1 },
+    triggers: { battlecry:[{kind:'addToDeck',tokenId:'v_dk_valeria',amount:3,top:true}] },
+  },
+  'v_midas': {
+    passive: { crystalGainOnSpend:true },
+  },
+  'v_activate': {
+    effect: [{ kind:'gainCrystal', amount:1 }],
+  },
+  'v_tar_elemental': {
+    passive: { taunt:true, enemyTurnAttackBuff:2 },
+  },
+  'v_knight_paragon': {
+    triggers: { battlecry:[{kind:'buffAllFriendlyOther',hp:1,attack:1}] },
+  },
+  'v_profit_dagger': {
+    slot:'weapon',
+    triggers: { onAttack:[{kind:'draw',amount:1}] },
+  },
+  'v_twist': {
+    effect: [{ kind:'discardHandDraw' }],
+  },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }

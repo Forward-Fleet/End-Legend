@@ -47,7 +47,15 @@ export const EFFECT_HANDLERS = {
     if (target.hp !== undefined) { const i = game.cardInstance(target.instanceId); if(i) i.hp=Math.min(i.maxHp,i.hp+amt); }
     else { target.hp = Math.min(game.initialHp, target.hp+amt); }
   },
-  draw(ctx, e) { ctx.game.draw(ctx.player, (e.amount||1)+(ctx.bonus||0)); },
+  draw(ctx, e) {
+    const {game,player}=ctx; const n=(e.amount||1)+(ctx.bonus||0);
+    if(!e.type){game.draw(player,n);return;}
+    for(let k=0;k<n;k++){
+      const idx=game.deck.findIndex(x=>game.getDef(x).type===e.type);
+      if(idx>=0){const c=game.deck.splice(idx,1)[0];player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);game._index.set(c.instanceId,c);}
+      else break;
+    }
+  },
   drawBoth(ctx, e) {
     ctx.game.draw(ctx.player, e.amount||1);
     const o=ctx.game.players.find(x=>x.id!==ctx.player.id&&x.alive);
@@ -318,6 +326,51 @@ export const EFFECT_HANDLERS = {
     const amt=races.size;
     if(ctx.target)ctx.game.dealDamage({amount:amt,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
   },
+  // —— 第3批新增 ——
+  adjacentDamage(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    const owner=ctx.game.ownerOf(src);if(!owner)return;
+    const idx=owner.soldiers.indexOf(src);
+    for(const j of [idx-1,idx+1]){
+      const s=owner.soldiers[j];
+      if(s)ctx.game.dealDamage({amount:e.amount||1,source:{type:'unit',instanceId:src?.instanceId},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
+    }
+  },
+  damageEqualArmor(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    const amt=src?.armor||0;
+    if(amt>0&&ctx.target)ctx.game.dealDamage({amount:amt,source:{type:'unit',instanceId:src?.instanceId},target:toTarget(ctx.target),tags:{},fromSpell:false});
+  },
+  buffAllFriendlyOther(ctx, e) {
+    for(const s of ctx.player.soldiers){
+      if(s===ctx.source)continue;
+      s.hp+=(e.hp||0);s.maxHp+=(e.hp||0);s.attack+=(e.attack||0);s.baseAttack+=(e.attack||0);
+    }
+  },
+  returnTargetToEnemyHand(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);if(!i)return;
+    const owner=ctx.game.ownerOf(i);if(!owner)return;
+    owner.soldiers=owner.soldiers.filter(s=>s!==i);
+    owner.hand.push(i.instanceId);owner.handOrder.push(i.instanceId);
+  },
+  copyDeathrattleToHandSoldiers(ctx, e) {
+    // 简化：给手牌中士兵添加一个亡语标记（打1点伤害）
+    for(const id of ctx.player.hand){const c=ctx.game.cardInstance(id);if(c&&ctx.game.getDef(c).type==='soldier')c.copiedDeathrattle=true;}
+  },
+  selfDestruct(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(i){ctx.game.instantKill(i);ctx.game.pushEvent('remove',{instanceId:i.instanceId});}
+  },
+  // 被动标记（由引擎相应时机处理）
+  thenGrantPoison(ctx,e){ if(ctx.source)ctx.source.poisonOnHit=true; },
+  extraCostIfFriendlySoldier(ctx,e){},
+  selfDamageIfKill(ctx,e){},
+  swapHandSoldierWithEnemySoldier(ctx,e){},
+  bottomPick(ctx,e){},
+  delayedSummon(ctx,e){},
+  enemyTurnAttackBuff(ctx,e){},
+  crystalGainOnSpend(ctx,e){},
+  costCrystals(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };

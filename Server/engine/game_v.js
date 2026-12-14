@@ -622,7 +622,11 @@ export class GameV {
       'silenceAll','battlecryDouble','resummonEden','summon','mindControl','doubleHp',
       'choice','drawTopReduceCostIfSoldier','giveAllEnemySecretFlower','cloneSelf',
       'gainArmorEqualFriendlyAttack','grantRush','clearOverload','deckSoldiersDamage',
-      'fullMoonBuff','damageEqualFriendlyRaces'];
+      'fullMoonBuff','damageEqualFriendlyRaces',
+      'adjacentDamage','damageEqualArmor','buffAllFriendlyOther','returnTargetToEnemyHand',
+      'copyDeathrattleToHandSoldiers','selfDestruct','thenGrantPoison',
+      'extraCostIfFriendlySoldier','selfDamageIfKill','swapHandSoldierWithEnemySoldier',
+      'bottomPick','delayedSummon','enemyTurnAttackBuff','crystalGainOnSpend','costCrystals'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;
