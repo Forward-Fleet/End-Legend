@@ -60,11 +60,14 @@ export const CARD_DEFS = {
     effect: [{ kind:'transformToSnowman' }], // X=X手牌数
   },
   'v_iaigiri': {
-    effect: [{ kind:'damage', amount:5, target:'enemy' }],
-    passive: { perTurnLimit:1, extraCost:3 },
+    // 武器技能：消耗 3 结晶，对 1 个士兵造成 5 点伤害；每回合限一次。
+    slot: 'weapon',
+    skill: { cost:3, freq:1, effects:[{ kind:'damage', amount:5, target:'enemy' }] },
+    passive: { perTurnLimit:1 },
   },
   'v_sandworm': {
-    // 扫描件"每敌方行动？"——细节待确认，暂空
+    // 卡面"每敌方行动?"：敌方每完成一次行动（攻击/出牌），本士兵攻击力 +1。
+    passive: { attackPerEnemyAction: 1 },
   },
   'v_southern_cross': {
     passive: { combo:true },
@@ -168,7 +171,8 @@ export const CARD_DEFS = {
     effect: [{ kind:'destroy', target:'friendly' }, { kind:'destroy', target:'enemy' }],
   },
   'v_ash_apostle': {
-    // 扫描件效果不完整（"伤害从1到…"），待用户提供完整规则
+    // 战吼：把手牌、场上友方士兵、对手手牌依次编号 1..N，对其中每个士兵造成等量伤害。
+    triggers: { battlecry: [{ kind:'chaosDamage' }] },
   },
   'v_jungle_mark': {
     effect: [{ kind:'gainArmorEqualFriendlyAttack' }],

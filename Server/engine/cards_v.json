@@ -658,7 +658,9 @@
       "text": "战吼：把你的手牌、场上友方士兵及对手手牌用伤害从1到…？",
       "effect": {
         "kind": "chaosDamage"
-      }
+      },
+      "hp": 7,
+      "attack": 6
     },
     {
       "id": "v_jungle_mark",

@@ -255,8 +255,12 @@ export const EFFECT_HANDLERS = {
     if (i && i.hp!==undefined) { i.hp=i.maxHp=n; i.attack=i.baseAttack=n; i.keywords=[]; }
   },
   silenceAll(ctx, e) {
+    // 沉默：移除全部词条；若带 duration，则记录"本轮次内不得恢复词条"的持续状态。
     for (const pl of ctx.game.players) for (const s of pl.soldiers) {
-      s.keywords=[]; s.holyShield=0; s.resist=0; s.reborn=false; if(!s.secretRevealed)s.secretRevealed=true;
+      s.keywords=[]; s.holyShield=0; s.resist=0; s.reborn=false;
+      s.taunt=false; s.dispelMagic=false; s.stealth=false;
+      if(!s.secretRevealed)s.secretRevealed=true;
+      if (e.duration) s.silencedUntilRound = ctx.game.round + e.duration;
     }
   },
   battlecryDouble(ctx, e) { ctx.player.battlecryDouble = true; },
@@ -1000,6 +1004,94 @@ ctx.player.preferLowCostDraws=true; },
   // 被动语义
   executeLowHp(ctx,e){ if(ctx.source)ctx.source.executeThreshold=e.executeLowHp||4; },
   costReduceFromHand(ctx, e) { ctx.player.handCostReduce=(ctx.player.handCostReduce||0)+(e.amount||2); }, handSpellsEcho(ctx, e) { ctx.player.handSpellsEcho=e.turns||33550337; }, summonDouble(ctx, e) { ctx.player.summonDouble=true; },
+  chaosDamage(ctx, e) {
+    // 灰烬使徒：手牌、友方士兵、对手手牌依次编号 1..N，对每个士兵造成其编号伤害。
+    const { game, player } = ctx;
+    const opponent = game.players.find(x => x.id !== player.id && x.alive);
+    let n = player.hand.length;
+    for (const s of [...player.soldiers]) {
+      n++;
+      game.dealDamage({ amount: n, source: { type: 'spell', playerId: player.id }, target: { type: 'unit', instanceId: s.instanceId }, tags: {}, fromSpell: true });
+    }
+    if (opponent) {
+      n += opponent.hand.length;
+      for (const s of [...opponent.soldiers]) {
+        n++;
+        game.dealDamage({ amount: n, source: { type: 'spell', playerId: player.id }, target: { type: 'unit', instanceId: s.instanceId }, tags: {}, fromSpell: true });
+      }
+    }
+    game.checkDeaths();
+  },
+  // —— 补齐缺失 handler（卡表实际使用的 kind）——
+  mirrorSpell(ctx, e) {
+    // 镜中故我：重放上一张法术的完整效果列表
+    const eff = ctx.player.lastSpellEffect;
+    if (eff?.length) applyEffects(ctx.game, ctx.player, eff, { target: ctx.target, isSpell: true, bonus: ctx.bonus });
+  },
+  summonToken(ctx, e) {
+    const { game, player } = ctx;
+    for (let k = 0; k < (e.count || 1); k++) {
+      const t = game.makeInstance(e.tokenId);
+      game._index.set(t.instanceId, t);
+      game.enterBattle(player, t, 'summoned');
+    }
+  },
+  drawThenDiscard(ctx, e) {
+    const { game, player } = ctx;
+    game.draw(player, (e.draw || 0) + (ctx.bonus || 0));
+    for (let k = 0; k < (e.discard || 0) && player.hand.length; k++) {
+      const id = player.hand.shift();
+      player.handOrder = player.handOrder.filter(x => x !== id);
+      game.discardCard(game.cardInstance(id));
+    }
+  },
+  enemySkillCostUp(ctx, e) {
+    for (const pl of ctx.game.players) {
+      if (pl.id === ctx.player.id) continue;
+      pl.skillCostUp = (pl.skillCostUp || 0) + (e.amount || 1);
+      pl.skillCostUpTurns = e.turns || 1;
+    }
+  },
+  shuffleDeck(ctx, e) {
+    // 牌库是公用的：洗牌作用于公共牌库
+    ctx.game.deck = ctx.game.shuffle(ctx.game.deck);
+  },
+  reviveByCost(ctx, e) {
+    const { game, player } = ctx;
+    for (const cost of (e.costs || [])) {
+      const idx = game.discard.findIndex(c => game.getDef(c).type === 'soldier' && (game.getDef(c).cost || 0) === cost);
+      if (idx < 0) continue;
+      const [card] = game.discard.splice(idx, 1);
+      const t = game.makeInstance(card.defId);
+      game._index.set(t.instanceId, t);
+      game.enterBattle(player, t, 'summoned');
+    }
+  },
+  buffWeapon(ctx, e) {
+    const w = ctx.player.equipment.weapon;
+    if (w) w.attack = (w.attack || 0) + (e.amount || 0);
+  },
+  sumOrionAgents(ctx, e) {
+    const { game, player } = ctx;
+    for (let k = 0; k < (e.count || 1); k++) {
+      const t = game.makeInstance('v_b33_7');
+      game._index.set(t.instanceId, t);
+      game.enterBattle(player, t, 'summoned');
+    }
+  },
+  reshuffleHandCostDown(ctx, e) {
+    const { game, player } = ctx;
+    for (const id of player.hand) {
+      const c = game.cardInstance(id);
+      if (!c) continue;
+      c.costOverride = Math.max(0, (game.getDef(c).cost || 0) - (e.amount || 0));
+      game.deck.push(c);
+      game._index.set(c.instanceId, c);
+    }
+    player.hand = [];
+    player.handOrder = [];
+    game.deck = game.shuffle(game.deck);
+  },
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };

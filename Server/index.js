@@ -61,7 +61,15 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const json = (obj, code = 200) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
 
-  if (url.pathname === '/health') return json({ ok: true, rooms: rooms.size, config });
+  if (url.pathname === '/health') {
+    // 诊断用：列出每个房间的成员（不含连接凭证）
+    const detail = [...rooms.values()].map(r => ({
+      id: r.id,
+      started: r.started,
+      players: [...r.players.entries()].map(([id, m]) => ({ id, name: m.name, spectator: m.spectator, ready: !!m.ready })),
+    }));
+    return json({ ok: true, rooms: rooms.size, config, detail });
+  }
 
   // 静态文件
   let filePath = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
@@ -159,6 +167,8 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'EnterRoom') {
       room = getRoom(String(msg.roomId || '1'));
+      const peer = ws._socket?.remoteAddress || 'unknown';
+      console.log(`[入房] 名字=${String(msg.name || '').slice(0,24)} 房间=${msg.roomId || '1'} 来源=${peer} 结果=${room ? '成功' : '房间不存在'}`);
       if (!room) return send(ws, { type: 'Error', message: `房间 ${msg.roomId || '1'} 不存在，请让服主先用 start 命令创建` });
       if (room.players.size >= 10 && !room.started) return send(ws, { type: 'Error', message: '房间已满（最多10人）' });
       const isSpec = room.started || !!msg.spectator;
@@ -247,7 +257,10 @@ wss.on('connection', (ws) => {
     }
   }
 
-  ws.on('close', handleLeave);
+  ws.on('close', () => {
+    if (playerId && room) console.log(`[离房] ${room.players.get(playerId)?.name || playerId} 断开（房间 ${room.id}）`);
+    handleLeave();
+  });
 });
 
 // 格挡响应超时

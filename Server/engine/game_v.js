@@ -12,6 +12,11 @@ const CARD_BY_ID = Object.fromEntries(cardsData.cards.map(c => {
   const exact = CARD_DEFS[c.id];
   return [c.id, exact ? { ...c, ...exact } : c];
 }));
+// 隐藏奥秘的占位卡（敌方视图使用，不在卡表中）
+CARD_BY_ID['secret_hidden'] = {
+  id: 'secret_hidden', name: '未知奥秘', type: 'unknown', cost: 0,
+  text: '敌方无法查看这张奥秘的具体内容。',
+};
 export function getCardDef(id) { return CARD_BY_ID[id] || {}; }
 export const ALL_CARDS = cardsData.cards;
 
@@ -380,12 +385,40 @@ export class GameV {
         return { discovered: true };
       }
     }
+    // 皇家卫队：友方士兵为英雄承担伤害（优先由带 absorbForHero 的士兵承伤）
+    if (tHero && dmg > 0) {
+      const guard = tHero.soldiers.find(s => s.absorbForHero && s.hp > 0);
+      if (guard) {
+        const taken = Math.min(dmg, Math.max(0, guard.hp));
+        guard.hp -= dmg;
+        this.pushEvent('absorbForHero', { instanceId: guard.instanceId, amount: dmg });
+        this.checkDeaths();
+        return { absorbed: true };
+      }
+    }
+    // 紧急回避装置：吸收 1 次大于阈值的伤害
+    if (tHero && dmg > 5) {
+      const evade = tHero.equipment?.armor;
+      if (evade?.absorbBigDamage) {
+        evade.absorbBigDamage = 0;
+        this.pushEvent('absorbBigDamage', { playerId: tHero.id, amount: dmg });
+        return { absorbed: true };
+      }
+    }
     // 扣血
     if (tInst) {
       // 吸收伤害转攻击（阳雷狮鹫）
       if (tInst.absorbDamageToAttack) { const absorbed=Math.min(dmg,tInst.absorbDamageToAttack); tInst.attack=(tInst.attack||0)+absorbed; tInst.baseAttack=(tInst.baseAttack||0)+absorbed; dmg-=absorbed; }
       tInst.hp -= dmg;
       tInst.lastOverkill = dmg > 0 && tInst.hp < 0 ? -tInst.hp : 0;
+      // 霜之哀伤：吞噬被它杀死的士兵（获得攻击力，移出对战不进弃牌）
+      if (tInst.hp <= 0) {
+        const wielder = srcPlayer?.equipment?.weapon;
+        if (wielder?.devourKilled) {
+          wielder.attack = (wielder.attack || 0) + (tInst.baseAttack || tInst.attack || 0);
+          tInst.devoured = true;
+        }
+      }
       // 被击中原地消灭（诅咒之刃持有者被击中即死）
       if (tInst.dieOnHit && dmg>0) { this.instantKill(tInst); }
       // 受击后自毁（被装在套子中的人之类）
@@ -539,6 +572,33 @@ export class GameV {
     return out;
   }
 
+  // 实际费用：基础费用 + 覆盖值 + 各类费用修正被动/光环
+  costOf(p, inst) {
+    const d = def(inst);
+    let cost = inst.costOverride ?? (hasKw(inst,'可变消耗') ? (inst.mirrorCost ?? 0) : (d.cost ?? 0));
+    // 手牌费用减免光环（研究助理专员等）
+    if (d.type === 'spell' && p.spellCostDown) cost -= p.spellCostDown;
+    if (p.handCostReduce) cost -= p.handCostReduce;
+    // 费用随场上友方/敌方数量变化
+    if (inst.costDownPerFriendly) cost -= (p.soldiers.length) * inst.costDownPerFriendly;
+    if (inst.costDownPerRound) cost -= this.round * inst.costDownPerRound;
+    // 若本回合受过伤害则费用为 0（血瓣花）
+    if (inst.freeIfDamagedThisTurn && p.damagedThisTurn) cost = 0;
+    // 手中有指定种族牌则减费（恐龙学家）
+    if (inst.costReduceIfFaction?.faction) {
+      const has = p.hand.some(id => {
+        const c = this.cardInstance(id);
+        return c && def(c).faction === inst.costReduceIfFaction.faction;
+      });
+      if (has) cost -= inst.costReduceIfFaction.amount;
+    }
+    // 额外费用（莫因舍弃而哭泣：每个士兵 +N）
+    if (inst.costExtra) cost += inst.costExtra;
+    if (inst.extraCost) cost += inst.extraCost;
+    // 敌方技能费用提升（对技能生效，出牌不受影响）
+    return Math.max(0, cost);
+  }
+
   preparePlay(playerId, instanceId) {
     if (this.over || this.choice || this.pending || this.pendingChoices.length) return { ok:false, error:'当前无法出牌：请先完成待决选择' };
     const p = this.players.find(x => x.id === playerId);
@@ -547,8 +607,7 @@ export class GameV {
     if (!inst || !p.hand.includes(instanceId)) return { ok:false, error:'手牌中没有这张卡' };
     const d = def(inst);
     // 镜中故我：消耗动态取上次法术的消耗
-    let cost = d.cost;
-    if (hasKw(inst,'可变消耗')) cost = inst.mirrorCost ?? 0;
+    const cost = this.costOf(p, inst);
     if (p.crystal < cost) return { ok:false, error:'结晶不足' };
     // 需选目标
     const effect = d.effect || this.inferEffect(inst);
@@ -664,7 +723,7 @@ export class GameV {
     const inst = this.cardInstance(instanceId);
     if (!inst || !p.hand.includes(instanceId)) return { ok:false, error:'手牌中没有这张卡' };
     const d = def(inst);
-    let cost = hasKw(inst,'可变消耗') ? (inst.mirrorCost ?? 0) : (d.cost ?? 0);
+    const cost = this.costOf(p, inst);
     if (p.crystal < cost) return { ok:false, error:'结晶不足' };
     p.crystal -= cost;
     p.hand = p.hand.filter(id => id !== instanceId);
@@ -689,7 +748,7 @@ export class GameV {
       this.applyEffectList(p, effect, target, index, bonus, true);
       // 记录上一张法术效果（供镜中故我复制）
       // 记录上一张法术的完整效果列表（镜中故我重放用，含多段法术）
-      const recorded = Array.isArray(effect) ? effect : [effect];
+      const recorded = (Array.isArray(effect) ? effect : [effect]).filter(Boolean);
       if (recorded.length && !(recorded.length === 1 && recorded[0].kind === 'mirrorSpell')) {
         p.lastSpellEffect = JSON.parse(JSON.stringify(recorded));
       }
@@ -703,6 +762,8 @@ export class GameV {
         if (hasKw(c,'可变消耗')) c.mirrorCost = d.cost;
     }
     this.checkDeaths();
+    // 记录"敌方行动次数"（沙虫等按敌方行动成长）
+    this.enemyActions = (this.enemyActions || 0) + 1;
     return { ok:true };
   }
 
@@ -1131,6 +1192,15 @@ export class GameV {
       if (a.attackPerEnemy) atk += this.players.filter(x=>x.id!==playerId&&x.alive).reduce((n,x)=>n+x.soldiers.length,0)*a.attackPerEnemy;
       // 攻击力随己方低血加成（双鳍鲨）
       if (a.attackBonusIfLowHp && p.hp<20) atk += a.attackBonusIfLowHp;
+      // 相邻友方士兵攻击光环（前线指挥官）
+      const ownIdx = p.soldiers.indexOf(a);
+      for (const j of [ownIdx-1, ownIdx+1]) {
+        const n = p.soldiers[j];
+        if (n?.adjacentFriendlyAttackBuff) atk += n.adjacentFriendlyAttackBuff;
+        if (n?.adjacentAttackBuff) atk += n.adjacentAttackBuff;
+      }
+      // 敌方每行动一次攻击力提升（沙虫）
+      if (a.attackPerEnemyAction) atk += (this.enemyActions || 0) * a.attackPerEnemyAction;
       // 对方回合伤害+2（焦油元素）
       if (a.enemyTurnAttackBuff && this.currentPlayer?.id !== playerId) atk += a.enemyTurnAttackBuff;
       for (let h = 0; h < hits; h++) {
@@ -1150,10 +1220,8 @@ export class GameV {
         if (tu&&tu.lastOverkill>0) this.overkillSplash(a,target,tu.lastOverkill);
       }
       // 横扫：左右 N 张受相同伤害，只有中间反击（在 dealDamage 中反击已由主目标触发）
-      for (const kw of ['横扫I','横扫II']) if (hasKw(a,kw)) {
-        const n = kw === '横扫I' ? 1 : 2;
-        this.splash(a, target, n);
-      }
+      const sweepN = a.sweep || (hasKw(a,'横扫II') ? 2 : hasKw(a,'横扫I') ? 1 : 0);
+      if (sweepN > 0) this.splash(a, target, sweepN);
       // 攻击后进入休眠（激活的庇护所）
       if (a.selfDormantOnAttack || a.selfDormant) a.dormant = 1;
       // 沉默攻击者（教团）
@@ -1232,6 +1300,13 @@ export class GameV {
     // 频率：如"每两个你的回合限一次"=> freq=2
     if (inst.skillUsedRound >= 0 && this.turnCount - inst.skillUsedRound < (d.skill.freq||1))
       return { ok:false, error:'技能尚未就绪' };
+    // perTurnLimit：同一回合内最多使用 N 次
+    if (inst.perTurnLimit) {
+      if (inst.skillUsedTurn === this.turnCount && (inst.skillUsesThisTurn||0) >= inst.perTurnLimit)
+        return { ok:false, error:'本回合使用次数已达上限' };
+      inst.skillUsesThisTurn = inst.skillUsedTurn === this.turnCount ? (inst.skillUsesThisTurn||0)+1 : 1;
+      inst.skillUsedTurn = this.turnCount;
+    }
     if (p.crystal < (d.skill.cost||0)) return { ok:false, error:'结晶不足' };
     p.crystal -= d.skill.cost||0;
     inst.skillUsedRound = this.turnCount;
