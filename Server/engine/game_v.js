@@ -631,7 +631,10 @@ export class GameV {
       'damageEqualAttack','duelReveal','playEnemyCardFromHand','repeatWhileDeath','spiderWeb',
       'eliminate3ThenReturn','selfDormant','forceAttack','rage','buffDouble','echoDouble',
       'dormantUntilSoldiers','dormantRounds','enchant','globalHandLockPassive','copyPreviousCard','spiderWebPassive',
-      'destroy','destroyAll','aoeDamage'];
+      'destroy','destroyAll','aoeDamage',
+      'wakeHighestDamage','returnToHandReduceCost','mutualAttackAll','counterNextSpell','deathMatch',
+      'transformRandomFriendly','randomDamage','peekDrawDamageEqualCost','destroyHighestAttack','destroyLast',
+      'dieOnHit','poisonPassive','ignoreCounter','massive','discardAll'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

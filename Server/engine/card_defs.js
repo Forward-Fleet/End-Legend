@@ -407,6 +407,98 @@ export const CARD_DEFS = {
   'v_life_totem': {
     triggers: { turnEnd:[{kind:'gainArmor',amount:2,target:'hero'}] },
   },
+
+  // ============ 第 5 批（沉默 ~ 碾压墙）============
+  'v_silence': {
+    effect: [{ kind:'silence', target:'unit' }],
+  },
+  'v_hell_beast': {
+    passive: { dormantRounds:5 },
+    triggers: { turnEnd:[{kind:'wakeHighestDamage'}] },
+  },
+  'v_shadow_step': {
+    effect: [{ kind:'returnToHandReduceCost', amount:2 }],
+  },
+  'v_cursed_blade': {
+    slot:'weapon', passive:{ dieOnHit:true },
+  },
+  'v_hydra': {
+    triggers: { battlecry:[{kind:'enchantNext',amount:2}] },
+  },
+  'v_gather': {
+    effect: [{ kind:'gainCrystalBox', amount:2 }],
+  },
+  'v_demon_lord': {
+    triggers: { turnStart:[{kind:'aoeDamage',amount:1,scope:'enemyAll'}] },
+  },
+  'v_shield_guard': { passive:{ taunt:true } },
+  'v_doomsday_battle': {
+    effect: [{ kind:'mutualAttackAll' }],
+  },
+  'v_rock_rager': { passive:{ taunt:true } },
+  'v_magic_counter': {
+    passive: { secret:true },
+    triggers: { secret:[{kind:'counterNextSpell'}] },
+  },
+  'v_death_match': {
+    effect: [{ kind:'deathMatch' }],
+  },
+  'v_soul_out': {
+    effect: [{ kind:'mindControl', target:'unit' }],
+  },
+  'v_deathwing': {
+    triggers: { battlecry:[{kind:'discardAll'},{kind:'destroyAll',scope:'all'}] },
+  },
+  'v_demon_child': {
+    triggers: { battlecry:[{kind:'selfDamage',amount:3}] },
+  },
+  'v_hell_hound': {
+    passive: { charge:true },
+    triggers: { battlecry:[{kind:'discard',amount:2}] },
+  },
+  'v_centaur_totem': {
+    triggers: { deathrattle:[{kind:'choice',options:[
+      {label:'魂',effects:[{kind:'healSelf',amount:8}]},
+      {label:'怒',effects:[{kind:'damage',amount:3,target:'enemy'}]},
+    ]}] },
+  },
+  'v_frost_bloom': {
+    effect: [{ kind:'gainCrystal',amount:2 },{kind:'overload',amount:2}],
+  },
+  'v_desert_scorpion': { passive:{ poison:true } },
+  'v_gnome_magician': {
+    triggers: { battlecry:[{kind:'transformRandomFriendly'}] },
+  },
+  'v_pure_land': {
+    effect: [{ kind:'silenceAll', duration:3 }],
+  },
+  'v_nuke': {
+    passive: { secret:true },
+    triggers: { secret:[{kind:'randomDamage',amount:10}] },
+  },
+  'v_electrocannon': {
+    passive: { ignoreCounter:true, massive:true },
+  },
+  'v_salt_croc': {},
+  'v_inventor': {
+    triggers: { battlecry:[{kind:'draw',amount:1}] },
+  },
+  'v_recruit': { passive:{ taunt:true } },
+  'v_heaven_fist': {
+    effect: [{ kind:'peekDrawDamageEqualCost' }],
+  },
+  'v_ancient_tree': {
+    triggers: { battlecry:[{kind:'choice',options:[
+      {label:'巨木凝视',effects:[{kind:'silence',target:'unit'}]},
+      {label:'荆棘斥责',effects:[{kind:'damage',amount:3,target:'enemy'}]},
+    ]}] },
+  },
+  'v_night_blade': {
+    triggers: { battlecry:[{kind:'randomDamage',amount:3,target:'enemy'}] },
+  },
+  'v_crush_wall': {
+    effect: [{ kind:'destroyHighestAttack' },{kind:'destroyLast'}],
+  },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }

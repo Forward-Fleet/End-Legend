@@ -430,6 +430,58 @@ export const EFFECT_HANDLERS = {
   forceAttack(ctx,e){}, rage(ctx,e){}, buffDouble(ctx,e){}, echoDouble(ctx,e){},
   dormantUntilSoldiers(ctx,e){}, dormantRounds(ctx,e){}, enchant(ctx,e){},
   globalHandLockPassive(ctx,e){}, copyPreviousCard(ctx,e){}, spiderWebPassive(ctx,e){},
+  // —— 第5批新增 ——
+  discardAll(ctx, e) {
+    for(const id of [...ctx.player.hand]) ctx.game.discardCard(ctx.game.cardInstance(id));
+    ctx.player.hand=[]; ctx.player.handOrder=[];
+  },
+  wakeHighestDamage(ctx, e) {
+    const all=ctx.game.players.flatMap(p=>p.soldiers.filter(s=>s.dormant>0));
+    if(all.length){all.sort((a,b)=>(b.baseAttack||b.attack||0)-(a.baseAttack||a.attack||0));all[0].dormant=0;}
+  },
+  returnToHandReduceCost(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){const o=ctx.game.ownerOf(i);if(o){o.soldiers=o.soldiers.filter(s=>s!==i);o.hand.push(i.instanceId);o.handOrder.push(i.instanceId);i.costOverride=Math.max(0,(ctx.game.getDef(i).cost||0)-(e.amount||0));}}
+  },
+  mutualAttackAll(ctx, e) {
+    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+      const a=all[i],b=all[j];
+      ctx.game.dealDamage({amount:a.attack||0,source:{type:'unit',instanceId:a.instanceId},target:{type:'unit',instanceId:b.instanceId},tags:{counter:true},fromSpell:true});
+      ctx.game.dealDamage({amount:b.attack||0,source:{type:'unit',instanceId:b.instanceId},target:{type:'unit',instanceId:a.instanceId},tags:{counter:true},fromSpell:true});
+    }
+    ctx.game.checkDeaths();
+  },
+  counterNextSpell(ctx, e) { ctx.player.counterNextSpell=true; },
+  deathMatch(ctx, e) {
+    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    // 简化：随机留一个，其余秒杀
+    if(all.length>1){const keep=Math.floor(ctx.game.rng()*all.length);all.forEach((s,i)=>{if(i!==keep)ctx.game.instantKill(s);});ctx.game.checkDeaths();}
+  },
+  transformRandomFriendly(ctx, e) {
+    const mine=ctx.player.soldiers;
+    if(mine.length){const i=mine[Math.floor(ctx.game.rng()*mine.length)];const opts=ctx.game.players.flatMap(p=>p.soldiers).filter(s=>s!==i);if(opts.length){const src=opts[Math.floor(ctx.game.rng()*opts.length)];i.defId=src.defId;i.hp=i.maxHp=src.maxHp||1;i.attack=i.baseAttack=src.baseAttack||0;i.keywords=[...(ctx.game.getDef(src).keywords||[])];}}
+  },
+  randomDamage(ctx, e) {
+    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    if(all.length){const t=all[Math.floor(ctx.game.rng()*all.length)];ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{},fromSpell:true});}
+  },
+  peekDrawDamageEqualCost(ctx, e) {
+    const idx=ctx.game.deck.length-1;if(idx<0)return;
+    const c=ctx.game.deck.pop();ctx.player.hand.push(c.instanceId);ctx.player.handOrder.push(c.instanceId);ctx.game._index.set(c.instanceId,c);
+    const cost=ctx.game.getDef(c).cost||0;
+    if(ctx.target)ctx.game.dealDamage({amount:cost,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
+  },
+  destroyHighestAttack(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers).sort((a,b)=>(b.attack||0)-(a.attack||0));
+    if(foes[0]){ctx.game.instantKill(foes[0]);ctx.game.pushEvent('remove',{instanceId:foes[0].instanceId});}
+  },
+  destroyLast(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+    if(foes.length){ctx.game.instantKill(foes.at(-1));ctx.game.pushEvent('remove',{instanceId:foes.at(-1).instanceId});}
+  },
+  // 被动语义标记
+  dieOnHit(ctx,e){}, poisonPassive(ctx,e){}, ignoreCounter(ctx,e){}, massive(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };
