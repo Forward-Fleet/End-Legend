@@ -634,7 +634,11 @@ export class GameV {
       'destroy','destroyAll','aoeDamage',
       'wakeHighestDamage','returnToHandReduceCost','mutualAttackAll','counterNextSpell','deathMatch',
       'transformRandomFriendly','randomDamage','peekDrawDamageEqualCost','destroyHighestAttack','destroyLast',
-      'dieOnHit','poisonPassive','ignoreCounter','massive','discardAll'];
+      'dieOnHit','poisonPassive','ignoreCounter','massive','discardAll',
+      'buffAllFriendly','chainLightning','revealDeckTop','shuffleRevealed','attackLowestHpEnemy',
+      'forceFriendlyAttackEnemy','selfDestroy','attackAllEnemies','reshuffleHand','extraTurn',
+      'devourHandSoldierGainAttack','gainCardFromDeath','destroyOnDamaged','randomRace','inHand',
+      'factionBuff','force','heroDamageBonus','overkillCarry','justDamaged1','setHpAttack'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

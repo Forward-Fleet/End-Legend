@@ -482,6 +482,70 @@ export const EFFECT_HANDLERS = {
   },
   // 被动语义标记
   dieOnHit(ctx,e){}, poisonPassive(ctx,e){}, ignoreCounter(ctx,e){}, massive(ctx,e){},
+  // —— 第6批新增 ——
+  buffAllFriendly(ctx, e) {
+    for(const s of ctx.player.soldiers){s.attack+=(e.attack||0);s.baseAttack+=(e.attack||0);s.hp+=(e.hp||0);s.maxHp+=(e.hp||0);}
+  },
+  chainLightning(ctx, e) {
+    const amt=e.amount||2;
+    let target=ctx.target;
+    // 首次攻击 + count 次连锁
+    for(let k=0;k<((e.count||1)+1);k++){
+      if(!target)break;
+      const i=ctx.game.cardInstance(target.instanceId);if(!i)break;
+      const owner=ctx.game.ownerOf(i);if(!owner)break;
+      const before=i.hp;
+      ctx.game.dealDamage({amount:amt,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:i.instanceId},tags:{},fromSpell:true});
+      // 连锁到身边单位
+      const owner2=ctx.game.players.find(p=>p.soldiers.some(s=>s.instanceId===i.instanceId))||owner;
+      const idx=owner2.soldiers.findIndex(s=>s.instanceId===i.instanceId);
+      const next=owner2.soldiers[idx+1]||owner2.soldiers[idx-1];
+      target=next?{type:'unit',instanceId:next.instanceId}:null;
+    }
+  },
+  revealDeckTop(ctx, e) {
+    const cards=ctx.game.deck.slice(-(e.count||3)).map(c=>c.instanceId);
+    ctx.game.pushEvent('revealDeck',{cards});
+    ctx.player.revealedTop=cards;
+  },
+  shuffleRevealed(ctx, e) { ctx.game.deck=ctx.game.shuffle(ctx.game.deck); },
+  attackLowestHpEnemy(ctx, e) {
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers).sort((a,b)=>a.hp-b.hp);
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(foes[0]&&src)ctx.game.dealDamage({amount:src.attack||0,source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:foes[0].instanceId},tags:{}});
+  },
+  forceFriendlyAttackEnemy(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(ctx.target&&src)ctx.game.dealDamage({amount:src.attack||0,source:{type:'unit',instanceId:src.instanceId},target:toTarget(ctx.target),tags:{}});
+  },
+  selfDestroy(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(i){if(e.buffBefore){i.hp+=(e.buffBefore.hp||0);i.maxHp+=(e.buffBefore.hp||0);i.attack+=(e.buffBefore.attack||0);}ctx.game.instantKill(i);}
+  },
+  attackAllEnemies(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+    for(const f of foes){if(src)ctx.game.dealDamage({amount:(src.attack||0)+(e.attackBuffPer||0),source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:f.instanceId},tags:{}});}
+    if(src){src.attack+=(e.attackBuffPer||0);src.baseAttack+=(e.attackBuffPer||0);}
+  },
+  reshuffleHand(ctx, e) {
+    for(const id of ctx.player.hand){const c=ctx.game.cardInstance(id);if(c)ctx.game.deck.push(c);}
+    ctx.player.hand=[];ctx.player.handOrder=[];ctx.game.deck=ctx.game.shuffle(ctx.game.deck);
+  },
+  extraTurn(ctx, e) { ctx.player.extraTurn=true; ctx.game.pushEvent('extraTurn',{player:ctx.player.id}); },
+  devourHandSoldierGainAttack(ctx, e) {
+    const idx=ctx.player.hand.map(id=>ctx.game.cardInstance(id)).findIndex(c=>c&&ctx.game.getDef(c).type==='soldier');
+    if(idx>=0){
+      const id=ctx.player.hand.splice(idx,1)[0];ctx.player.handOrder=ctx.player.handOrder.filter(x=>x!==id);
+      const c=ctx.game.cardInstance(id);const src=ctx.game.cardInstance(ctx.source?.instanceId);
+      const gain=(c?.attack ?? ctx.game.getDef(c)?.attack ?? 0);
+      if(src){src.attack=(src.attack||0)+gain;src.baseAttack=(src.baseAttack||0)+gain;}
+    }
+  },
+  gainCardFromDeath(ctx, e) {}, // 被动
+  // 被动语义
+  destroyOnDamaged(ctx,e){}, randomRace(ctx,e){}, inHand(ctx,e){}, factionBuff(ctx,e){},
+  force(ctx,e){}, heroDamageBonus(ctx,e){}, overkillCarry(ctx,e){}, justDamaged1(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };

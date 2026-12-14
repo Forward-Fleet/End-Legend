@@ -499,6 +499,89 @@ export const CARD_DEFS = {
   'v_crush_wall': {
     effect: [{ kind:'destroyHighestAttack' },{kind:'destroyLast'}],
   },
+
+  // ============ 第 6 批（刺客宗师 ~ 掠食暴龙）============
+  'v_assassin_master': {
+    passive: { stealth:true, destroyOnDamaged:true },
+  },
+  'v_echo_meme': {
+    triggers: { battlecry:[{kind:'destroy',target:'enemy'}], turnEnd:[{kind:'returnToHandReduceCost',amount:1}] },
+  },
+  'v_protoplast': {
+    passive: { randomRace:true },
+  },
+  'v_expand': {
+    triggers: { onEnemyDeath:[{kind:'gainCardFromDeath'}] },
+  },
+  'v_electro_judge': { passive:{ resist:2 } },
+  'v_war_drum': {
+    passive: { secret:true },
+    triggers: { secret:[{kind:'buffAllFriendly',attack:2}] },
+  },
+  'v_particle_blade': {
+    slot:'weapon',
+    triggers: { inHand:[{kind:'damage',amount:2,target:'enemy'}] },
+  },
+  'v_fusion': {
+    effect: [{ kind:'drawThenDiscard',draw:2,discard:2 }],
+  },
+  'v_clean_troop': {
+    triggers: { battlecry:[{kind:'buffAllFriendly',attack:6}] },
+  },
+  'v_energy_converter': {
+    triggers: { turnStart:[{kind:'chainLightning',count:3}] },
+  },
+  'v_rust_watcher': {
+    triggers: { battlecry:[{kind:'revealDeckTop',count:3}], turnEnd:[{kind:'shuffleRevealed'}] },
+  },
+  'v_augusta': {
+    passive: { battlecryDouble:true },
+  },
+  'v_et6': {
+    passive: { taunt:true, lifesteal:true },
+    triggers: { turnEnd:[{kind:'attackLowestHpEnemy'}] },
+  },
+  'v_field_guard': {
+    passive: { factionBuff:{faction:'人鱼',attack:2} },
+  },
+  'v_zheng_battle': {
+    effect: [{ kind:'forceFriendlyAttackEnemy',extraDamageOnKill:true }],
+  },
+  'v_mech_force': { passive:{ force:true } },
+  'v_chain_worker': {
+    triggers: { onAttack:[{kind:'chainLightning',count:1}] },
+  },
+  'v_electro_judge2': { passive:{ dispelMagic:true, resist:1, holyShield:1 } },
+  'v_for_empire': {
+    effect: [{ kind:'setHpAttack',hp:8,attack:8,charge:true,target:'unit' }],
+  },
+  'v_hammer_judge': { passive:{ resist:1, heroDamageBonus:2 } },
+  'v_nova_lord': {
+    passive: { charge:true, lifesteal:true, overkillCarry:true },
+  },
+  'v_chain_lightning': {
+    effect: [{ kind:'chainLightning',count:1,amount:2 }],
+  },
+  'v_empire_assault': { passive:{ rush:true, windfury:true } },
+  'v_4th_guard': { passive:{ lifesteal:true } },
+  'v_jade_break': {
+    triggers: { turnEnd:[{kind:'selfDestroy',buffBefore:{hp:4,attack:4}}] },
+  },
+  'v_heavy_assault': {
+    triggers: { battlecry:[{kind:'enemySkillCostUp',amount:2,turns:2}] },
+  },
+  'v_rail_sniper': {
+    triggers: { onAnyDamaged:[{kind:'destroy',filter:'justDamaged1'}] },
+  },
+  'v_101st': {
+    triggers: { battlecry:[{kind:'attackAllEnemies',attackBuffPer:1}] },
+  },
+  'v_heat_death': {
+    effect: [{ kind:'destroyAll',scope:'all' },{kind:'reshuffleHand'},{kind:'extraTurn'}],
+  },
+  'v_predator_rex': {
+    triggers: { battlecry:[{kind:'devourHandSoldierGainAttack'}] },
+  },
 };
 
 export function getCardDefExact(id) { return CARD_DEFS[id] || null; }
