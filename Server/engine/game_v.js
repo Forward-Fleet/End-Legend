@@ -466,6 +466,26 @@ export class GameV {
     if (text.includes('视为你使用的上一张法术')) return { kind:'mirrorSpell' };
     // Buff一个士兵
     if (m = text.match(/生命\+(\d+)[，,]?\s*攻击\+(\d+)/)) return { kind:'buff', hp:+m[1], attack:+m[2], target:'unit' };
+    // 双方英雄扣血
+    if (m = text.match(/双方英雄生命-(\d+)/)) return { kind:'bothHeroDamage', amount:+m[1] };
+    // 摸牌+弃牌（聚变反应等）
+    if (text.includes('摸2张牌，弃2张牌') || text.includes('抽2张牌，弃2张牌')) return { kind:'drawThenDiscard', draw:2, discard:2 };
+    // 抽1/2/3费牌各一张（基因编辑）
+    if (text.includes('抽消耗为1、2、3的牌各1张')) return { kind:'drawByCost', costs:[1,2,3] };
+    // 复活低费士兵（亡者进军）
+    if (text.includes('复活消耗为1、2、3的士兵')) return { kind:'reviveByCost', costs:[1,2,3] };
+    // 武器加攻
+    if (text.includes('武器伤害+2')) return { kind:'buffWeapon', amount:2 };
+    // 士兵变8/8冲锋（为了帝国）
+    if (text.includes('变成8血8攻')) return { kind:'setHpAttackCharge', hp:8, attack:8, target:'unit' };
+    // 消灭所有士兵
+    if (text.includes('消灭所有士兵')) return { kind:'destroyAllSoldiers' };
+    // 手牌洗回牌库+消耗-3（再创世）
+    if (text.includes('所有手牌洗回牌库')) return { kind:'reshuffleHandCostDown', amount:3 };
+    // 给所有友方士兵剧毒（渊环）
+    if (text.includes('所有法术拥有剧毒')) return { kind:'spellsPoison' };
+    // 回响/抽牌简化
+    if (text.includes('回响')&&text.includes('抽')) return { kind:'draw', amount:1 };
     return null;
   }
 
@@ -540,10 +560,18 @@ export class GameV {
   triggerBattlecry(p, inst) {
     const d = def(inst);
     let times = hasKw(inst,'回响') ? (inst.resonanceUses + 1) : 1;
+    if (p.battlecryDouble) { times *= 2; p.battlecryDouble = false; } // 狂暴
     inst.resonanceUses += 1;
-    // 狂暴/命运改写等全局增次在 effect 层处理
     const effect = d.effect || this.inferEffect(inst);
-    for (let i = 0; i < times; i++) this.resolveEffect(p, effect, null, null, 0, false);
+    // 需要目标的战吼：自动选第一个合法目标
+    let target = null;
+    if (effect?.target) {
+      const ts = this.validTargets(p, effect.target);
+      target = ts[0] || null;
+    }
+    for (let i = 0; i < times; i++) this.resolveEffect(p, effect, target, null, 0, false);
+    // 命运改写（悖论）：你死亡则你胜利
+    if (hasKw(inst,'命运改写')) inst.immortalPending = true;
   }
 
   resolveEffect(p, effect, target, index, bonus = 0, isSpell = false) {
@@ -643,6 +671,102 @@ export class GameV {
       }
       case 'addResist': { const i = this.cardInstance(target?.instanceId); if (i) i.resist += amt; break; }
       case 'setHpAttack': { const i = this.cardInstance(target?.instanceId); if (i) { i.hp=i.maxHp=amt; i.attack=i.baseAttack=amt; } break; }
+      // —— 第二批效果（扫描件380卡）——
+      case 'spellsPoison': p.spellsPoison = true; break;
+      case 'bothHeroDamage': {
+        for (const h of this.players) if (h.alive) h.hp -= (effect.amount||0);
+        this.checkDeaths(); break;
+      }
+      case 'drawThenDiscard': {
+        this.draw(p, effect.draw||0);
+        for(let k=0;k<(effect.discard||0)&&p.hand.length;k++){const id=p.hand.shift();this.discardCard(this.cardInstance(id));}
+        break;
+      }
+      case 'drawByCost': {
+        for (const c of (effect.costs||[])) {
+          const idx=this.deck.findIndex(x=>(def(x).cost??0)===c);
+          if(idx>=0){const card=this.deck.splice(idx,1)[0];p.hand.push(card.instanceId);p.handOrder.push(card.instanceId);this._index.set(card.instanceId,card);}
+        }
+        break;
+      }
+      case 'reviveByCost': {
+        for (const c of (effect.costs||[])) {
+          const t=makeInstance('v_skeleton'); this._index.set(t.instanceId,t); this.enterBattle(p,t,'summoned');
+        }
+        break;
+      }
+      case 'buffWeapon': { const w=p.equipment.weapon; if(w) w.attack=(w.attack||0)+(effect.amount||0); break; }
+      case 'setHpAttackCharge': {
+        const i=this.cardInstance(target?.instanceId);
+        if(i){i.hp=i.maxHp=effect.hp;i.attack=i.baseAttack=effect.attack;i.canAttackTurn=this.round;}
+        break;
+      }
+      case 'destroyAllSoldiers': {
+        for(const pl of this.players) for(const s of [...pl.soldiers]){this.instantKill(s);this.pushEvent('remove',{instanceId:s.instanceId});}
+        this.checkDeaths(); break;
+      }
+      case 'reshuffleHandCostDown': {
+        for(const id of p.hand){const c=this.cardInstance(id);if(c){c.costOverride=(def(c).cost||0)-(effect.amount||0);this.deck.push(c);this._index.set(c.instanceId,c);}}
+        p.hand=[];p.handOrder=[];this.deck=shuffle(this.deck,this.rng); break;
+      }
+      // —— 显式战吼效果 ——
+      case 'drawByType': {
+        const rar=effect.rarity||[];
+        for(let k=0;k<(effect.amount||1);k++){
+          const idx=this.deck.findIndex(x=>def(x).type===effect.type&&rar.includes(def(x).rarity));
+          if(idx>=0){const c=this.deck.splice(idx,1)[0];p.hand.push(c.instanceId);p.handOrder.push(c.instanceId);this._index.set(c.instanceId,c);}
+        }
+        break;
+      }
+      case 'discard': {
+        for(let k=0;k<(effect.amount||1)&&p.hand.length;k++){const id=p.hand.shift();this.discardCard(this.cardInstance(id));}
+        break;
+      }
+      case 'drawUntil': {
+        const n=Math.max(0,(effect.count||3)-p.hand.length); this.draw(p,n); break;
+      }
+      case 'addToDeck': {
+        for(let k=0;k<(effect.amount||1);k++){const c=makeInstance('v_skeleton');this._index.set(c.instanceId,c);this.deck.push(c);}
+        this.deck=shuffle(this.deck,this.rng); break;
+      }
+      case 'selfDamage': {
+        const me=this.players.find(x=>x.id===((this.ownerOf(this.cardInstance(target?.instanceId))||{}).id)||p.id);
+        if(me){me.hp-=effect.amount;this.checkDeaths();} break;
+      }
+      case 'doubleHp': { const i=this.cardInstance(target?.instanceId); if(i){i.hp*=2;i.maxHp*=2;} break; }
+      case 'buffNextSpell': p.enchantment+=effect.amount; break;
+      case 'addToDeckTop': {
+        for(let k=0;k<(effect.amount||1);k++){const c=makeInstance('v_skeleton');this._index.set(c.instanceId,c);this.deck.push(c);}
+        break;
+      }
+      case 'mindControl': {
+        const foes=this.players.filter(x=>x.id!==p.id).flatMap(x=>x.soldiers);
+        const i=this.cardInstance(target?.instanceId)||foes[0];
+        if(i&&foes.includes(i)){
+          const old=this.ownerOf(i); old.soldiers=old.soldiers.filter(s=>s!==i); p.soldiers.push(i);
+        }
+        break;
+      }
+      case 'attackLowestHp': {
+        const foes=this.players.filter(x=>x.id!==p.id).flatMap(x=>x.soldiers).sort((a,b)=>a.hp-b.hp);
+        const t=foes[0];
+        if(t){const a=this.cardInstance(target?.instanceId);if(a)this.dealDamage({amount:a.attack||0,source:{type:'unit',instanceId:a.instanceId},target:{type:'unit',instanceId:t.instanceId},tags:{}});}
+        break;
+      }
+      case 'buffTarget': {
+        const i=this.cardInstance(target?.instanceId);
+        if(i){if(effect.taunt)i.taunt=true;if(effect.windfury)i.keywords.push('风怒');}
+        break;
+      }
+      case 'enemySkillCostUp': {
+        for(const pl of this.players) if(pl.id!==p.id) pl.skillCostUp=(pl.skillCostUp||0)+effect.amount;
+        break;
+      }
+      case 'chaosDamage': {
+        // 简化：对所有其他单位造成1点伤害
+        for(const pl of this.players) for(const s of [...pl.soldiers]) this.dealDamage({amount:1,source:{type:'spell',playerId:p.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});
+        break;
+      }
     }
   }
 

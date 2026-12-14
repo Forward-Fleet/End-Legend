@@ -285,7 +285,11 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：若对方士兵>4，则随机控制1个。"
+      "text": "战吼：若对方士兵>4，则随机控制1个。",
+      "effect": {
+        "kind": "mindControl",
+        "condition": "enemySoldiers>4"
+      }
     },
     {
       "id": "v_acid_collector",
@@ -564,7 +568,10 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：把你的手牌、场上友方士兵及对手手牌用伤害从1到…？"
+      "text": "战吼：把你的手牌、场上友方士兵及对手手牌用伤害从1到…？",
+      "effect": {
+        "kind": "chaosDamage"
+      }
     },
     {
       "id": "v_jungle_mark",
@@ -1035,7 +1042,12 @@
         "圣盾",
         "战吼"
       ],
-      "text": "圣盾，战吼：将另外3个天启骑士放入你牌库顶。"
+      "text": "圣盾，战吼：将另外3个天启骑士放入你牌库顶。",
+      "effect": {
+        "kind": "addToDeckTop",
+        "cardName": "天启骑士",
+        "amount": 3
+      }
     },
     {
       "id": "v_midas",
@@ -1156,7 +1168,16 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：抽3张传说级或稀有级的士兵牌。"
+      "text": "战吼：抽3张传说级或稀有级的士兵牌。",
+      "effect": {
+        "kind": "drawByType",
+        "type": "soldier",
+        "rarity": [
+          "legendary",
+          "rare"
+        ],
+        "amount": 3
+      }
     },
     {
       "id": "v_dragon_soul_mentor",
@@ -1538,7 +1559,11 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼伤害+2。"
+      "text": "战吼伤害+2。",
+      "effect": {
+        "kind": "buffNextSpell",
+        "amount": 2
+      }
     },
     {
       "id": "v_gather",
@@ -1671,7 +1696,11 @@
         "冲锋",
         "战吼"
       ],
-      "text": "冲锋，战吼：弃2张牌。"
+      "text": "冲锋，战吼：弃2张牌。",
+      "effect": {
+        "kind": "discard",
+        "amount": 2
+      }
     },
     {
       "id": "v_centaur_totem",
@@ -2175,7 +2204,12 @@
       "keywords": [
         "战吼"
       ],
-      "text": "战吼：令对方下2张技能牌消耗+2。"
+      "text": "战吼：令对方下2张技能牌消耗+2。",
+      "effect": {
+        "kind": "enemySkillCostUp",
+        "amount": 2,
+        "turns": 2
+      }
     },
     {
       "id": "v_rail_sniper",
@@ -2954,6 +2988,10 @@
       "attack": 1,
       "meta": {
         "group": 25
+      },
+      "effect": {
+        "kind": "drawUntil",
+        "count": 3
       }
     },
     {
@@ -3127,6 +3165,9 @@
       "attack": 5,
       "meta": {
         "group": 26
+      },
+      "effect": {
+        "kind": "doubleHp"
       }
     },
     {
@@ -3276,6 +3317,9 @@
       "attack": 2,
       "meta": {
         "group": 27
+      },
+      "effect": {
+        "kind": "attackLowestHp"
       }
     },
     {
@@ -3779,6 +3823,10 @@
       "attack": 4,
       "meta": {
         "group": 30
+      },
+      "effect": {
+        "kind": "selfDamage",
+        "amount": 10
       }
     },
     {
@@ -3936,6 +3984,12 @@
       "attack": 3,
       "meta": {
         "group": 31
+      },
+      "effect": {
+        "kind": "buffTarget",
+        "taunt": true,
+        "windfury": true,
+        "target": "unit"
       }
     },
     {
@@ -4356,6 +4410,10 @@
       "attack": 2,
       "meta": {
         "group": 33
+      },
+      "effect": {
+        "kind": "drawUntil",
+        "count": 8
       }
     },
     {
@@ -4841,6 +4899,10 @@
       "attack": 4,
       "meta": {
         "group": 37
+      },
+      "effect": {
+        "kind": "addToDeck",
+        "amount": 5
       }
     },
     {
