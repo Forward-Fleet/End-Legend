@@ -85,7 +85,8 @@ const connLog = new Map(); // ip -> [timestamps]
 
 function checkOrigin(req) {
   const origin = req.headers.origin;
-  if (!origin) return true; // 桌面客户端/命令行工具无 Origin
+  // 桌面客户端（Electron file://）无 Origin 或发 "null"，命令行工具也无 Origin
+  if (!origin || origin === 'null' || origin === 'file://') return true;
   if (ALLOWED_ORIGINS.length === 0) {
     // 未配置白名单时，只允许与本机同源（localhost/127.0.0.1）
     try {
