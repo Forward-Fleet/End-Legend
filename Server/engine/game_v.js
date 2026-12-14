@@ -132,6 +132,8 @@ export class GameV {
     let n = times;
     if (p.battlecryDouble && triggerName === 'battlecry') { n *= 2; p.battlecryDouble = false; }
     for (let k = 0; k < n; k++) applyEffects(this, p, list, { ...opts, source: inst });
+    // 触发效果可能再次造成伤害，触发结束后统一处理死亡（重入时由标志跳过）
+    this.checkDeaths();
   }
 
   // ---------- 魔能（结晶）按轮次 ----------
@@ -309,9 +311,12 @@ export class GameV {
 
   // ============ 死亡分支 ============
   checkDeaths() {
+    if (this._checkingDeaths) return; // 防止死亡递归（亡语内再次造成伤害）
+    this._checkingDeaths = true;
+    try {
     for (const p of this.players) {
       for (const inst of [...p.soldiers]) {
-        if (inst.hp <= 0 && inst.undyingTurns <= 0) {
+        if (typeof inst.hp === 'number' && inst.hp <= 0 && inst.undyingTurns <= 0) {
           // 复生：满血复活，词条作废（含复生自身，除非保留）
           if (inst.reborn) {
             inst.reborn = false;
@@ -341,6 +346,7 @@ export class GameV {
       }
     }
     this.checkWin();
+    } finally { this._checkingDeaths = false; }
   }
   checkWin() {
     if (this.over) return;
@@ -638,7 +644,12 @@ export class GameV {
       'buffAllFriendly','chainLightning','revealDeckTop','shuffleRevealed','attackLowestHpEnemy',
       'forceFriendlyAttackEnemy','selfDestroy','attackAllEnemies','reshuffleHand','extraTurn',
       'devourHandSoldierGainAttack','gainCardFromDeath','destroyOnDamaged','randomRace','inHand',
-      'factionBuff','force','heroDamageBonus','overkillCarry','justDamaged1','setHpAttack'];
+      'factionBuff','force','heroDamageBonus','overkillCarry','justDamaged1','setHpAttack',
+      'devourAllWounded','meteorDamage','repeatLowestHpDamage','setAllOtherSoldiers','repeatDamage',
+      'summonRandomCost','buffRandomFriendly','buffFaction','delayedAoe','evolve',
+      'grantTauntDeathrattle','grantDispelMagic','grantPoison','grantWindfury','discardSelfFromDeck',
+      'grantComboToDeckAndHandSoldiers','attackThatUnit','freeIfDamagedThisTurn','costReduceIfFactionInHand',
+      'noDrawOnTurnStart','handLimitBonus','deckTopManipulate','preferLowCost','buff'];
     if (NEW_KINDS.includes(effect.kind)) {
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus });
       return;

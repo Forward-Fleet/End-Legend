@@ -76,7 +76,7 @@ export const EFFECT_HANDLERS = {
   // —— AOE ——
   aoeDamage(ctx, e) {
     const { game, player } = ctx;
-    const amt=(e.amount||0)+(ctx.bonus||0);
+    const amt=(e.amountEqualHandSize?player.hand.length:(e.amount||0))+(ctx.bonus||0);
     const victims=[];
     for(const pl of game.players){
       if(!pl.alive)continue;
@@ -273,12 +273,12 @@ export const EFFECT_HANDLERS = {
   },
   // —— 第2批新增 ——
   choice(ctx, e) {
-    // 抉择：Demo 阶段取第一个选项（生产版应下发选择请求给玩家）
+    // 抉择：玩家选择索引 ctx.choice（默认第一个）；选项效果按序执行
     const opts=e.options||[];
     const idx=ctx.choice||0;
     const picked=opts[idx]||opts[0];
     if(picked?.effects) applyEffects(ctx.game,ctx.player,picked.effects,{source:ctx.source,target:ctx.target,isSpell:ctx.isSpell,bonus:ctx.bonus,choice:ctx.choice});
-    ctx.game.pushEvent('choiceMade',{card:ctx.game.getDef(ctx.source)?.name,label:picked?.label||''});
+    ctx.game.pushEvent('choiceMade',{card:ctx.source?ctx.game.getDef(ctx.source)?.name||'': '',label:picked?.label||''});
   },
   drawTopReduceCostIfSoldier(ctx, e) {
     const {game,player}=ctx;
@@ -546,6 +546,85 @@ export const EFFECT_HANDLERS = {
   // 被动语义
   destroyOnDamaged(ctx,e){}, randomRace(ctx,e){}, inHand(ctx,e){}, factionBuff(ctx,e){},
   force(ctx,e){}, heroDamageBonus(ctx,e){}, overkillCarry(ctx,e){}, justDamaged1(ctx,e){},
+  // —— 第7批新增 ——
+  devourAllWounded(ctx, e) {
+    for(const pl of ctx.game.players){
+      for(const s of [...pl.soldiers]){
+        if(s.hp<s.maxHp){
+          if(pl.id===ctx.player.id){
+            const atk=s.attack||0;const src=ctx.game.cardInstance(ctx.source?.instanceId);
+            if(src){src.attack+=atk;src.baseAttack=(src.baseAttack||0)+atk;}
+            pl.soldiers=pl.soldiers.filter(x=>x!==s);
+          }
+        }
+      }
+    }
+  },
+  meteorDamage(ctx, e) {
+    const t=ctx.game.cardInstance(ctx.target?.instanceId);if(!t)return;
+    const owner=ctx.game.ownerOf(t);const idx=owner?.soldiers.findIndex(s=>s.instanceId===t.instanceId)??-1;
+    ctx.game.dealDamage({amount:e.amount||5,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{},fromSpell:true});
+    if(owner&&idx>=0){
+      for(const j of [idx-1,idx+1]){const s=owner.soldiers[j];if(s)ctx.game.dealDamage({amount:e.sideAmount||3,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:s.instanceId},tags:{},fromSpell:true});}
+    }
+  },
+  repeatLowestHpDamage(ctx, e) {
+    for(let k=0;k<(e.times||1);k++){
+      const all=ctx.game.players.flatMap(p=>p.soldiers).sort((a,b)=>a.hp-b.hp);
+      if(!all.length)break;
+      ctx.game.dealDamage({amount:e.amount||2,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:all[0].instanceId},tags:{},fromSpell:true});
+    }
+    ctx.game.checkDeaths();
+  },
+  setAllOtherSoldiers(ctx, e) {
+    for(const s of ctx.player.soldiers){if(s===ctx.source)continue;s.hp=s.maxHp=e.hp||3;s.attack=s.baseAttack=e.attack||3;}
+  },
+  repeatDamage(ctx, e) {
+    for(let k=0;k<(e.times||1);k++){
+      const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
+      const t=foes[0]||ctx.game.players.find(p=>p.id!==ctx.player.id);
+      if(!t)break;
+      ctx.game.dealDamage({amount:e.amount||1,source:{type:'unit',instanceId:ctx.source?.instanceId},target:t.instanceId?{type:'unit',instanceId:t.instanceId}:{type:'hero',playerId:t.id},tags:{},fromSpell:true});
+    }
+  },
+  summonRandomCost(ctx, e) {
+    const pool=ctx.game.deck.filter(c=>{const d=ctx.game.getDef(c);return d.type==='soldier'&&(d.cost??99)<=(e.maxCost||4);});
+    for(let k=0;k<(e.count||1);k++){
+      const src=pool[Math.floor(ctx.game.rng()*pool.length)];
+      if(src){const t=ctx.game.makeInstance(src.defId);ctx.game._index.set(t.instanceId,t);ctx.game.enterBattle(ctx.player,t,'summoned');}
+    }
+  },
+  buffRandomFriendly(ctx, e) {
+    const mine=ctx.player.soldiers;
+    if(mine.length){const s=mine[Math.floor(ctx.game.rng()*mine.length)];s.hp+=(e.hp||0);s.maxHp+=(e.hp||0);s.attack+=(e.attack||0);s.baseAttack+=(e.attack||0);}
+  },
+  buffFaction(ctx, e) {
+    for(const s of ctx.player.soldiers){
+      if((e.factions||[]).includes(ctx.game.getDef(s).faction)){s.hp+=(e.hp||0);s.maxHp+=(e.hp||0);s.attack+=(e.attack||0);s.baseAttack+=(e.attack||0);}
+    }
+  },
+  delayedAoe(ctx, e) {
+    const src=ctx.source;if(src){src.pendingAoe={amount:e.amount,scope:e.scope,turns:e.turns||1};}
+  },
+  evolve(ctx, e) {
+    const src=ctx.game.cardInstance(ctx.source?.instanceId);
+    if(src){src.hp+=1;src.maxHp+=1;src.attack+=1;src.baseAttack+=1;}
+  },
+  grantTauntDeathrattle(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){i.taunt=true;i.extraDeathrattle={kind:'summon',tokenId:e.token||'v_six_six',count:1};}
+  },
+  grantDispelMagic(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dispelMagic=true; },
+  grantPoison(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.keywords.push('剧毒'); },
+  grantWindfury(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.keywords.push('风怒'); },
+  discardSelfFromDeck(ctx, e) {},
+  grantComboToDeckAndHandSoldiers(ctx, e) {
+    for(const c of ctx.game.deck.concat(ctx.player.hand.map(id=>ctx.game.cardInstance(id)))){if(c&&ctx.game.getDef(c).type==='soldier')c.keywords.push('连击');}
+  },
+  attackThatUnit(ctx, e) {},
+  // 被动语义
+  freeIfDamagedThisTurn(ctx,e){}, costReduceIfFactionInHand(ctx,e){}, noDrawOnTurnStart(ctx,e){},
+  handLimitBonus(ctx,e){}, deckTopManipulate(ctx,e){}, preferLowCost(ctx,e){},
   // —— 占位（明确标注未实现）——
   _todo(ctx, e) { ctx.game.pushLog(`[未实现效果] ${ctx.source?ctx.game.getDef(ctx.source)?.name||'':''}: ${e.note||e.kind||''}`); },
 };

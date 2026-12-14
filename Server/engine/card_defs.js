@@ -101,6 +101,7 @@ export const CARD_DEFS = {
     passive: { devourKilled:true }, // 吞噬并控制被它杀死的士兵
   },
   'v_apocalypse': {
+    hp:5, attack:5,
     triggers: { battlecry: [{ kind:'summon', tokenId:'v_eden', count:1 }] },
     skill: { cost:5, freq:1, effects:[{ kind:'resummonEden' }] },
   },
@@ -581,6 +582,107 @@ export const CARD_DEFS = {
   },
   'v_predator_rex': {
     triggers: { battlecry:[{kind:'devourHandSoldierGainAttack'}] },
+  },
+
+  // ============ 第 7 批（迅龙图腾 ~ 猿猴眼线）============
+  'v_raptor_totem': {
+    passive: { noDrawOnTurnStart:true, handLimitBonus:3 },
+  },
+  'v_haka_claw': {
+    triggers: { battlecry:[{kind:'devourAllWounded'}] },
+  },
+  'v_meteor': {
+    effect: [{ kind:'meteorDamage',amount:5,sideAmount:3,target:'unit' }],
+  },
+  'v_rex_krosh': {
+    triggers: { onEnemyPlay:[{kind:'attackThatUnit'}] },
+  },
+  'v_hearthstone_hunter': {
+    triggers: { battlecry:[{kind:'draw',amount:6,preferLowCost:true}] },
+  },
+  'v_b21_1': { passive:{ lifesteal:true, freeIfDamagedThisTurn:true } },
+  'v_b21_2': {
+    effect: [{ kind:'buff',target:'unit',hp:3,attack:2,taunt:true }],
+  },
+  'v_b21_3': {
+    passive: { secret:true },
+    triggers: { secret:[{kind:'delayedAoe',amount:2,scope:'enemyAll',turns:1}] },
+  },
+  'v_b21_4': { passive:{ rush:true, holyShield:1 }, triggers:{ onAttack:[{kind:'buffSelf',attack:1}] } },
+  'v_b21_5': { passive:{ rush:true, lifesteal:true, taunt:true } },
+  'v_b21_6': {
+    triggers: { battlecry:[{kind:'buffFaction',factions:['野兽','节肢','龙'],hp:3,attack:3},{kind:'overload',amount:1}] },
+  },
+  'v_b21_7': {
+    triggers: { battlecry:[{kind:'discover',amount:1},{kind:'enchantNext',amount:2}] },
+    passive: { costReduceIfFactionInHand:2 },
+  },
+  'v_b21_8': {
+    effect: [{ kind:'repeatLowestHpDamage',amount:2,times:4 },{kind:'overload',amount:1}],
+  },
+  'v_b21_9': {
+    passive: { taunt:true },
+    triggers: { battlecry:[{kind:'setAllOtherSoldiers',hp:3,attack:3}] },
+  },
+  'v_b21_10': {
+    triggers: { deathrattle:[{kind:'gainCrystal',amount:10}] },
+  },
+  'v_b22_1': {
+    triggers: { deathrattle:[{kind:'repeatDamage',amount:1,times:3}] },
+  },
+  'v_b22_2': {
+    passive: { rush:true },
+    triggers: { onKill:[{kind:'draw',amount:1}] },
+  },
+  'v_b22_3': {
+    triggers: { battlecry:[{kind:'draw',amount:1}], deathrattle:[{kind:'discardSelfFromDeck'}] },
+  },
+  'v_b22_4': {
+    triggers: { battlecry:[{kind:'evolve'}] },
+  },
+  'v_b22_5': {
+    effect: [{ kind:'buff',target:'unit',attack:2 },{kind:'grantTauntDeathrattle',token:'v_six_six'}],
+  },
+  'v_b22_6': {
+    effect: [{ kind:'choice',options:[
+      {label:'强健',effects:[{kind:'buff',target:'unit',hp:2,attack:1}]},
+      {label:'保护色',effects:[{kind:'grantDispelMagic'}]},
+      {label:'甲壳保护',effects:[{kind:'buff',target:'unit',steadfast:1}]},
+      {label:'反向伪装',effects:[{kind:'buff',target:'unit',taunt:true}]},
+      {label:'淬毒',effects:[{kind:'grantPoison'}]},
+      {label:'疾行',effects:[{kind:'grantWindfury'}]},
+    ]}],
+  },
+  'v_b22_7': {
+    passive: { lifesteal:true },
+    triggers: { turnStart:[{kind:'buffSelf',hp:3}] },
+  },
+  'v_b22_8': {
+    effect: [{ kind:'aoeDamage',amountEqualHandSize:true,scope:'all' }],
+  },
+  'v_b22_9': {
+    triggers: { battlecry:[{kind:'choice',options:[
+      {label:'风之新咒',effects:[{kind:'damage',amount:8,target:'enemy'}]},
+      {label:'火之新咒',effects:[{kind:'aoeDamage',amount:4,scope:'enemyAll'}]},
+      {label:'水之新咒',effects:[{kind:'heal',amount:10,target:'unit_or_self'}]},
+      {label:'土之新咒',effects:[{kind:'draw',amount:1}]},
+    ]}] },
+  },
+  'v_b22_10': {
+    triggers: { onKill:[{kind:'grantComboToDeckAndHandSoldiers'},{kind:'draw',amount:1}] },
+  },
+  'v_b23_1': { passive:{ lifesteal:true } },
+  'v_b23_2': {
+    triggers: { deathrattle:[{kind:'summonRandomCost',maxCost:4,count:1}] },
+  },
+  'v_b23_3': {
+    effect: [{ kind:'damage',amount:4,target:'friendly' },{kind:'damage',amount:4,target:'friendly'}],
+  },
+  'v_b23_4': {
+    triggers: { turnEnd:[{kind:'buffRandomFriendly',hp:1,attack:1}] },
+  },
+  'v_b23_5': {
+    passive: { deckTopManipulate:3 },
   },
 };
 
