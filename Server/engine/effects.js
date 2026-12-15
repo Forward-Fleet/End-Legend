@@ -247,8 +247,11 @@ export const EFFECT_HANDLERS = {
   },
   drawForOwner(ctx, e) { ctx.game.draw(ctx.player, e.amount||1); },
   discardOpponent(ctx, e) {
+    // 弃置对手牌：展示对手手牌数的牌背让玩家点选一张，然后随机弃置对手一张手牌（不绑定）
     const o = ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
-    if (o && o.hand.length) { const id=o.hand.shift(); ctx.game.discardCard(ctx.game.cardInstance(id)); }
+    if (!o || !o.hand.length) return;
+    ctx.game.queueChoice({ playerId: ctx.player.id, kind:'opponentDiscardPick', cardName: e.cardName || '弃置对手牌', opponentId: o.id, count: o.hand.length });
+    return { paused: true };
   },
   transformToSnowman(ctx, e) {
     const n = ctx.player.hand.length;
@@ -818,6 +821,7 @@ ctx.player.preferLowCostDraws=true; },
       const card = ctx.game.deck.pop();
       removed.push(card.instanceId);
       ctx.game._index.delete(card.instanceId);
+      ctx.game.removed.push(card);
     }
     ctx.game.pushEvent('removeDeckTop', { count: removed.length, cards: removed });
   },
@@ -943,7 +947,9 @@ ctx.player.preferLowCostDraws=true; },
   shuffleToEnemyDeck(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o&&ctx.source){o.deck.push(ctx.source);o.deck=ctx.game.shuffle(o.deck);} },
   discardEnemy(ctx, e) {
     const o=ctx.game.players.find(p=>p.id!==ctx.player.id);
-    if(o&&o.hand.length){const id=o.hand.shift();ctx.game.discardCard(ctx.game.cardInstance(id));}
+    if(!o||!o.hand.length)return;
+    ctx.game.queueChoice({ playerId: ctx.player.id, kind:'opponentDiscardPick', cardName: e.cardName || '弃置对手牌', opponentId: o.id, count: o.hand.length });
+    return { paused: true };
   },
   destroyRandom(ctx, e) {
     const all=ctx.game.players.flatMap(p=>p.soldiers);
@@ -1031,6 +1037,22 @@ ctx.player.preferLowCostDraws=true; },
       }
     }
     game.checkDeaths();
+  },
+  midasDouble(ctx, e) {
+    // 金王米达斯：从此时起，结晶载荷、获得的终末结晶、消耗的终末结晶翻倍
+    const p=ctx.player;
+    p.crystalBox = (p.crystalBox||0) * 2;
+    p.crystalDouble = true;
+    ctx.game.pushEvent('midasDouble', { playerId:p.id });
+  },
+  pickOpponentHandCard(ctx, e) {
+    // 检疫官：在任意一个对手手牌中选择一张卡移出对战
+    const {game,player}=ctx;
+    const cards=[];
+    for(const o of game.players){ if(o.id===player.id||!o.alive)continue; for(const id of o.hand){ const c=game.cardInstance(id); if(c)cards.push(id); } }
+    if(!cards.length) return;
+    game.queueChoice({ playerId:player.id, kind:'handPick', cardName:'检疫官', cards });
+    return { paused:true };
   },
   copyTopOfDiscard(ctx, e) {
     // 镜花水月：视为弃牌堆最顶部的牌（无论什么卡都能视为），消耗 = 被视牌 + 1。

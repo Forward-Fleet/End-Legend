@@ -46,3 +46,40 @@ test('keywords 修复：异鬼不再自带扰魔', () => {
   const g=g2(),p=g.players[0];const a=put(g,'v_b29_7');
   assert.equal(!!a.dispelMagic, false);
 });
+
+test('金王米达斯：战吼后结晶载荷翻倍、获得/消耗翻倍', () => {
+  const g=g2(),p=g.players[0];const a=put(g,'v_midas');
+  const before=p.crystalBox;
+  g.trigger('battlecry',a,{});
+  assert.equal(p.crystalBox, before*2);
+  assert.equal(p.crystalDouble, true);
+});
+
+test('铁锈监视者：战吼移出牌库顶 3 张', () => {
+  const g=g2(),p=g.players[0];const before=g.deck.length;
+  const a=put(g,'v_rust_watcher');g.trigger('battlecry',a,{});
+  assert.equal(g.deck.length,before-3);
+  assert.equal(g.removed.length,3);
+});
+
+test('检疫官：战吼发起手牌盲选，选后移出对手 1 张手牌', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const a=put(g,'v_b35_3');
+  for(let i=0;i<3;i++){const c=makeInstance('v_infantry');g._index.set(c.instanceId,c);o.hand.push(c.instanceId);}
+  const before=o.hand.length;
+  g.trigger('battlecry',a,{});
+  assert.equal(g.pendingChoices.length,1);
+  assert.equal(g.pendingChoices[0].kind,'handPick');
+  g.resolveChoice(p.id,0);
+  assert.equal(o.hand.length,before-1);
+  assert.equal(g.removed.length,1);
+});
+
+test('英雄武器攻击：扣敌方英雄血并消耗耐久', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const w=makeInstance('v_profit_dagger');g._index.set(w.instanceId,w);w.attack=5;
+  p.equipment.weapon=w;
+  const hp=o.hp;
+  g.heroAttack(p.id,{type:'hero',playerId:'p2'});
+  assert.equal(o.hp,hp-5);
+});

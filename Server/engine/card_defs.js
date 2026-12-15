@@ -297,7 +297,7 @@ export const CARD_DEFS = {
     triggers: { battlecry:[{kind:'addToDeck',tokenId:'v_dk_valeria',amount:3,top:true}] },
   },
   'v_midas': {
-    passive: { midasGainOnSpend:true },
+    triggers: { battlecry:[{ kind:'midasDouble' }] },
   },
   'v_activate': {
     effect: [{ kind:'gainCrystal', amount:1 }],
@@ -538,7 +538,7 @@ export const CARD_DEFS = {
     triggers: { turnStart:[{kind:'chainLightning',count:3}] },
   },
   'v_rust_watcher': {
-    triggers: { battlecry:[{kind:'revealDeckTop',count:3}] },
+    triggers: { battlecry:[{kind:'removeDeckTop',count:3}] },
   },
   'v_augusta': {
     passive: { battlecryDouble:true },
@@ -864,7 +864,7 @@ export const CARD_DEFS = {
   },
   'v_b35_1': { effect:[{ kind:'devourFriendlyHeal',amount:7 }] },
   'v_b35_2': { passive:{ windfury:true, reborn:true } },
-  'v_b35_3': { triggers:{ onAnyDeath:[{kind:'lockEnemyHand',count:1}] } },
+  'v_b35_3': { triggers:{ battlecry:[{kind:'pickOpponentHandCard'}] } },
   'v_b35_4': { effect:[{ kind:'giveAllReborn' },{kind:'destroyAll',scope:'all'}] },
   'v_b35_5': { triggers:{ onRemove:[{kind:'randomDamage',amount:5}] } },
 

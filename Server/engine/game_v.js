@@ -170,6 +170,39 @@ export class GameV {
       return { ok: true };
     }
 
+    if (choice.kind === 'handPick') {
+      const pickedId = choice.cards?.[numericIndex];
+      if (!pickedId) return { ok: false, error: '没有这张候选牌' };
+      const owner = this.players.find(pp => pp.hand.includes(pickedId));
+      if (!owner) return { ok: false, error: '该牌已不在手牌中' };
+      owner.hand = owner.hand.filter(id => id !== pickedId);
+      owner.handOrder = owner.handOrder.filter(id => id !== pickedId);
+      const card = this.cardInstance(pickedId);
+      this.removeCard(card); this.stripFromZones(card);
+      this.pendingChoices.splice(idx, 1);
+      this.pushEvent('choiceResolved', { playerId, kind: choice.kind, index: numericIndex, card: pickedId });
+      this.pushEvent('remove', { instanceId: pickedId });
+      if (choice.continuation) this.continuePending(choice.continuation, { choice: numericIndex });
+      this.checkDeaths();
+      return { ok: true };
+    }
+
+    if (choice.kind === 'opponentDiscardPick') {
+      const owner = this.players.find(pp => pp.id === choice.opponentId) || this.players.find(pp => pp.id !== playerId && pp.alive);
+      if (owner && owner.hand.length) {
+        const ri = Math.floor(this.rng() * owner.hand.length);
+        const id = owner.hand.splice(ri, 1)[0];
+        owner.handOrder = owner.handOrder.filter(x => x !== id);
+        this.discardCard(this.cardInstance(id));
+        this.pushEvent('discard', { playerId: owner.id, card: id });
+      }
+      this.pendingChoices.splice(idx, 1);
+      this.pushEvent('choiceResolved', { playerId, kind: choice.kind, index: numericIndex });
+      if (choice.continuation) this.continuePending(choice.continuation, { choice: numericIndex });
+      this.checkDeaths();
+      return { ok: true };
+    }
+
     if (choice.kind === 'option') {
       const option = choice.options?.[numericIndex];
       if (!option) return { ok: false, error: '没有这个抉择选项' };
@@ -425,6 +458,7 @@ export class GameV {
       // 吸收伤害转攻击（阳雷狮鹫）
       if (tInst.absorbDamageToAttack) { const absorbed=Math.min(dmg,tInst.absorbDamageToAttack); tInst.attack=(tInst.attack||0)+absorbed; tInst.baseAttack=(tInst.baseAttack||0)+absorbed; dmg-=absorbed; }
       tInst.hp -= dmg;
+      if (dmg > 0) this.pushEvent('damage', { target:'unit', instanceId: tInst.instanceId, amount: dmg });
       tInst.lastOverkill = dmg > 0 && tInst.hp < 0 ? -tInst.hp : 0;
       // 霜之哀伤：吞噬被它杀死的士兵（获得攻击力，移出对战不进弃牌）
       if (tInst.hp <= 0) {
@@ -443,7 +477,7 @@ export class GameV {
       // 击杀归属：记录是谁打死的，供 checkDeaths 触发 onKill
       if (dmg > 0 && tInst.hp <= 0) tInst._killedBy = source;
     }
-    if (tHero) tHero.hp -= dmg;
+    if (tHero) { tHero.hp -= dmg; if (dmg > 0) this.pushEvent('damage', { target:'hero', playerId: tHero.id, amount: dmg }); }
     // 受击触发：onDamaged（本单位）/ onAnyDamaged（全场士兵）
     if (tInst && dmg > 0) {
       this.trigger('onDamaged', tInst, { source });
@@ -1353,6 +1387,43 @@ export class GameV {
     for(const j of [idx-1,idx+1]){const s=foe.soldiers[j];if(s)this.dealDamage({amount:dmg,source:{type:'unit',instanceId:src.instanceId},target:{type:'unit',instanceId:s.instanceId},tags:{counter:true}});}
   }
 
+  // 英雄用武器攻击（装备区武器）
+  heroAttack(playerId, target) {
+    if (this.over || this.pending || this.pendingChoices.length) return { ok:false, error:'当前无法攻击：请先完成待决选择' };
+    const p = this.players.find(x => x.id === playerId);
+    if (!p || !p.alive || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
+    if (!target) return { ok:false, error:'没有目标' };
+    const w = p.equipment.weapon;
+    if (!w) return { ok:false, error:'没有装备武器' };
+    if ((w.attack || 0) <= 0) return { ok:false, error:'武器没有攻击力' };
+    if (p.heroAttackUsedThisTurn) return { ok:false, error:'本回合已经用武器攻击过' };
+    if (target.type === 'hero' && target.playerId === playerId) return { ok:false, error:'不能攻击自己' };
+    if (target.type === 'unit') {
+      const tu = this.cardInstance(target.instanceId);
+      if (tu?.untargetableBySoldiers) return { ok:false, error:'该单位无法被选中' };
+    }
+    // 嘲讽校验
+    const foe = this.players.find(x => x.id === target.playerId) || this.ownerOf(this.cardInstance(target.instanceId));
+    if (foe) {
+      const taunters = foe.soldiers.filter(s => s.taunt);
+      if (taunters.length && !taunters.some(s=>s.untargetableBySoldiers)) {
+        if (target.type === 'hero' || !taunters.some(s => s.instanceId === target.instanceId))
+          return { ok:false, error:'必须先攻击带嘲讽的单位' };
+      }
+    }
+    this.pushEvent('attack', { attackerId: w.instanceId, target });
+    this.dealDamage({ amount: w.attack || 0, source: { type:'hero', playerId }, target, tags:{} });
+    // 武器耐久 -1
+    if (typeof w.durability === 'number') {
+      w.durability -= 1;
+      if (w.durability <= 0) { this.discardCard(w); delete p.equipment.weapon; }
+    }
+    this.trigger('onAttack', w, { target });
+    p.heroAttackUsedThisTurn = true;
+    this.checkDeaths();
+    return { ok:true };
+  }
+
   splash(a, target, n) {
     // 横扫只针对士兵目标；攻击英雄时不产生横扫
     if (target.type !== 'unit' || !target.instanceId) return;
@@ -1471,6 +1542,7 @@ export class GameV {
         s.attackUsedThisTurn = false;
         s.extraActions = hasKw(s,'连击') ? 1 : 0;
       }
+      p.heroAttackUsedThisTurn = false;
       for (const s of [...p.soldiers]) this.trigger('turnStart', s, {});
       this.checkDeaths();
       this.pushEvent('extraTurnStarted', { playerId: p.id });
@@ -1523,6 +1595,7 @@ export class GameV {
     // noDrawFlag 只作用一轮
     if (np.noDrawFlag && (!np.noDrawUntil || this.round>=np.noDrawUntil)) np.noDrawFlag=false;
     this.refill(np, this.round);
+    np.heroAttackUsedThisTurn = false;
     for (const s of np.soldiers) {
       s.attackUsedThisTurn = false;
       s.extraActions = hasKw(s,'连击') ? 1 : 0;
@@ -1567,16 +1640,19 @@ export class GameV {
       pendingChoice: (() => {
         const c = this.pendingChoices.find(x => x.playerId === playerId);
         if (!c) return null;
-        if (c.kind === 'bottomPick') {
+        if (c.kind === 'bottomPick' || c.kind === 'handPick') {
           return {
             kind: c.kind,
-            cardName: c.cardName || '探底',
+            cardName: c.cardName || (c.kind === 'handPick' ? '检疫官' : '探底'),
             cards: (c.cards || []).map(id => this.cardInstance(id)).filter(Boolean).map(inst => {
               const d = def(inst);
               return { instanceId: inst.instanceId, defId: inst.defId, name: d.name, cost: d.cost ?? inst.costOverride ?? 0, type: d.type, rarity: d.rarity, faction: d.faction, text: d.text || '', hp: inst.hp, armor: inst.armor, attack: inst.attack };
             }),
             options: [],
           };
+        }
+        if (c.kind === 'opponentDiscardPick') {
+          return { kind: c.kind, cardName: c.cardName || '', cards: [], options: [], count: c.count || 0 };
         }
         return {
           kind: c.kind,

@@ -188,6 +188,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .tablebar .turn{color:var(--dim)}
 .arena{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 .opponents{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:10px 20px 6px;flex-shrink:0}
+.myboard{display:flex;justify-content:center;gap:16px;padding:2px 20px 0;flex-shrink:0}
 .player-strip{
   background:rgba(255,255,255,.028);border:1px solid var(--line);border-radius:2px;
   padding:8px 12px;min-width:320px;max-width:400px;font-size:11px;
@@ -315,6 +316,13 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   text-shadow:0 0 12px rgba(255,255,255,.8);animation:dmgFloat 1s ease forwards;pointer-events:none;
 }
 @keyframes dmgFloat{from{opacity:1;transform:translateY(0) scale(1.2)}to{opacity:0;transform:translateY(-46px) scale(.85)}}
+.fx-dmg.red{color:#ff5252;text-shadow:0 0 12px rgba(255,60,60,.85)}
+.fx-shard{position:absolute;width:8px;height:8px;background:#fff;border-radius:1px;opacity:.95;
+  transform:translate(-50%,-50%);animation:shardOut .65s ease-out forwards;box-shadow:0 0 8px #fff}
+@keyframes shardOut{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(200deg);opacity:0}}
+.card-enter{animation:cardEnter .36s ease both}
+@keyframes cardEnter{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
+.card.dying{transition:filter .55s ease,opacity .85s ease,transform .85s ease;filter:grayscale(1) brightness(.45) blur(1.5px);opacity:0;transform:translateY(34px) scale(.82)}
 .fx-gain{position:absolute;font-family:var(--mono);font-size:16px;color:#bfe6c8;animation:dmgFloat 1s ease forwards;pointer-events:none}
 
 /* 选择面板 */
@@ -423,6 +431,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
           <div class="pile-label">DISCARD</div><div class="pile-count" id="discardCount">0</div>
         </div>
       </div>
+      <div class="myboard" id="myBoard"></div>
       <div class="handzone">
         <h4 id="myInfo"></h4>
         <div id="hand"></div>
@@ -687,6 +696,7 @@ function updateLogToast(log){
 }
 function render(){
   if(!state)return;
+  const __prevRects=captureCardRects();
   const me=state.players.find(p=>p.id===myId)||state.players[0];
   const active=state.players.find(p=>p.id===state.current);
   $('turnInfo').innerHTML=`第 ${state.round} 轮 · 当前：<b>${active?.name||'—'}</b> · 牌库 ${state.deckCount} · 弃牌 ${state.discard.length}`;
@@ -697,8 +707,10 @@ function render(){
   $('discardSlot').innerHTML=top?`<div class="pile"><div class="layer"></div><div class="layer"></div><div class="face">${cardHtml(top)}</div></div>`:`<div class="discard-empty">弃牌堆</div>`;
   // 对手
   $('opponents').innerHTML=state.players.filter(p=>p.id!==myId).map(p=>stripHtml(p,false)).join('')||'<div class="player-strip">（等待其他玩家）</div>';
+  // 自己的装备/士兵/建筑区（自己也要能看到才能操作）
+  $('myBoard').innerHTML=me?stripHtml(me,true):'';
   // 自己
-  $('myInfo').innerHTML=`${me?.name||''} · HP ${me?.hp??0}/${serverConfig.initialHp||30} · 结晶 ${me?.crystal??me?.mana??0}/${me?.crystalBox??me?.manaBox??0} · 手牌 ${me?.handCount??0}`;
+  $('myInfo').innerHTML=`${me?.name||''} · HP ${me?.hp??0}/${serverConfig.initialHp||30} · 结晶 ${me?.crystal??me?.mana??0}/${me?.crystalBox??me?.manaBox??0} · 手牌 ${me?.handCount??0}` + (me?.equipment?.weapon?` <button onclick="beginHeroAttack()">武器攻击 (${me.equipment.weapon.attack||0})</button>`:'');
   $('hand').innerHTML=(me?.hand||[]).map(inst=>{
     const d=cardDefs[inst.defId]||{};
     const can=state.current===myId&&!spectator&&!state.pending&&!state.choice&&!state.pendingChoice&&(me?.crystal??me?.mana??0)>=(d.cost??0);
@@ -717,8 +729,12 @@ function render(){
   if(pendingChoice){
     selectMode=null;
     $('choicePanel').style.display='block';
-    if(pendingChoice.kind==='bottomPick'){
-      $('choicePanel').innerHTML=`<b>【${pendingChoice.cardName||'探底'}】</b> 点击一张加入手牌，其余留在牌库底部：<div class="pick-cards">${(pendingChoice.cards||[]).map((c,i)=>cardHtml(c,`<button onclick="resolvePendingChoice(${i})">选择</button>`)).join('')}</div>`;
+    if(pendingChoice.kind==='bottomPick' || pendingChoice.kind==='handPick'){
+      const sub=pendingChoice.kind==='handPick'?'点击一张从对手手牌中移出对战：':'点击一张加入手牌，其余留在牌库底部：';
+      $('choicePanel').innerHTML=`<b>【${pendingChoice.cardName||'探底'}】</b> ${sub}<div class="pick-cards">${(pendingChoice.cards||[]).map((c,i)=>cardHtml(c,`<button onclick="resolvePendingChoice(${i})">选择</button>`)).join('')}</div>`;
+    }else if(pendingChoice.kind==='opponentDiscardPick'){
+      const n=pendingChoice.count||0;
+      $('choicePanel').innerHTML=`<b>【${pendingChoice.cardName||'弃置'}】</b> 从对手手牌中盲选一张弃置：<div class="pick-cards">${Array.from({length:n},(_,i)=>`<div class="card" style="cursor:pointer;padding:0" onclick="resolvePendingChoice(${i})">${backHtml()}</div>`).join('')}</div>`;
     }else{
       $('choicePanel').innerHTML=`<b>【${pendingChoice.cardName||'抉择'}】</b> 请选择：<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${(pendingChoice.options||[]).map(o=>`<button onclick="resolvePendingChoice(${o.index})">${o.label||('选项 '+(o.index+1))}</button>`).join('')}</div>`;
     }
@@ -734,12 +750,13 @@ function render(){
     }
   }else{$('choicePanel').style.display='none';selectMode=null}
   updateLogToast(state.log||[]);
+  playFlip(__prevRects);
 }
 function stripHtml(p,isMe){
   const heroTargetable=selectMode?.heroIds?.includes(p.id)?' targetable':'';
   const canAct=isMe&&!spectator&&state.current===myId;
   const soldiers=p.soldiers.map(inst=>cardHtml(inst,canAct?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`:'')).join('');
-  const buildings=p.buildings.map(inst=>cardHtml(inst,canAct&&(cardDefs[inst.defId]||{}).trigger==='manual'?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'')).join('');
+  const buildings=p.buildings.map(inst=>cardHtml(inst,canAct?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'')).join('');
   // 装备三槽：空时虚线占位，固定宽度，位置预留
   const slotNames={weapon:'武器',armor:'防具',mount:'坐骑'};
   const eqRow=['weapon','armor','mount'].map(k=>{
@@ -791,6 +808,42 @@ function spawnBack(fromEl,toEl,delay=0,onDone){
   },delay);
 }
 /* ═══════ 增强特效系统 ═══════ */
+// FLIP：记录上一帧位置 → 重绘后平滑滑到新位置（手牌左移补位）
+let lastSnaps={};
+function captureCardRects(){
+  const m={};
+  document.querySelectorAll('.card[data-instance-id]').forEach(el=>{
+    const r=el.getBoundingClientRect();
+    m[el.dataset.instanceId]={r,html:el.outerHTML};
+  });
+  return m;
+}
+function playFlip(prev){
+  document.querySelectorAll('.card[data-instance-id]').forEach(el=>{
+    const p=prev[el.dataset.instanceId];
+    if(!p){ el.classList.add('card-enter'); setTimeout(()=>el.classList.remove('card-enter'),420); return; }
+    const n=el.getBoundingClientRect();
+    const dx=p.r.left-n.left, dy=p.r.top-n.top;
+    if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+    el.style.transition='none';
+    el.style.transform=`translate(${dx}px,${dy}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      el.style.transition='transform .38s cubic-bezier(.2,.7,.2,1)';
+      el.style.transform='';
+    }));
+  });
+  lastSnaps=prev;
+}
+function ghostOf(id){
+  const s=lastSnaps[id]; if(!s)return null;
+  const wrap=document.createElement('div'); wrap.innerHTML=s.html;
+  const c=wrap.firstElementChild; if(!c)return null;
+  c.style.position='fixed'; c.style.left=s.r.left+'px'; c.style.top=s.r.top+'px';
+  c.style.width=s.r.width+'px'; c.style.height=s.r.height+'px'; c.style.margin='0';
+  c.style.zIndex='520'; c.style.pointerEvents='none';
+  document.getElementById('fxLayer').appendChild(c);
+  return c;
+}
 function elOf(instanceId){return document.querySelector(`.card[data-instance-id="${instanceId}"]`)}
 function heroOf(pid){return document.querySelector(`.hero-chip[data-hero-id="${pid}"]`)}
 function ringAt(x,y,color){
@@ -865,14 +918,37 @@ function playEvents(evs){
         case 'attackHit':{
           const tgt=e.target?.instanceId?elOf(e.target.instanceId):heroOf(e.target?.playerId);
           pulseAt(tgt,'rgba(255,255,255,.7)');
+          if(tgt&&e.total>1){const r=rect(tgt);if(r)floatNum(r.x+r.w/2-26,r.y-42,`第 ${e.hit+1}/${e.total} 击`,'fx-gain');}
+          break;
+        }
+        case 'damage':{
+          const tgt=e.target==='hero'?heroOf(e.playerId):elOf(e.instanceId);
+          if(tgt){
+            tgt.classList.add('shake','flash-red');
+            setTimeout(()=>tgt.classList.remove('shake','flash-red'),650);
+            const r=rect(tgt);if(r)floatNum(r.x+r.w/2-14,r.y-6,'−'+(e.amount??''),'fx-dmg red');
+          }
           break;
         }
         case 'death': case 'remove':{
-          const el=elOf(e.instanceId);
+          const el=elOf(e.instanceId)||ghostOf(e.instanceId);
           if(el){
             pulseAt(el,'rgba(255,255,255,.5)');
-            el.style.transition='opacity .8s ease,transform .8s ease';
-            el.style.opacity='0';el.style.transform='translateY(50px) scale(.75)';
+            const dpos=rect(document.querySelector('.discardpile'));
+            if(dpos){
+              const r=rect(el)||{x:dpos.x,y:dpos.y};
+              const dx=dpos.x-r.x, dy=dpos.y-r.y;
+              el.style.transition='filter .55s ease,opacity .85s ease,transform .85s ease';
+              el.style.filter='grayscale(1) brightness(.45) blur(1.5px)';
+              el.style.transform=`translate(${dx}px,${dy}px) scale(.5) rotate(-11deg)`;
+              el.style.opacity='.1';
+              setTimeout(()=>el.remove(),1300);
+            }else{
+              el.style.transition='filter .55s ease,opacity .85s ease,transform .85s ease';
+              el.style.filter='grayscale(1) brightness(.45) blur(1.5px)';
+              el.style.opacity='0';el.style.transform='translateY(44px) scale(.8)';
+              setTimeout(()=>el.remove(),1200);
+            }
           }
           break;
         }
@@ -883,7 +959,20 @@ function playEvents(evs){
         }
         case 'shieldBreak':{
           const el=elOf(e.instanceId);
-          if(el){el.classList.add('flash-red');setTimeout(()=>el.classList.remove('flash-red'),500);pulseAt(el,'rgba(255,255,255,.9)');}
+          if(el){
+            el.classList.add('flash-red');setTimeout(()=>el.classList.remove('flash-red'),500);
+            pulseAt(el,'rgba(255,255,255,.9)');
+            const r=rect(el);
+            if(r){
+              for(let k=0;k<10;k++){
+                const sh=document.createElement('div');sh.className='fx-shard';
+                sh.style.left=(r.x+r.w/2)+'px';sh.style.top=(r.y+r.h/2)+'px';
+                const a=k/10*Math.PI*2;sh.style.setProperty('--dx',Math.cos(a)*(50+Math.random()*40)+'px');sh.style.setProperty('--dy',Math.sin(a)*(50+Math.random()*40)+'px');
+                fx.appendChild(sh);setTimeout(()=>sh.remove(),720);
+              }
+              floatNum(r.x+r.w/2-32,r.y-18,'圣盾破碎','fx-gain');
+            }
+          }
           break;
         }
         case 'poison':{
@@ -963,6 +1052,15 @@ function confirmVictory(){
 function playCard(id){selectMode=null;send({type:'PreparePlay',instanceId:id})}
 function confirmChoice(i){const ch=state?.choice;if(!ch)return;if(ch.kind==='bottom_pick')send({type:'ConfirmPlay',choice:i});else{const t=ch.targets[i];if(t)send({type:'ConfirmPlay',target:t.type==='hero'?{type:'hero',playerId:t.playerId}:{type:'unit',instanceId:t.instanceId}})}selectMode=null}
 function resolvePendingChoice(i){if(!state?.pendingChoice)return;selectMode=null;send({type:'ResolveChoice',choiceIndex:i})}
+function beginHeroAttack(){
+  if(!state||state.current!==myId||state.choice||state.pending||state.pendingChoice)return;
+  const unitIds=[],heroIds=[];
+  for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}
+  selectMode={action:{type:'HeroAttack'},unitIds,heroIds};
+  $('choicePanel').style.display='block';
+  $('choicePanel').innerHTML='<b>武器攻击</b> 点击高亮的敌方目标。<button onclick="cancelSelect()">取消</button>';
+  applyTargetable();
+}
 function beginAttack(id,ev){ev.stopPropagation();if(!state||state.current!==myId||state.choice||state.pending)return;const unitIds=[],heroIds=[];for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}selectMode={action:{type:'Attack',attackerId:id},unitIds,heroIds};$('choicePanel').style.display='block';$('choicePanel').innerHTML=`<b>攻击</b> 点击高亮的敌方目标。<button onclick="cancelSelect()">取消</button>`;applyTargetable()}
 function beginUse(id,ev){ev.stopPropagation();if(!state||state.current!==myId||state.choice||state.pending)return;const unitIds=[],heroIds=[];for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}selectMode={action:{type:'UseBuilding',instanceId:id},unitIds,heroIds};$('choicePanel').style.display='block';$('choicePanel').innerHTML=`<b>使用建筑</b> 点击高亮的敌方目标。<button onclick="cancelSelect()">取消</button>`;applyTargetable()}
 function cancelSelect(){if(state?.choice)send({type:'CancelPlay'});selectMode=null;$('choicePanel').style.display='none';applyTargetable()}
