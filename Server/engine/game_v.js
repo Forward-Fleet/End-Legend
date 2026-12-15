@@ -299,7 +299,12 @@ export class GameV {
 
   // ---------- 区域工具 ----------
   discardCard(inst) { this.discard.push(inst); }
-  removeCard(inst) { inst.removed = true; this.removed.push(inst); }
+  removeCard(inst) {
+    inst.removed = true;
+    this.removed.push(inst);
+    // 被移除时触发（疫病载体等）
+    this.trigger('onRemove', inst, {});
+  }
   stripFromZones(inst) {
     for (const p of this.players) {
       p.hand = p.hand.filter(id => id !== inst.instanceId);
@@ -435,11 +440,24 @@ export class GameV {
       if (tInst.destroyOnDamaged && dmg>0) { this.instantKill(tInst); }
       // 受击后分裂（腕足）
       if (tInst.splitOnDamaged) this.trigger('turnEnd',tInst,{});
+      // 击杀归属：记录是谁打死的，供 checkDeaths 触发 onKill
+      if (dmg > 0 && tInst.hp <= 0) tInst._killedBy = source;
     }
     if (tHero) tHero.hp -= dmg;
+    // 受击触发：onDamaged（本单位）/ onAnyDamaged（全场士兵）
+    if (tInst && dmg > 0) {
+      this.trigger('onDamaged', tInst, { source });
+      for (const pl of this.players) {
+        for (const s of [...pl.soldiers]) {
+          this.trigger('onAnyDamaged', s, { target: tInst, damage: dmg });
+        }
+      }
+    }
 
     // 反击（来自单位/英雄的攻击，非法术；被反击者不再反击）
-    if (!fromSpell && !tags.counter && tInst) {
+    const srcInstForCounter = source.type === 'unit' ? this.cardInstance(source.instanceId) : null;
+    const noCounter = srcInstForCounter?.ignoreCounter || tInst?.cannotBeCountered;
+    if (!fromSpell && !tags.counter && tInst && !noCounter) {
       const atk = tInst.attack || 0;
       if (atk > 0) {
         const counterTarget = source.type === 'hero' ? { type:'hero', playerId: source.playerId }
@@ -509,6 +527,14 @@ export class GameV {
           this.deathsThisRound = this.deathsThisRound || [];
           this.deathsThisRound.push({ defId: inst.defId, ownerId: p.id, instanceId: inst.instanceId });
           this.pushEvent('death', { instanceId: inst.instanceId });
+          // 击杀触发：击杀者（若仍在场）的 onKill
+          const killerSrc = inst._killedBy;
+          if (killerSrc?.type === 'unit' && killerSrc.instanceId) {
+            const killer = this.cardInstance(killerSrc.instanceId);
+            if (killer && this.ownerOf(killer)) this.trigger('onKill', killer, { target: inst });
+          }
+          // 任意士兵死亡触发
+          for (const pl2 of this.players) for (const s2 of [...pl2.soldiers]) this.trigger('onAnyDeath', s2, { dead: inst });
         }
       }
       for (const inst of [...p.buildings]) {
@@ -520,6 +546,14 @@ export class GameV {
       if (p.hp <= 0 && p.alive) {
         p.alive = false; p.hp = 0;
         this.applyDeathChoice(p, 'surrender');
+      }
+    }
+    // onNoOtherFriendly：没有其他友方士兵时触发（猎户座战车）
+    for (const pl of this.players) {
+      for (const s of [...pl.soldiers]) {
+        if (def(s).triggers?.onNoOtherFriendly && pl.soldiers.filter(x=>x!==s).length === 0) {
+          this.trigger('onNoOtherFriendly', s, {});
+        }
       }
     }
     this.checkWin();
@@ -798,6 +832,18 @@ export class GameV {
       for (const c of p.hand.map(id => this.cardInstance(id)).filter(Boolean))
         if (hasKw(c,'可变消耗')) c.mirrorCost = d.cost;
     }
+    // 打出牌后触发：onAnyCardPlayed（己方士兵，排除本牌自身）/ onEnemyPlay（敌方士兵）/ onPlay
+    for (const s of [...p.soldiers]) {
+      if (s.instanceId === instanceId) continue;
+      this.trigger('onAnyCardPlayed', s, { target });
+    }
+    if (d.type === 'soldier') {
+      for (const foe of this.players) {
+        if (foe.id === p.id) continue;
+        for (const s of [...foe.soldiers]) this.trigger('onEnemyPlay', s, { target: { type:'unit', instanceId } });
+      }
+      this.trigger('onPlay', inst, { target });
+    }
     this.checkDeaths();
     // 记录"敌方行动次数"（沙虫等按敌方行动成长）
     this.enemyActions = (this.enemyActions || 0) + 1;
@@ -837,6 +883,7 @@ export class GameV {
       if (passive.secret) inst.secretRevealed = false;
       if (passive.escalatingDamage) inst.escalateN = 1;
       if (passive.holyShield > 1) inst.holyShield = passive.holyShield;
+      if (passive.dormantOnPlay) inst.dormant = passive.dormantOnPlay;
       // 卡面护盾值（如时波之刃 2 护盾）
       if (typeof def(inst).armor === 'number') inst.armor = (inst.armor || 0) + def(inst).armor;
     } else if (def(inst).type === 'building' || def(inst).type === 'landmark') p.buildings.push(inst);
@@ -1226,6 +1273,8 @@ export class GameV {
       // 跳过攻击换增益（守夜人、铁舰队）
       if (a.skipAttackForBuff) { const o=this.ownerOf(a); a.hp+=a.skipAttackForBuff; a.maxHp=Math.max(a.maxHp,a.hp); this.finishAttack(a); return {ok:true, skipped:true}; }
       if (a.skipAttackForDamage) { a.hp-=a.skipAttackForDamage; const t=this.cardInstance(target.instanceId)||this.players.find(x=>x.id===target.playerId); if(t) this.dealDamage({amount:1,source:{type:'unit',instanceId:a.instanceId},target:target,tags:{noBlock:true}}); this.checkDeaths(); this.finishAttack(a); return {ok:true}; }
+      // 攻击前触发（远眺者阿纳鲁斯：友方士兵攻击前）
+      for (const s of [...p.soldiers]) this.trigger('beforeAttack', s, { target: { type:'unit', instanceId: a.instanceId } });
       // 风怒：一次行动打多下，每下独立反击；连击：两次独立行动
       const hits = hasKw(a,'超级风怒') ? 3 : hasKw(a,'风怒') ? 2 : 1;
       let atk = a.attack || 0;
@@ -1274,6 +1323,8 @@ export class GameV {
       // 攻击后弃对手牌（骨棘巨剑）
       if (a.discardEnemyOnAttack) { const o=this.players.find(x=>x.id!==playerId); if(o&&o.hand.length){const id=o.hand.shift();this.discardCard(this.cardInstance(id));} }
     }
+    // 攻击后触发 onAttack（神庙守护者/火铣客/滑矛纳如等）
+    this.trigger('onAttack', a, { target });
     // 沙虫：一次性打死敌方单位后可再次行动（每次都是普通攻击、都会被反击）
     const killedTarget = target.type === 'unit' && (() => { const ti=this.cardInstance(target.instanceId); return ti && !this.ownerOf(ti)?.soldiers.includes(ti); })();
     this.finishAttack(a);

@@ -102,7 +102,8 @@ export const EFFECT_HANDLERS = {
     if(i){ i.keywords=[]; i.holyShield=0; i.resist=0; i.reborn=false; if(!i.secretRevealed)i.secretRevealed=true; }
   },
   buff(ctx, e) {
-    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    // target:'self' → 用效果来源自身（神庙守护者/南十字星等）
+    const i=ctx.game.cardInstance(e.target==='self' ? ctx.source?.instanceId : ctx.target?.instanceId);
     if(i){ i.hp+=(e.hp||0);i.maxHp+=(e.hp||0);i.attack+=(e.attack||0);i.baseAttack+=(e.attack||0);
       if(e.taunt)i.taunt=true; if(e.steadfast)i.holyShield=(i.holyShield||0)+(e.steadfast||1);
       if(e.resist)i.resist=(i.resist||0)+(e.resist||1);
@@ -188,6 +189,7 @@ export const EFFECT_HANDLERS = {
   destroy(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
     if(!i)return;
+    if(e.filter === 'justDamaged1' && ctx.damage !== 1) return;
     if(e.onlyTaunt&&!i.taunt)return;
     if(e.onlyWounded&&i.hp>=i.maxHp)return;
     if(e.maxHp!==undefined&&i.hp>=e.maxHp)return;
@@ -1286,7 +1288,7 @@ export function applyEffects(game, player, effects, opts={}){
     let result;
     if (handler) {
       result=handler({game,player,source:opts.source||null,target:opts.target||null,
-        isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice},e);
+        isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice,damage:opts.damage},e);
     } else if (typeof game.resolveEffect === 'function') {
       // 旧 kind 没有新 handler 时走引擎旧 switch；它不是占位实现。
       // 已选分支通过 opts.choice 明确传入，避免旧路径再次当作未选择。

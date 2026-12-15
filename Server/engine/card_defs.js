@@ -712,7 +712,7 @@ export const CARD_DEFS = {
   },
   'v_b24_10': {
     // 回溯；亡语：所有玩家抽 4 张牌
-    passive:{ echo:true, rewind:true },
+    passive:{ rewind:true },
     triggers:{ deathrattle:[{kind:'drawAllPlayers',amount:4}] },
   },
   'v_b25_1': { triggers:{ battlecry:[{kind:'drawUntil',count:3}] } },
