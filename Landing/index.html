@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="终末传说 Online — END LEGEND · Ultimate Eschaton。自托管联机卡牌桌游，382 张卡、完整词条引擎。">
+<title>终末传说 Online — END LEGEND</title>
+<style>
+/* ═══════════════════════════════════════════════
+   END LEGEND · 静态介绍页
+   黑洞 / 黑白 / 未来完成时（IT WILL HAVE BEEN）
+   ═══════════════════════════════════════════════ */
+:root{
+  --void:#000; --ink:#05060a; --panel:#0a0b10;
+  --line:#242832; --line2:#3a4050;
+  --text:#e8ecf2; --dim:#7b8494; --faint:#3c4351;
+  --red:#e04848;
+  --mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:"Helvetica Neue","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  --serif:"Noto Serif SC","Songti SC",STSong,SimSun,Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--void);color:var(--text);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* ── 宇宙背景（吸引盘 + 视界 + 星尘） ── */
+.cosmos{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 38%,#161820 0%,#0a0b11 28%,#05060a 52%,#000 74%)}
+.cosmos::before{content:"";position:absolute;left:50%;top:38%;width:min(130vmin,1100px);height:min(130vmin,1100px);
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 18deg,rgba(255,255,255,.055) 30deg,transparent 60deg,
+    rgba(255,255,255,.03) 110deg,transparent 150deg,rgba(255,255,255,.06) 210deg,transparent 250deg,
+    rgba(255,255,255,.025) 310deg,transparent 350deg);
+  filter:blur(18px);animation:accretion 60s linear infinite;
+  -webkit-mask-image:radial-gradient(circle,transparent 32%,#000 45%,#000 68%,transparent 76%);
+  mask-image:radial-gradient(circle,transparent 32%,#000 45%,#000 68%,transparent 76%)}
+.cosmos::after{content:"";position:absolute;left:50%;top:38%;width:min(70vmin,560px);height:min(70vmin,560px);
+  transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 0 80px 10px rgba(255,255,255,.05),0 0 200px 60px rgba(255,255,255,.018)}
+@keyframes accretion{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
+.star{position:absolute;width:1px;height:1px;background:#fff;border-radius:50%;animation:twinkle 5s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.12}50%{opacity:.7}}
+
+/* ── 入场序列 ── */
+#intro{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;transition:opacity 1.5s ease;overflow:hidden}
+#intro::before{content:"";position:absolute;left:50%;top:50%;width:min(96vmin,860px);height:min(96vmin,860px);
+  transform:translate(-50%,-50%);background:url('assets/intro-singularity.png') center/contain no-repeat;
+  opacity:0;animation:singIn 3s ease forwards,singBreathe 20s ease-in-out 3s infinite;pointer-events:none}
+@keyframes singIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.14)}to{opacity:.28;transform:translate(-50%,-50%) scale(1)}}
+@keyframes singBreathe{0%,100%{opacity:.28;transform:translate(-50%,-50%) scale(1) rotate(0)}
+  50%{opacity:.4;transform:translate(-50%,-50%) scale(1.04) rotate(5deg)}}
+#intro .wm{position:absolute;bottom:calc(50% + 22px);left:0;right:0;display:flex;justify-content:center;
+  opacity:0;transform:translateY(14px);z-index:1}
+#intro .wm img{width:min(700px,74vw);height:auto;filter:drop-shadow(0 0 26px rgba(255,255,255,.22))}
+#intro .wm.show{animation:introIn 1.8s cubic-bezier(.16,.8,.2,1) forwards}
+#intro .rule{position:absolute;left:50%;top:50%;transform:translateX(-50%);width:0;height:1px;z-index:1;
+  background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0}
+#intro .rule.show{animation:ruleGrow 1.2s ease forwards}
+#intro .zh{position:absolute;left:0;right:0;top:calc(50% + 26px);text-align:center;z-index:1;
+  font-family:var(--serif);font-size:clamp(18px,2.6vw,30px);letter-spacing:.7em;color:#cfd4dd;opacity:0;transform:translateY(10px)}
+#intro .zh.show{animation:introIn 1.5s ease forwards}
+#intro .team{position:absolute;left:0;right:0;top:calc(50% + 78px);text-align:center;z-index:1;
+  font-size:11px;letter-spacing:.5em;color:#5b6472;opacity:0}
+#intro .team.show{animation:introIn 1.4s ease forwards}
+#intro .tense{position:absolute;left:0;right:0;top:calc(50% + 114px);text-align:center;z-index:1;
+  font-family:var(--mono);font-size:10px;letter-spacing:.32em;color:#3e4550;opacity:0}
+#intro .tense.show{animation:introIn 1.4s ease forwards}
+@keyframes introIn{to{opacity:1;transform:translateY(0)}}
+@keyframes ruleGrow{from{width:0;opacity:0;transform:translateX(-50%)}to{width:min(460px,62vw);opacity:.75;transform:translateX(-50%)}}
+#intro.hide{opacity:0;pointer-events:none}
+
+/* ── 内容容器 ── */
+#site{position:relative;z-index:1;opacity:0}
+#site.in{animation:fadeIn 1.2s ease forwards}
+@keyframes fadeIn{to{opacity:1}}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+section{padding:96px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+section:last-of-type{border-bottom:none}
+
+/* ── 顶栏 ── */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+  padding:16px 32px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
+.nav .brand img{width:32px;height:32px;object-fit:contain}
+.nav .brand span{font-family:var(--mono);font-size:11px;letter-spacing:.24em}
+.nav .links{display:flex;gap:26px}
+.nav .links a{color:var(--dim);text-decoration:none;font-size:12px;letter-spacing:.1em;transition:.2s}
+.nav .links a:hover{color:#fff}
+@media(max-width:700px){.nav .links{display:none}}
+
+/* ── Hero ── */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:80px}
+.hero img.hero-logo{width:min(560px,78vw);height:auto;filter:drop-shadow(0 0 50px rgba(255,255,255,.12));margin-bottom:34px}
+.hero .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.36em;color:var(--dim);margin-bottom:20px}
+.hero h1{font-family:var(--serif);font-weight:300;font-size:clamp(26px,4vw,48px);letter-spacing:.28em;margin:0 0 24px}
+.hero p.lead{max-width:640px;font-size:15px;line-height:2;color:#aab2c0;margin:0 auto 36px}
+.hero p.lead em{font-style:normal;color:#fff}
+.btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:13px 30px;border:1px solid var(--line2);color:#fff;text-decoration:none;
+  font-size:13px;letter-spacing:.12em;transition:.25s;background:transparent;cursor:pointer}
+.btn:hover{border-color:#fff;background:rgba(255,255,255,.06)}
+.btn.primary{background:#fff;color:#000;border-color:#fff;font-weight:700}
+.btn.primary:hover{background:#d8dce4}
+.hero .scroll{margin-top:70px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--faint);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(8px);opacity:1}}
+
+/* ── 通用标题 ── */
+.sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:44px}
+.sec-head .no{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.2em}
+.sec-head h2{font-family:var(--serif);font-weight:300;font-size:clamp(24px,3.4vw,38px);letter-spacing:.16em;margin:0}
+.sec-head .en{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--faint);margin-left:auto;text-transform:uppercase}
+
+/* ── 卡片网格 ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.cell{border:1px solid var(--line);padding:28px;position:relative;background:linear-gradient(165deg,rgba(255,255,255,.035),rgba(255,255,255,.005));transition:.3s}
+.cell:hover{border-color:rgba(255,255,255,.35);transform:translateY(-4px)}
+.cell .num{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.2em;margin-bottom:20px}
+.cell h3{font-family:var(--serif);font-weight:500;font-size:18px;letter-spacing:.08em;margin:0 0 12px;color:#fff}
+.cell p{font-size:13px;line-height:1.9;color:var(--dim);margin:0}
+
+/* ── 数据条 ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.stat{background:var(--ink);padding:34px 20px;text-align:center}
+.stat .v{font-family:var(--mono);font-size:clamp(28px,4vw,44px);color:#fff;font-weight:300;line-height:1}
+.stat .l{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--faint);margin-top:12px}
+
+/* ── 词条列表 ── */
+.terms{columns:2;column-gap:50px}
+@media(max-width:700px){.terms{columns:1}}
+.term{break-inside:avoid;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.term b{color:#fff;font-weight:500;font-size:14px;letter-spacing:.06em}
+.term b::after{content:"";display:inline-block;width:16px;height:1px;background:var(--faint);vertical-align:middle;margin-left:12px}
+.term span{color:var(--dim);font-size:12px;line-height:1.8;display:block;margin-top:8px}
+
+/* ── 引文块 ── */
+.quote{text-align:center;padding:70px 20px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.quote .q{font-family:var(--serif);font-size:clamp(18px,2.6vw,26px);line-height:2;color:#d5dae3;letter-spacing:.08em}
+.quote .qa{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--faint);margin-top:24px}
+
+/* ── 页脚 ── */
+footer{padding:60px 28px 40px;text-align:center;position:relative;z-index:1}
+footer img{width:72px;opacity:.5;margin-bottom:20px}
+footer .f-line{font-family:var(--mono);font-size:10px;letter-spacing:.26em;color:var(--faint);line-height:2.2}
+footer a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line2)}
+footer a:hover{color:#fff}
+</style>
+</head>
+<body>
+
+<div class="cosmos"></div>
+<div id="stars"></div>
+
+<!-- 入场 -->
+<div id="intro">
+  <div class="wm" id="introWm"><img src="assets/intro-wordmark.png" alt="END LEGEND"></div>
+  <div class="rule" id="introRule"></div>
+  <div class="zh" id="introZh">终 末 传 说</div>
+  <div class="team" id="introTeam">前 进 舰 队</div>
+  <div class="tense" id="introTense">IT WILL HAVE BEEN</div>
+</div>
+
+<!-- 站点 -->
+<div id="site">
+  <nav class="nav">
+    <a class="brand" href="#top"><img src="assets/logo.png" alt=""><span>END LEGEND</span></a>
+    <div class="links">
+      <a href="#about">关于</a><a href="#world">世界观</a><a href="#system">机制</a><a href="#play">游玩</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <img class="hero-logo" src="assets/logo.png" alt="END LEGEND — Ultimate Eschaton">
+    <div class="kicker">ULTIMATE ESCHATON · 27.0</div>
+    <h1>终末传说</h1>
+    <p class="lead">这是一款自托管的联机卡牌桌游。<em>382 张卡</em>，词条引擎与卡牌基于<em>终末传说5（END LEGEND V）</em>。<br>
+      从未来的未来回望此刻——所有结局都已写就，只是还没有抵达。</p>
+    <div class="btns">
+      <a class="btn primary" href="#play">开始游玩</a>
+      <a class="btn" href="#system">了解机制</a>
+    </div>
+    <div class="scroll">↓ SCROLL TO THE PAST</div>
+  </section>
+
+  <!-- 关于 / 数据 -->
+  <section id="about"><div class="wrap">
+    <div class="sec-head"><span class="no">01</span><h2>关于本项目</h2><span class="en">About</span></div>
+    <div class="stats">
+      <div class="stat"><div class="v">382</div><div class="l">CARDS</div></div>
+      <div class="stat"><div class="v">153</div><div class="l">TESTS</div></div>
+      <div class="stat"><div class="v">38</div><div class="l">ART SHEETS</div></div>
+      <div class="stat"><div class="v">27.0</div><div class="l">VERSION</div></div>
+    </div>
+    <div class="grid" style="margin-top:24px">
+      <div class="cell"><div class="num">A / 01</div><h3>创作开发</h3>
+        <p>本游戏由前进舰队出品、沧海四象开发，致力于将终末传说线下版的游玩效果完整、准确甚至更强地映射到线上。</p></div>
+      <div class="cell"><div class="num">A / 02</div><h3>自托管联机</h3>
+        <p>自己掌控服务器。局域网直连，或通过 Cloudflare 隧道在公网与朋友对局。数据都在你手里。</p></div>
+      <div class="cell"><div class="num">A / 03</div><h3>持续演进</h3>
+        <p>规则以用户裁定为唯一依据。每处存疑都逐张核对，精确到卡面文字的每一个数字。</p></div>
+    </div>
+  </div></section>
+
+  <!-- 世界观 / 引文 -->
+  <section id="world" style="padding-left:0;padding-right:0"><div class="quote">
+    <div class="q">你正在回看一件尚未发生的事。<br>所有结局都已写就，只是还没有抵达。</div>
+    <div class="qa">— FROM THE FUTURE'S FUTURE</div>
+  </div></section>
+
+  <!-- 机制 -->
+  <section id="system"><div class="wrap">
+    <div class="sec-head"><span class="no">02</span><h2>核心机制</h2><span class="en">Mechanics</span></div>
+    <div class="terms">
+      <div class="term"><b>结晶 / 载荷</b><span>结晶每轮按轮次刷新；载荷是结晶上限，增减后立即检查溢出。</span></div>
+      <div class="term"><b>注能 N</b><span>带注能的单位打出后增强下一张法术的数值，可叠加，触发即清空。</span></div>
+      <div class="term"><b>过载 N</b><span>下个回合结晶减少 N，只影响一回合，与载荷无关。</span></div>
+      <div class="term"><b>抗性 N（折映）</b><span>每受一次伤害减 N，持续不消耗，但对真伤无效。</span></div>
+      <div class="term"><b>圣盾 / 护盾</b><span>圣盾按次挡伤可挡真伤，优先于护盾；护盾按量抵消，真伤绕过。</span></div>
+      <div class="term"><b>免疫 / 绝对免疫</b><span>免疫挡一切伤害含真伤；绝对免疫连秒杀、绝对真伤都挡，唯移出对战穿透。</span></div>
+      <div class="term"><b>扰魔</b><span>法术的伤害与非伤害效果全部无效，包括范围法术，且无法被法术选中。</span></div>
+      <div class="term"><b>连击 / 风怒</b><span>连击是一回合两次独立行动；风怒是一次行动连打 2 下，每下独立反击。</span></div>
+      <div class="term"><b>横扫 N</b><span>目标左右各 N 张受同样伤害，只有中间单位反击。</span></div>
+      <div class="term"><b>发现 / 探底 / 抉择</b><span>发现从牌库顶取牌；探底看底三张选一；抉择按卡面二选一。</span></div>
+      <div class="term"><b>回响 N</b><span>第 N 次使用这张卡，效果就触发 N 次，无限叠加。</span></div>
+      <div class="term"><b>复生 / 不屈</b><span>复生满血复活但词条作废；不屈以 0 血留场 N 回合仍可行动。</span></div>
+    </div>
+  </div></section>
+
+  <!-- 游玩 -->
+  <section id="play"><div class="wrap">
+    <div class="sec-head"><span class="no">03</span><h2>开始游玩</h2><span class="en">Play</span></div>
+    <div class="grid">
+      <div class="cell"><div class="num">P / 01</div><h3>启动服务端</h3>
+        <p>在项目 Server 目录运行 <code style="font-family:var(--mono);color:#fff">npm start</code>，控制台输入 <code style="font-family:var(--mono);color:#fff">start 1</code> 创建房间。</p></div>
+      <div class="cell"><div class="num">P / 02</div><h3>进入客户端</h3>
+        <p>填写昵称、服务器地址与房间号，准备后开始对局。局域网填 IP，公网填你自己的域名。</p></div>
+      <div class="cell"><div class="num">P / 03</div><h3>邀请朋友</h3>
+        <p>让朋友用同一个地址进入同一房间。断线后 30 秒内用同名重连可恢复席位。</p></div>
+    </div>
+    <div style="text-align:center;margin-top:44px">
+      <a class="btn primary" href="#top">返回顶部 ↑</a>
+    </div>
+  </div></section>
+
+  <footer>
+    <img src="assets/logo.png" alt="">
+    <div class="f-line">
+      © 2026 前进舰队 ｜ 沧海四象开发 ｜ Apache 2.0 Licensed<br>
+      END LEGEND · ULTIMATE ESCHATON · IT WILL HAVE BEEN
+    </div>
+  </footer>
+</div>
+
+<script>
+/* 星尘 */
+(function(){
+  const box=document.getElementById('stars');
+  for(let i=0;i<150;i++){
+    const s=document.createElement('div');s.className='star';
+    s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';
+    s.style.animationDelay=(Math.random()*5)+'s';s.style.opacity=(.1+Math.random()*.5);
+    box.appendChild(s);
+  }
+})();
+/* 入场序列 */
+setTimeout(()=>document.getElementById('introWm').classList.add('show'),260);
+setTimeout(()=>document.getElementById('introRule').classList.add('show'),1260);
+setTimeout(()=>document.getElementById('introZh').classList.add('show'),1700);
+setTimeout(()=>document.getElementById('introTeam').classList.add('show'),2600);
+setTimeout(()=>document.getElementById('introTense').classList.add('show'),3100);
+setTimeout(()=>{
+  const intro=document.getElementById('intro');intro.classList.add('hide');
+  setTimeout(()=>document.getElementById('site').classList.add('in'),400);
+  setTimeout(()=>intro.remove(),1600);
+},3100+1600+1200);
+</script>
+</body>
+</html>
