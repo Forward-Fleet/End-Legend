@@ -4175,7 +4175,7 @@
       "type": "spell",
       "rarity": "legendary",
       "faction": "邪能",
-      "text": "消灭所有士兵，复活1个，抽1张牌",
+      "text": "消灭所有士兵，每消灭一个就抽一张牌。",
       "keywords": [],
       "meta": {
         "group": 29
@@ -6074,6 +6074,19 @@
         "攻击后"
       ],
       "text": "攻击后弃对手1张牌。"
+    },
+    {
+      "id": "v_star_egg",
+      "name": "群星之卵",
+      "cost": 0,
+      "type": "token",
+      "rarity": "special",
+      "hp": 8,
+      "attack": 8,
+      "keywords": [
+        "风怒"
+      ],
+      "text": "风怒。在场上存活 8 个回合后（未被沉默则不论经由何种方式存活均计数），将自身移出对战，并释放一次「古神在上」。"
     }
   ]
 }

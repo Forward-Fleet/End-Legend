@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import GameV, { makeInstance } from '../engine/game_v.js';
+import { applyEffects } from '../engine/effects.js';
 
 function g2(){const g=new GameV({players:[{id:'p1'},{id:'p2'}],seed:3});g.beginEvents();g.start();return g;}
 function put(g,id,owner='p1'){const i=makeInstance(id);g._index.set(i.instanceId,i);g.enterBattle(g.players.find(p=>p.id===owner),i,'placed');return i;}
@@ -125,4 +126,35 @@ test('奥秘：藤蔓陷阱在下个回合开始时对敌方士兵造成2点伤�
   g.checkSecrets('turnStart',{playerId:'p2'});
   g.endTurn('p1');
   assert.equal(foe.hp,0);
+});
+
+test('古神在上：消灭所有士兵，每消灭一个抽一张', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  for(let i=0;i<3;i++){const a=makeInstance('v_infantry');g._index.set(a.instanceId,a);g.enterBattle(p,a,'placed');}
+  for(let i=0;i<2;i++){const a=makeInstance('v_infantry');g._index.set(a.instanceId,a);g.enterBattle(o,a,'placed');}
+  const before=p.hand.length;
+  applyEffects(g,p,[{kind:'destroyAllDrawPerKill'}],{});
+  assert.equal(p.soldiers.length,0); assert.equal(o.soldiers.length,0);
+  assert.equal(p.hand.length,before+5);
+});
+
+test('他者戒律：下一个敌方士兵攻击前将其移出对战', () => {
+  const g=g2();g.current=1;const p2=g.players[1];
+  const c=makeInstance('v_b36_4');g._index.set(c.instanceId,c);p2.hand.push(c.instanceId);p2.crystal=99;
+  g.playCard(p2.id,c.instanceId,null,null);g.current=0;
+  const a=makeInstance('v_infantry');g._index.set(a.instanceId,a);g.enterBattle(g.players[0],a,'placed');a.canAttackTurn=g.round;
+  g.attack('p1',a.instanceId,{type:'hero',playerId:'p2'});
+  assert.equal(!!g.ownerOf(a),false);
+  assert.equal(p2.hp,30);
+});
+
+test('群星之卵：8/8 风怒，8 回合后移出自身并释放古神在上', () => {
+  const g=g2(),p=g.players[0];
+  const egg=makeInstance('v_star_egg');
+  assert.equal(egg.hp,8); assert.equal(egg.attack,8); assert.ok(egg.keywords.includes('风怒'));
+  g._index.set(egg.instanceId,egg);g.enterBattle(p,egg,'summoned');
+  const foe=makeInstance('v_infantry');g._index.set(foe.instanceId,foe);g.enterBattle(g.players[1],foe,'placed');
+  g.turnCount += 8; g.starEggCountdown();
+  assert.equal(!!g.ownerOf(egg),false);
+  assert.equal(g.players[1].soldiers.length,0);
 });

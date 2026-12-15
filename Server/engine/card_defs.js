@@ -735,7 +735,7 @@ export const CARD_DEFS = {
   'v_b26_3': { triggers:{ battlecry:[{kind:'swapDeckTopTwo'}] } },
   'v_b26_4': {
     passive:{ secret:true },
-    triggers:{ secret:[{kind:'removeNextNonHandSoldier'}] },
+    triggers:{ secret:[{kind:'removeTargetFromGame'}] },
   },
   'v_b26_5': { passive:{ charge:true }, triggers:{ battlecry:[{kind:'draw',amount:1}] } },
 
@@ -785,7 +785,7 @@ export const CARD_DEFS = {
     {label:'侵袭',effects:[{kind:'selfDamage',amount:6}]},
   ]}] },
   'v_b29_9': { slot:'weapon', triggers:{ deathrattle:[{kind:'reshuffleWithEffects'}] } },
-  'v_b29_10': { effect:[{ kind:'destroyAll',scope:'all' },{kind:'reviveOne'},{kind:'draw',amount:1}] },
+  'v_b29_10': { effect:[{ kind:'destroyAllDrawPerKill' }] },
   'v_b30_1': { effect:[{ kind:'buffWeapon',amount:2 }] },
   'v_b30_2': { effect:[{ kind:'freeze',target:'unit_or_hero' }] },
   'v_b30_3': {
@@ -879,7 +879,7 @@ export const CARD_DEFS = {
   'v_b36_1': { effect:[{ kind:'destroyRandom' }] },
   'v_b36_2': { passive:{ holyShield:2 } },
   'v_b36_3': { passive:{ undying:1 } },
-  'v_b36_4': { passive:{ secret:true } },
+  'v_b36_4': { passive:{ secret:true }, triggers:{ secret:[{kind:'removeTargetFromGame'}] } },
   'v_b36_5': { slot:'equipment', passive:{ resist:1, preventLethalOnce:true } },
   'v_b36_6': { triggers:{ battlecry:[{kind:'discover',amount:1,thenSpellDamageBuff:1}] } },
   'v_b36_7': { passive:{ absorbDamageToAttack:3 } },

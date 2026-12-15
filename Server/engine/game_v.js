@@ -303,6 +303,10 @@ export class GameV {
         if (id === 'v_vengeance') {
           fire = event === 'beforeAttack' && !!data.attackerOwnerId && data.attackerOwnerId !== pl.id;
           if (fire && data.attackerId) target = { type:'unit', instanceId: data.attackerId };
+        } else if (id === 'v_b36_4') {
+          // 他者戒律：下一个敌方士兵进行攻击前，将其移出对战
+          fire = event === 'beforeAttack' && !!data.attackerOwnerId && data.attackerOwnerId !== pl.id;
+          if (fire && data.attackerId) target = { type:'unit', instanceId: data.attackerId };
         } else if (id === 'v_ninja') {
           if (event === 'beforeAttack' && data.attackerId === s.instanceId) {
             s.secretRevealed = true;
@@ -578,8 +582,8 @@ export class GameV {
           target: counterTarget, tags:{ counter:true, noBlock:true } });
       }
     }
-    // 吸血（受击时按反击伤害回血）
-    if (tInst && hasKw(tInst, '吸血')) {
+    // 吸血（受击时按反击伤害回血；反击/法术伤害不触发，反击本身不带词条）
+    if (tInst && hasKw(tInst, '吸血') && !fromSpell && !tags.counter) {
       const owner = this.ownerOf(tInst);
       if (owner) owner.hp = Math.min(this.initialHp, owner.hp + (tInst.attack || 0));
     }
@@ -1039,6 +1043,8 @@ export class GameV {
       if (old) this.discardCard(old);
       p.equipment[inst.slot] = inst;
     }
+    // 群星之卵：记录出生回合（存活 8 回合后献祭）
+    if (inst.defId === 'v_star_egg') inst.starEggBornTurn = this.turnCount;
     // 奥秘：对手召唤（非手牌打出）士兵时（封锁时光流汇 / 声纹陷阱）
     if (source === 'summoned') this.checkSecrets('summon', { playerId: p.id, instanceId: inst.instanceId });
   }
@@ -1647,6 +1653,22 @@ export class GameV {
     return { ok:true };
   }
 
+  // 群星之卵：在场上存活 8 个回合（未被沉默），移出自身并释放一次「古神在上」
+  starEggCountdown() {
+    for (const pl of this.players) {
+      for (const s of [...pl.soldiers]) {
+        if (s.defId !== 'v_star_egg') continue;
+        if (!(s.keywords || []).includes('风怒')) continue; // 被沉默 → 不触发
+        if (this.turnCount - (s.starEggBornTurn || 0) < 8) continue;
+        this.removeCard(s); this.stripFromZones(s);
+        this.pushEvent('remove', { instanceId: s.instanceId });
+        this.pushLog('群星之卵存活 8 回合，释放「古神在上」。');
+        applyEffects(this, pl, def({ defId: 'v_b29_10' }).effect || [{ kind:'destroyAllDrawPerKill' }], { source: s });
+        this.checkDeaths();
+      }
+    }
+  }
+
   // ---------- 结束回合 ----------
   endTurn(playerId) {
     if (this.pendingChoices.length) return { ok:false, error:'请先完成当前选择' };
@@ -1697,6 +1719,7 @@ export class GameV {
       for (const s of [...p.soldiers]) this.trigger('turnStart', s, {});
       this.checkSecrets('turnStart', { playerId: p.id });
       p.tookDamageThisTurn = false;
+      this.starEggCountdown();
       this.checkDeaths();
       this.pushEvent('extraTurnStarted', { playerId: p.id });
       this.pushLog(`${p.name} 的额外回合开始（第${this.round}轮）。`);
@@ -1762,6 +1785,7 @@ export class GameV {
     for (const s of [...np.soldiers]) this.trigger('turnStart', s, {});
     this.checkSecrets('turnStart', { playerId: np.id });
     np.tookDamageThisTurn = false;
+    this.starEggCountdown();
     this.checkDeaths();
     this.checkReshuffle();
     this.pushLog(`轮到 ${np.name}（第${this.round}轮）。`);

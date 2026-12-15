@@ -1040,6 +1040,29 @@ ctx.player.preferLowCostDraws=true; },
     }
     game.checkDeaths();
   },
+  removeTargetFromGame(ctx, e) {
+    // 把目标单位移出对战（不进弃牌堆）
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(!i)return;
+    const owner=ctx.game.ownerOf(i);
+    ctx.game.removeCard(i); ctx.game.stripFromZones(i);
+    ctx.game.pushEvent('remove',{instanceId:i.instanceId});
+    if(owner) ctx.game.checkDeaths();
+  },
+  destroyAllDrawPerKill(ctx, e) {
+    // 古神在上：消灭所有士兵，每消灭一个就抽一张牌
+    const {game, player} = ctx;
+    let killed=0;
+    for(const pl of game.players){
+      for(const s of [...pl.soldiers]){
+        game.instantKill(s);
+        game.pushEvent('remove',{instanceId:s.instanceId});
+        killed++;
+      }
+    }
+    game.checkDeaths();
+    if(killed) game.draw(player, killed);
+  },
   convertCrystalBox(ctx, e) {
     // 群星之怒：把 2 个结晶载荷转化为 2 个群星之卵（触发 onCrystalConvert）
     const p=ctx.player;
