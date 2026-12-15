@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="终末传说 Online — END LEGEND · Ultimate Eschaton。自托管联机卡牌桌游，382 张卡、完整词条引擎。">
 <title>终末传说 Online — END LEGEND</title>
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
 <style>
 /* ═══════════════════════════════════════════════
    END LEGEND · 静态介绍页
@@ -167,27 +169,33 @@ footer a:hover{color:#fff}
   <nav class="nav">
     <a class="brand" href="#top"><img src="assets/logo.png" alt=""><span>END LEGEND</span></a>
     <div class="links">
-      <a href="#about">关于</a><a href="#world">世界观</a><a href="#system">机制</a><a href="#play">游玩</a>
+      <a href="#about">关于</a><a href="#origin">卡牌</a><a href="#world">世界观</a><a href="#system">规则</a><a href="#play">游玩</a><a href="#tech">技术</a>
     </div>
   </nav>
 
   <!-- Hero -->
   <section class="hero" id="top">
     <img class="hero-logo" src="assets/logo.png" alt="END LEGEND — Ultimate Eschaton">
-    <div class="kicker">ULTIMATE ESCHATON · 27.0</div>
+    <div class="kicker">ULTIMATE ESCHATON · 27.0 BETA</div>
     <h1>终末传说</h1>
-    <p class="lead">这是一款自托管的联机卡牌桌游。<em>382 张卡</em>，词条引擎与卡牌基于<em>终末传说5（END LEGEND V）</em>。<br>
-      从未来的未来回望此刻——所有结局都已写就，只是还没有抵达。</p>
+    <p class="lead">一个可自托管的联网卡牌游戏。致力于把初中时期游玩的桌游，<em>完整甚至更好地</em>地搬到线上。<br>
+      382 张卡，完整词条引擎，自托管联机。<em>所有结局都已写就，只是还没有抵达。</em></p>
     <div class="btns">
       <a class="btn primary" href="#play">开始游玩</a>
       <a class="btn" href="#system">了解机制</a>
+      <a class="btn" href="#origin">卡牌来源</a>
     </div>
     <div class="scroll">↓ SCROLL TO THE PAST</div>
   </section>
 
-  <!-- 关于 / 数据 -->
+  <!-- 关于 -->
   <section id="about"><div class="wrap">
     <div class="sec-head"><span class="no">01</span><h2>关于本项目</h2><span class="en">About</span></div>
+    <p style="max-width:760px;line-height:2.1;color:var(--dim);font-size:14px;margin-bottom:32px">
+      终末传说 Online 是由前进舰队（Forward Fleet）出品，由沧海四象（Celestivast）开发的基于线下卡牌游戏终末传说5（END LEGEND V）的可自托管的联网版本。终末传说（END LEGEND）是EndReaper创作的一款自制卡牌游戏，最终推广并持续运营的有终末传说III和V两个版本（特此鸣谢EndReaper）。终末传说 Online这款游戏<b style="color:#fff;font-weight:500">没有官方服</b>——
+      作者自己的服务器只是普通服务器之一。任何人都可以在自己的电脑上运行服务端，
+      一条命令开服，局域网内填 <code style="font-family:var(--mono);color:#fff">IP:端口</code> 即可游玩；公网穿透由懂技术的服主自行选择，不强制。
+      项目以 <b style="color:#fff;font-weight:500">Apache License 2.0</b> 开源。</p>
     <div class="stats">
       <div class="stat"><div class="v">382</div><div class="l">CARDS</div></div>
       <div class="stat"><div class="v">153</div><div class="l">TESTS</div></div>
@@ -195,54 +203,118 @@ footer a:hover{color:#fff}
       <div class="stat"><div class="v">27.0</div><div class="l">VERSION</div></div>
     </div>
     <div class="grid" style="margin-top:24px">
-      <div class="cell"><div class="num">A / 01</div><h3>创作开发</h3>
-        <p>本游戏由前进舰队出品、沧海四象开发，致力于将终末传说线下版的游玩效果完整、准确甚至更强地映射到线上。</p></div>
-      <div class="cell"><div class="num">A / 02</div><h3>自托管联机</h3>
-        <p>自己掌控服务器。局域网直连，或通过 Cloudflare 隧道在公网与朋友对局。数据都在你手里。</p></div>
-      <div class="cell"><div class="num">A / 03</div><h3>持续演进</h3>
-        <p>规则以用户裁定为唯一依据。每处存疑都逐张核对，精确到卡面文字的每一个数字。</p></div>
+      <div class="cell"><div class="num">A / 01</div><h3>完整映射</h3>
+        <p>线下卡牌的每一张、每一个词条都完整映射到线上。382 张卡全部有精确效果定义，抉择、探底、发现等选择型效果由玩家亲自决定。</p></div>
+      <div class="cell"><div class="num">A / 02</div><h3>自托管 · 无官方服</h3>
+        <p>服务端在你自己手里。局域网直连，或通过 Cloudflare Tunnel 在公网与朋友对局。权威服务端 + 权威随机，客户端只发操作意图。</p></div>
+      <div class="cell"><div class="num">A / 03</div><h3>时间基石</h3>
+        <p>本游戏由前进舰队（Forward Fleet）出品，由沧海四象（Celestivast）开发的，源自EndReaper原作。终末传说的线下版本的开发持续约8年，且一直在运行中迭代，我们的游戏具有合理性和平衡性是经过时间检验的结论。</p></div>
     </div>
   </div></section>
 
-  <!-- 世界观 / 引文 -->
+  <!-- 卡牌来源 -->
+  <section id="origin"><div class="wrap">
+    <div class="sec-head"><span class="no">02</span><h2>卡牌来源与录入</h2><span class="en">The Cards</span></div>
+    <div class="grid">
+      <div class="cell"><div class="num">O / 01</div><h3>38 张手稿</h3>
+        <p>原始卡面来自终末传说V的 38 张实体卡图片，每页 10 张卡，覆盖第 1 组到第 38 组。卡面右下角的小数字（1.0 / 1.2 / 2.0 等）是版本号，表示加入批次。</p></div>
+      <div class="cell"><div class="num">O / 02</div><h3>逐张识别与核对</h3>
+        <p>逐张确认核对卡牌内容、词条以及攻防优先级，形成正式规则。</p></div>
+      <div class="cell"><div class="num">O / 03</div><h3>13 批精修</h3>
+        <p>382 张卡分 13 批逐张写入精确定义，每张配单元测试。通用效果编译器覆盖伤害/治疗/抽牌/AOE/召唤/复活等，特殊词条由独立执行器处理。</p></div>
+    </div>
+  </div></section>
+
+  <!-- 世界观 -->
   <section id="world" style="padding-left:0;padding-right:0"><div class="quote">
     <div class="q">你正在回看一件尚未发生的事。<br>所有结局都已写就，只是还没有抵达。</div>
-    <div class="qa">— FROM THE FUTURE'S FUTURE</div>
+    <div class="qa">— FROM THE FUTURE'S FUTURE · 将来过去时</div>
   </div></section>
 
   <!-- 机制 -->
   <section id="system"><div class="wrap">
-    <div class="sec-head"><span class="no">02</span><h2>核心机制</h2><span class="en">Mechanics</span></div>
+    <div class="sec-head"><span class="no">03</span><h2>核心规则</h2><span class="en">Rules</span></div>
+    <p style="max-width:760px;line-height:2;color:var(--dim);font-size:14px;margin-bottom:30px">
+      规则采用统一的伤害结算管线：<b style="color:#fff;font-weight:500">绝对免疫 → 免疫 → 圣盾 → 抗性 → 护盾 → 血量</b>。
+      真伤绕过抗性与护盾，但被圣盾/免疫挡下；绝对真伤穿透免疫与圣盾；秒杀与移出对战最高优先级。
+    </p>
     <div class="terms">
-      <div class="term"><b>结晶 / 载荷</b><span>结晶每轮按轮次刷新；载荷是结晶上限，增减后立即检查溢出。</span></div>
-      <div class="term"><b>注能 N</b><span>带注能的单位打出后增强下一张法术的数值，可叠加，触发即清空。</span></div>
-      <div class="term"><b>过载 N</b><span>下个回合结晶减少 N，只影响一回合，与载荷无关。</span></div>
-      <div class="term"><b>抗性 N（折映）</b><span>每受一次伤害减 N，持续不消耗，但对真伤无效。</span></div>
-      <div class="term"><b>圣盾 / 护盾</b><span>圣盾按次挡伤可挡真伤，优先于护盾；护盾按量抵消，真伤绕过。</span></div>
+      <div class="term"><b>结晶 / 载荷</b><span>结晶 = 原「魔能」，每轮按轮次刷新覆盖（3→4→…→10）；载荷 = 原「魔盒」，是上限，增减后立即检查溢出。</span></div>
+      <div class="term"><b>首轮后手补偿</b><span>第 2 家 +1、第 3 家 +2、第 4 家及以后 +3，仅限首轮；第 2 轮起统一。</span></div>
+      <div class="term"><b>注能 N</b><span>带注能的单位打出后增强下一张法术的数值，可叠加，触发即清空；不影响其他牌型。</span></div>
+      <div class="term"><b>过载 N</b><span>下个回合结晶减少 N，只影响一回合，不累积，与载荷无关。</span></div>
+      <div class="term"><b>回响 N</b><span>第 N 次使用这张卡，效果触发 N 次，无限叠加。</span></div>
+      <div class="term"><b>抗性 / 折映</b><span>每次受普通伤害减 N，持续不消耗，但对真伤无效。</span></div>
+      <div class="term"><b>圣盾 / 护盾</b><span>圣盾按次挡伤且可挡真伤，优先于护盾；护盾按量抵消，真伤绕过。</span></div>
       <div class="term"><b>免疫 / 绝对免疫</b><span>免疫挡一切伤害含真伤；绝对免疫连秒杀、绝对真伤都挡，唯移出对战穿透。</span></div>
-      <div class="term"><b>扰魔</b><span>法术的伤害与非伤害效果全部无效，包括范围法术，且无法被法术选中。</span></div>
-      <div class="term"><b>连击 / 风怒</b><span>连击是一回合两次独立行动；风怒是一次行动连打 2 下，每下独立反击。</span></div>
-      <div class="term"><b>横扫 N</b><span>目标左右各 N 张受同样伤害，只有中间单位反击。</span></div>
-      <div class="term"><b>发现 / 探底 / 抉择</b><span>发现从牌库顶取牌；探底看底三张选一；抉择按卡面二选一。</span></div>
-      <div class="term"><b>回响 N</b><span>第 N 次使用这张卡，效果就触发 N 次，无限叠加。</span></div>
-      <div class="term"><b>复生 / 不屈</b><span>复生满血复活但词条作废；不屈以 0 血留场 N 回合仍可行动。</span></div>
+      <div class="term"><b>扰魔</b><span>法术的伤害与非伤害效果全部无效，含范围法术，且无法被法术选中。</span></div>
+      <div class="term"><b>潜行 / 嘲讽</b><span>潜行单位主动攻击前不可被单体选中，范围伤害仍能打到；嘲讽限制单体攻击必须选嘲讽目标。</span></div>
+      <div class="term"><b>连击 / 风怒 / 横扫</b><span>连击是一回合两次独立选目标；风怒一次行动连打 2 下每下独立反击；横扫 N 命中目标左右各 N 张，只中间反击。</span></div>
+      <div class="term"><b>复生 / 不屈</b><span>复生满血复活但词条作废；不屈以 0 血留场 N 回合仍可行动，可被移出对战。</span></div>
+      <div class="term"><b>战吼 / 亡语</b><span>战吼只在「放置」时触发，召唤不触发；亡语仅在被击杀致死且进入弃牌堆时触发，秒杀/不屈不触发。</span></div>
+      <div class="term"><b>发现 / 探底 / 抉择</b><span>发现从牌库顶向下取满足条件的牌直接获得；探底看底三张选一；抉择按卡面分支由玩家选定。</span></div>
+      <div class="term"><b>回溯 / 技能</b><span>回溯是单体主动触发，恢复到「你的上个回合开始前（摸牌前）」的状态；技能带频率限制，主动消费发动，出牌不触发。</span></div>
+      <div class="term"><b>格挡 / 奥秘</b><span>带格挡词条的单位可消耗防守方 1 结晶响应伤害（10 秒超时视为不挡）；奥秘隐藏内容，未揭示不可攻击，触发或死亡时揭示。</span></div>
     </div>
   </div></section>
 
   <!-- 游玩 -->
   <section id="play"><div class="wrap">
-    <div class="sec-head"><span class="no">03</span><h2>开始游玩</h2><span class="en">Play</span></div>
+    <div class="sec-head"><span class="no">04</span><h2>开始游玩</h2><span class="en">Play</span></div>
     <div class="grid">
-      <div class="cell"><div class="num">P / 01</div><h3>启动服务端</h3>
-        <p>在项目 Server 目录运行 <code style="font-family:var(--mono);color:#fff">npm start</code>，控制台输入 <code style="font-family:var(--mono);color:#fff">start 1</code> 创建房间。</p></div>
-      <div class="cell"><div class="num">P / 02</div><h3>进入客户端</h3>
-        <p>填写昵称、服务器地址与房间号，准备后开始对局。局域网填 IP，公网填你自己的域名。</p></div>
-      <div class="cell"><div class="num">P / 03</div><h3>邀请朋友</h3>
-        <p>让朋友用同一个地址进入同一房间。断线后 30 秒内用同名重连可恢复席位。</p></div>
+      <div class="cell"><div class="num">P / 01</div><h3>下载服务端和客户端</h3>
+        <p>从我们的<a style="font-family:var(--mono);color:#fff" href="https://github.com/Forward-Fleet/End-Legend" target="_blank" rel="noopener noreferrer">GitHub仓库</a>页面下载整个项目，也可以直接git clone到本地<br>我们的仓库地址：<br>HTTPS：https://github.com/Forward-Fleet/End-Legend.git<br>SSH：git@github.com:Forward-Fleet/End-Legend.git</p></div>
+      <div class="cell"><div class="num">P / 02</div><h3>启动服务端</h3>
+        <p>需要 Node.js 18+。在 Server 目录运行 <code style="font-family:var(--mono);color:#fff">npm install</code> 然后 <code style="font-family:var(--mono);color:#fff">npm start</code>。控制台会打印本机真实局域网 IP，无需自己查。</p></div>
+      <div class="cell"><div class="num">P / 03</div><h3>创建房间</h3>
+        <p>先由服主在开服终端输入 <code style="font-family:var(--mono);color:#fff">start <房间号></code>（房间号随意）。未创建的房间玩家进入会提示不存在——避免乱填刷爆内存。终止对局也只能服主在终端 <code style="font-family:var(--mono);color:#fff">stop</code>。</p></div>
+      <div class="cell"><div class="num">P / 04</div><h3>进入客户端</h3>
+        <p>使用客户端请电脑端自行打包（参阅仓库页面的说明进行npm run dist）后找到客户端进入（移动端还在制作中，后续我们也可能直接在此官网上直接提供各个平台的下载按钮），网页版直接进入，填昵称、服务器地址和房间号，全员点击「准备」后才能开始对局。轮到你时点手牌的「打出」，需要选目标的法术会高亮合法目标；点己方士兵「攻击」再点敌方目标。</p></div>
+      <div class="cell"><div class="num">P / 05</div><h3>两种客户端</h3>
+        <p>提供 Electron 桌面客户端（见上），也可直接用浏览器打开 <code style="font-family:var(--mono);color:#fff">http://服务器IP:25565</code> 快速体验，无需安装。</p></div>
+      <div class="cell"><div class="num">P / 06</div><h3>公网联机</h3>
+        <p>用 Cloudflare Tunnel 绑定域名，自动 HTTPS/WSS。客户端填纯域名自动走 <code style="font-family:var(--mono);color:#fff">wss://</code>，填 IP:端口走 <code style="font-family:var(--mono);color:#fff">ws://</code>。断线 30 秒内同名重连可恢复席位。</p></div>
     </div>
-    <div style="text-align:center;margin-top:44px">
-      <a class="btn primary" href="#top">返回顶部 ↑</a>
+  </div></section>
+
+  <!-- 技术 -->
+  <section id="tech"><div class="wrap">
+    <div class="sec-head"><span class="no">05</span><h2>技术实现</h2><span class="en">Engineering</span></div>
+    <div class="grid">
+      <div class="cell"><div class="num">T / 01</div><h3>权威服务端</h3>
+        <p>Node.js + WebSocket。全部游戏状态、洗牌抽牌（权威 RNG）、结算判定都在服务端。客户端只发送操作意图，不直接改状态，不自行推算隐藏信息。</p></div>
+      <div class="cell"><div class="num">T / 02</div><h3>状态视图过滤</h3>
+        <p>全量状态同步 + per-player 视图过滤：自己手牌可见、他人手牌与牌库顺序隐藏；奥秘在敌方视角只见「可否被攻击」，内容完全隐藏。</p></div>
+      <div class="cell"><div class="num">T / 03</div><h3>多房间与协议</h3>
+        <p>一台服务端可开多个房间，每房 2–10 人。ClientHello/ServerHello 握手，协议版本与游戏版本分离；版本不兼容明确拒绝。卡表在握手阶段下发。</p></div>
+      <div class="cell"><div class="num">T / 04</div><h3>安全机制</h3>
+        <p>协议版本校验、子协议协商（end-legend.v1）、Origin 白名单、连接限流四重防护。WebSocket 不受同源策略约束，Origin 白名单是关键防线：非允许网页无法建立连接。</p></div>
+      <div class="cell"><div class="num">T / 05</div><h3>事件驱动特效</h3>
+        <p>摸牌飞入、出牌判定区、法术射线、攻击光束、死亡淡出等全部由服务端事件驱动。风怒逐下播放，每下独立反击，视觉与规则一致。</p></div>
+      <div class="cell"><div class="num">T / 06</div><h3>测试保障</h3>
+        <p>153 项单元测试覆盖伤害链、攻击词条、资源系统、全量卡牌等；全量压力测试确保 382 张卡每张可打出、无抛错、无空转。</p></div>
     </div>
+    <div style="margin-top:34px;border:1px solid var(--line);padding:28px;background:rgba(255,255,255,.02)">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--faint);margin-bottom:20px">PROJECT STRUCTURE</div>
+      <pre style="font-family:var(--mono);font-size:12px;line-height:2;color:var(--dim);margin:0;overflow-x:auto">终末传说Online/
+├── Docs/          文档（规则手册、卡表记录、用户裁定、部署与安全）
+├── Server/        权威服务端（Node.js + WebSocket + 多房间 + 终端控制台）
+│   └── engine/    规则引擎、382 张卡表、效果执行器、权威 RNG
+├── Costumer/      Electron 桌面客户端（黑洞视觉 + 事件驱动特效）
+├── Landing/       本站（纯静态介绍页）
+└── 实体卡组图片/  38 张手稿扫描（1–38）</pre>
+    </div>
+  </div></section>
+
+  <!-- 安全提示 -->
+  <section id="security"><div class="wrap">
+    <div class="sec-head"><span class="no">06</span><h2>公网部署须知</h2><span class="en">Security</span></div>
+    <p style="max-width:760px;line-height:2.1;color:var(--dim);font-size:14px">
+      公网部署必须设置 <code style="font-family:var(--mono);color:#fff">ALLOWED_ORIGINS</code>，否则浏览器会被 403 拒绝：
+      <code style="font-family:var(--mono);color:#fff">ALLOWED_ORIGINS=https://你的域名 npm start</code>。
+      桌面客户端不发 Origin，不受此限制。公网务必走 <code style="font-family:var(--mono);color:#fff">wss://</code>（Cloudflare Tunnel 自动提供 TLS）。
+      当前版本<b style="color:#fff;font-weight:500">无玩家鉴权</b>：任何人知道地址即可进房，房间号建议用不常见的（如 <code style="font-family:var(--mono);color:#fff">start EndLegend1145TH</code> 而非 <code style="font-family:var(--mono);color:#fff">start 1</code>），玩完关服，并关注终端异常连接日志。
+    </p>
   </div></section>
 
   <footer>
@@ -252,6 +324,7 @@ footer a:hover{color:#fff}
       END LEGEND · ULTIMATE ESCHATON · IT WILL HAVE BEEN
     </div>
   </footer>
+
 </div>
 
 <script>
