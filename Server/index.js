@@ -183,7 +183,7 @@ wss.on('connection', (ws) => {
         else broadcastLobby(room);
         return;
       }
-      if (room.players.size >= 10 && !room.started) return send(ws, { type: 'Error', message: '房间已满（最多10人）' });
+      if (room.players.size >= 4 && !room.started) return send(ws, { type: 'Error', message: '房间已满（最多4人）' });
       const isSpec = room.started || !!msg.spectator;
       spectator = isSpec;
       playerId = `${isSpec ? 'spec_' : 'p'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -218,7 +218,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    if (msg.type === 'Leave') return handleLeave();
+    if (msg.type === 'Leave') return handleLeave(true);
 
     if (!room.game) return send(ws, { type: 'Error', message: '游戏尚未开始' });
 
@@ -231,7 +231,6 @@ wss.on('connection', (ws) => {
       case 'PlayCard': result = room.game.playCard(playerId, msg.instanceId, msg.target || null, msg.choice ?? null); break;
       case 'Attack': result = room.game.attack(playerId, msg.attackerId, msg.target); break;
       case 'HeroAttack': result = room.game.heroAttack(playerId, msg.target); break;
-      case 'ParticleBlade': result = room.game.particleBlade(playerId, msg.instanceId, msg.target); break;
       case 'ParticleBlade': result = room.game.particleBlade(playerId, msg.instanceId, msg.target); break;
       case 'UseBuilding': result = room.game.useBuilding(playerId, msg.instanceId, msg.target || null); break;
       case 'UseSkill': result = room.game.useSkill(playerId, msg.instanceId, msg.target || null); break;
@@ -257,13 +256,14 @@ wss.on('connection', (ws) => {
     broadcastRoom(room);
   });
 
-  function handleLeave() {
+  function handleLeave(explicit = false) {
     if (left) return;
     left = true;
     if (!room || !playerId) return;
     const me = room.players.get(playerId);
-    if (room.game && me && !me.spectator) {
-      // 对局中断线：保留席位 30 秒，同名重连可恢复；超时才判出局
+
+    if (!explicit && room.game && me && !me.spectator) {
+      // 断线（关标签页）：保留席位 30 秒，同名重连可恢复；超时才判出局
       me.disconnectedAt = Date.now();
       console.log(`[断线宽限] ${me.name} 席位保留 30 秒（房间 ${room.id}）`);
       me.disconnectTimer = setTimeout(() => {
@@ -279,9 +279,15 @@ wss.on('connection', (ws) => {
       broadcastRoom(room);
       return;
     }
-    // 非对局中：立即离开
+
+    // 主动离开 / 非对局中：立即离开
     send(ws, { type: 'Left' });
     if (me?.disconnectTimer) clearTimeout(me.disconnectTimer);
+    if (room.game && me && !me.spectator) {
+      room.game.beginEvents();
+      room.game.playerLeave(playerId);
+      console.log(`[离开] ${me.name} 主动离开对局（房间 ${room.id}）`);
+    }
     room.players.delete(playerId);
     if (room.game) broadcastRoom(room); else broadcastLobby(room);
   }
