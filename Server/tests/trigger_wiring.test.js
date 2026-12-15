@@ -148,13 +148,13 @@ test('他者戒律：下一个敌方士兵攻击前将其移出对战', () => {
   assert.equal(p2.hp,30);
 });
 
-test('群星之卵：8/8 风怒，8 回合后移出自身并释放古神在上', () => {
+test('群星之卵：8/8 风怒，8 轮后移出自身并释放古神在上', () => {
   const g=g2(),p=g.players[0];
   const egg=makeInstance('v_star_egg');
   assert.equal(egg.hp,8); assert.equal(egg.attack,8); assert.ok(egg.keywords.includes('风怒'));
   g._index.set(egg.instanceId,egg);g.enterBattle(p,egg,'summoned');
   const foe=makeInstance('v_infantry');g._index.set(foe.instanceId,foe);g.enterBattle(g.players[1],foe,'placed');
-  g.turnCount += 8; g.starEggCountdown();
+  g.round += 8; g.starEggCountdown();
   assert.equal(!!g.ownerOf(egg),false);
   assert.equal(g.players[1].soldiers.length,0);
 });

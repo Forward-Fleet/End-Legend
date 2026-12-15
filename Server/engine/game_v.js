@@ -1044,7 +1044,7 @@ export class GameV {
       p.equipment[inst.slot] = inst;
     }
     // 群星之卵：记录出生回合（存活 8 回合后献祭）
-    if (inst.defId === 'v_star_egg') inst.starEggBornTurn = this.turnCount;
+    if (inst.defId === 'v_star_egg') inst.starEggBornRound = this.round;
     // 奥秘：对手召唤（非手牌打出）士兵时（封锁时光流汇 / 声纹陷阱）
     if (source === 'summoned') this.checkSecrets('summon', { playerId: p.id, instanceId: inst.instanceId });
   }
@@ -1659,7 +1659,7 @@ export class GameV {
       for (const s of [...pl.soldiers]) {
         if (s.defId !== 'v_star_egg') continue;
         if (!(s.keywords || []).includes('风怒')) continue; // 被沉默 → 不触发
-        if (this.turnCount - (s.starEggBornTurn || 0) < 8) continue;
+        if (this.round - (s.starEggBornRound || 0) < 8) continue;
         this.removeCard(s); this.stripFromZones(s);
         this.pushEvent('remove', { instanceId: s.instanceId });
         this.pushLog('群星之卵存活 8 回合，释放「古神在上」。');
