@@ -379,6 +379,46 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 #victoryTitle{font-size:clamp(44px,8vw,96px);font-weight:200;color:#fff;letter-spacing:.3em}
 #victorySub{font-size:clamp(16px,2.2vw,24px);color:#c2c9d5;letter-spacing:.2em;font-family:var(--serif)}
 #victory .v-foot{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--faint)}
+
+/* ═══════════ 移动端专用布局（手机竖屏 ≤700px） ═══════════ */
+@media (max-width:900px){
+  .tablebar{padding:8px 10px;font-size:10px;gap:6px;flex-wrap:wrap}
+  .tablebar button{padding:6px 10px;font-size:11px}
+  #game{height:auto;min-height:100vh}
+  .arena{display:block;flex:none}
+  .tablefield{display:flex;flex-direction:column;flex:none;gap:4px}
+  .seat-layer{display:contents}
+
+  /* 座位单列堆叠：对手在上，我的座位在牌桌之后 */
+  .seat{position:static;width:100%;order:0}
+  .seat.me{order:2}
+  .seat .player-strip{width:auto;min-width:0;margin:0 6px;zoom:1}
+  .arena.seats-3 .seat .player-strip,.arena.seats-4 .seat .player-strip{zoom:1}
+
+  /* 中央牌桌 */
+  .table-center{order:1;flex:none;min-height:0;padding:4px 10px;gap:18px}
+  .judge{min-width:86px;min-height:72px}
+  .judge-ph{font-size:8px}
+  .equip-slot{width:74px;height:22px;font-size:8px}
+  .zone-label{font-size:8px}
+  .unit-row{height:120px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  /* 手牌：贴底、单行横滑不换行 */
+  .handzone{position:sticky;bottom:0;z-index:20;background:rgba(0,0,0,.94);
+    padding:5px 10px 10px;min-height:0;border-top:1px solid rgba(255,255,255,.12)}
+  .handzone h4{font-size:9px;margin-bottom:4px}
+  #hand{flex-wrap:nowrap;overflow-x:auto;min-height:0;padding-bottom:4px;gap:8px;-webkit-overflow-scrolling:touch}
+
+  .panels{top:4px;max-width:96vw}
+  .panel-box{max-width:94vw;padding:8px 10px;font-size:12px}
+  .logbox{left:8px;right:8px;width:auto;bottom:6px;max-height:90px;font-size:10px}
+  .footer{display:none}
+}
+/* 平板横屏：把中央的间距收紧一点 */
+@media (max-width:1150px) and (min-width:901px){
+  .table-center{gap:24px;padding:8px 12px}
+  .seat .player-strip{width:min(360px,32vw)}
+}
 </style>
 </head>
 <body>
@@ -749,7 +789,7 @@ function render(){
   // 座位：2人=左上/右上；3人=+下中；4人=四角
   const __ps=state.players;
   $('seatLayer').innerHTML=__ps.map((p,i)=>{
-    const cls='seat s'+i;
+    const cls='seat s'+i+(p.id===myId?' me':'');
     return `<div class="${cls}">${stripHtml(p,p.id===myId)}</div>`;
   }).join('');
   document.querySelector('.arena').classList.toggle('seats-3',__ps.length===3);

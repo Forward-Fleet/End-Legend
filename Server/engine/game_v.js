@@ -706,16 +706,58 @@ export class GameV {
   }
 
   // ============ 玩家动作 ============
+  // 效果里写的 target 字段（enemy / unit / unit_or_hero ...）→ validTargets 的 kind
+  normalizeTargetKind(t, text = '') {
+    if (t === 'enemy') return /士兵/.test(text) ? 'enemy_unit' : 'enemy_unit_or_hero';
+    if (t === 'unit_or_self') return 'friendly_unit_or_self';
+    if (t === 'unit_or_hero') return 'unit_or_hero';
+    if (t === 'unit') return 'unit';
+    if (t === 'enemy_unit') return 'enemy_unit';
+    if (t === 'enemy_unit_or_hero') return 'enemy_unit_or_hero';
+    if (t === 'friendly_unit_or_self') return 'friendly_unit_or_self';
+    return null; // hero / self 之类不需要玩家选
+  }
+
+  // 战吼是否需要玩家选目标；需要则返回目标 kind（null = 不需要）
+  battlecryTargetKind(inst) {
+    const d = def(inst);
+    const list = d.triggers?.battlecry || [];
+    for (const e of list) {
+      if (e.kind === 'choice') {
+        for (const opt of e.options || []) for (const sub of opt.effects || []) {
+          if (sub.target && sub.target !== 'self' && sub.target !== 'hero') {
+            const k = this.normalizeTargetKind(sub.target, d.text || '');
+            if (k) return k;
+          }
+        }
+        continue;
+      }
+      if (e.kind === 'dormantTarget') return 'unit';
+      if (e.target && e.target !== 'self' && e.target !== 'hero') {
+        const k = this.normalizeTargetKind(e.target, d.text || '');
+        if (k) return k;
+      }
+    }
+    return null;
+  }
+
   validTargets(p, kind) {
     const out = [];
     for (const pl of this.players) {
       if (!pl.alive) continue;
-      // 嘲讽限制：单体攻击必须在嘲讽目标中选
-      const taunters = pl.soldiers.filter(s => s.taunt);
+      // 注意：嘲讽只限制「攻击」（attack() 里已单独校验），法术/战吼选目标不受嘲讽限制
       if (kind === 'unit_or_hero' || kind === 'unit') {
         if (kind === 'unit_or_hero' && pl.id !== p.id) out.push({ type:'hero', playerId:pl.id, name:`${pl.name}（英雄）` });
-        for (const s of (taunters.length ? taunters : pl.soldiers)) {
+        for (const s of pl.soldiers) {
           if (s.stealth) continue; // 潜行不可被单体选中
+          out.push({ type:'unit', instanceId:s.instanceId, name:def(s).name });
+        }
+      }
+      if (kind === 'enemy_unit' || kind === 'enemy_unit_or_hero') {
+        if (pl.id === p.id) continue;
+        if (kind === 'enemy_unit_or_hero') out.push({ type:'hero', playerId:pl.id, name:`${pl.name}（英雄）` });
+        for (const s of pl.soldiers) {
+          if (s.stealth) continue;
           out.push({ type:'unit', instanceId:s.instanceId, name:def(s).name });
         }
       }
@@ -783,6 +825,14 @@ export class GameV {
     // 镜中故我：消耗动态取上次法术的消耗
     const cost = this.costOf(p, inst);
     if (p.crystal < cost) return { ok:false, error:'结晶不足' };
+    // 战吼（triggers.battlecry）需要目标时：先让玩家选目标（之前是自动拿 ts[0]）
+    const bcKind = this.battlecryTargetKind(inst);
+    if (bcKind) {
+      const targets = this.validTargets(p, bcKind);
+      if (!targets.length) return { ok:false, error:'没有合法目标' };
+      this.choice = { playerId, instanceId, kind:'target', cardName:d.name, effectTarget:bcKind, targets };
+      return { ok:true, needsChoice:true };
+    }
     // 需选目标
     const effect = d.effect || this.inferEffect(inst);
     if (effect?.target) {
@@ -948,8 +998,8 @@ export class GameV {
       if ((d.type === 'building' || d.type === 'landmark') && p.buildings.length >= this.config.maxBuildings) return { ok:false, error:'建筑区已满' };
       this.enterBattle(p, inst, 'placed');
       this.pushEvent('deploy', { playerId, instanceId });
-      // 战吼（含回响计数）
-      if (hasKw(inst,'战吼')) this.triggerBattlecry(p, inst);
+      // 战吼（含回响计数）—— triggers.battlecry 有定义就算战吼（有些卡的 keywords 没写「战吼」）
+      if (hasKw(inst,'战吼') || d.triggers?.battlecry?.length) this.triggerBattlecry(p, inst, target);
     } else if (d.type === 'spell') {
       const effect = d.effect || this.inferEffect(inst);
       // 奥秘：对方施放法术时（魔术反制/战争鼓动/浓缩野火）
@@ -1049,17 +1099,19 @@ export class GameV {
     if (source === 'summoned') this.checkSecrets('summon', { playerId: p.id, instanceId: inst.instanceId });
   }
 
-  triggerBattlecry(p, inst) {
+  triggerBattlecry(p, inst, chosenTarget = null) {
     const d = def(inst);
     // 优先用新的 triggers 系统
     if (d.triggers?.battlecry) {
-      const ts = this.validTargets(p, 'unit_or_hero');
-      this.trigger('battlecry', inst, { target: ts[0] || null });
+      const ts = this.validTargets(p, this.battlecryTargetKind(inst) || 'unit_or_hero');
+      const tgt = chosenTarget || ts[0] || null;
+      this.trigger('battlecry', inst, { target: tgt });
+      return;
     } else {
       // 兼容旧 effect 字段
       const effect = d.effect || this.inferEffect(inst);
-      let target = null;
-      if (effect?.target) { const ts = this.validTargets(p, effect.target); target = ts[0] || null; }
+      let target = chosenTarget || null;
+      if (!target && effect?.target) { const ts = this.validTargets(p, effect.target); target = ts[0] || null; }
       const times = hasKw(inst,'回响') ? (inst.resonanceUses + 1) : 1;
       if (hasKw(inst,'回响')) inst.resonanceUses += 1;
       let n = times;
