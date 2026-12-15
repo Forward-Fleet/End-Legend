@@ -294,7 +294,11 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 }
 .card .nm{margin-left:22px;font-weight:700;font-size:11px;line-height:1.15;letter-spacing:.02em}
 .card .stat{font-family:var(--mono);font-size:9px;color:#3d4553;margin:3px 0 0}
-.card .txt{font-size:9px;line-height:1.35;flex:1;overflow:hidden;color:#2a303a}
+.card .txt{font-size:9px;line-height:1.35;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;color:#2a303a;
+  scrollbar-width:thin;scrollbar-color:#7a8494 transparent;overscroll-behavior:contain;padding-right:2px}
+.card .txt::-webkit-scrollbar{width:4px}
+.card .txt::-webkit-scrollbar-thumb{background:rgba(0,0,0,.35);border-radius:2px}
+.card .txt::-webkit-scrollbar-track{background:transparent}
 .card .act{margin-top:auto}
 /* 手牌打出按钮：高对比度，一眼可见 */
 .card .act button{
