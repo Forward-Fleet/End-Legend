@@ -1793,7 +1793,7 @@ export class GameV {
   }
   // ============ 视图 ============
   viewFor(playerId, spectator = false) {
-    const isSecretHidden = (inst) => !inst.secretRevealed && hasKw(inst, '奥秘');
+    const isSecretHidden = (inst) => !inst.secretRevealed && hasKw(inst, '奥秘') && this.ownerOf(inst)?.id !== playerId;
     const isHiddenUnit = (inst) => inst.hiddenOneTurn > 0 && this.ownerOf(inst)?.id !== playerId;
     const cv = (inst) => {
       const hid = isSecretHidden(inst) || isHiddenUnit(inst);
@@ -1808,6 +1808,7 @@ export class GameV {
         durability: inst.durability, cost: hid ? null : d.cost,
         skill: hid ? null : (d.skill ? { cost: d.skill.cost||0, name: d.skill.name||'技能' } : null),
         keywords: hid ? [] : inst.keywords,
+        secretRevealed: !!inst.secretRevealed,
         canBeAttacked: d.type === 'building' ? false : (inst.stealth ? false : true),
       };
     };

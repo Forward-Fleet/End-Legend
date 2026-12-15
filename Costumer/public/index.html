@@ -307,7 +307,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   letter-spacing:.08em;
 }
 .card .act button:hover{background:#fff;color:#000;border-color:#000}
-.card.secret-face{background:linear-gradient(165deg,#15171d,#07080b);border-color:rgba(255,255,255,.35);color:#e8ecf2}
+.card.secret-face{background:linear-gradient(165deg,#15171d,#07080b);border-color:rgba(255,255,255,.35);color:#e8ecf2;cursor:pointer}
 .card.secret-face .txt{color:#8b93a1}
 
 /* 特效层 */
@@ -707,6 +707,20 @@ function cardHtml(inst,actions=''){
   return `<div class="card${cls}" data-instance-id="${inst.instanceId}"><div class="cost">${cost}</div><div class="nm">${nm}</div><div class="stat">${stat}</div><div class="txt">${d.text||''}</div><div class="act">${actions}</div></div>`;
 }
 function backHtml(){return `<div class="cardback"><img src="logo.png" alt=""></div>`}
+/* 自己盖上的奥秘：背面 → 点击翻过来看（再点翻回去） */
+let secretPreview=new Set();
+function secretBackHtml(inst,clickable){
+  return `<div class="card secret-face" data-instance-id="${inst.instanceId}"${clickable?` onclick="toggleSecretPreview(event,'${inst.instanceId}')" title="点击翻看"`:''}>${backHtml()}</div>`;
+}
+function toggleSecretPreview(ev,id){
+  ev&&ev.stopPropagation();
+  if(secretPreview.has(id)) secretPreview.delete(id); else secretPreview.add(id);
+  render();
+  const el=elOf(id);
+  if(el&&el.animate){
+    el.animate([{transform:'scaleX(0)',opacity:.35},{transform:'scaleX(1)',opacity:1}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'});
+  }
+}
 
 /* ============ 主渲染 ============ */
 // 日志 toast：仅当最新日志变化时才弹出，3秒后自动淡出
@@ -787,8 +801,16 @@ function render(){
 function stripHtml(p,isMe){
   const heroTargetable=selectMode?.heroIds?.includes(p.id)?' targetable':'';
   const canAct=isMe&&!spectator&&state.current===myId;
-  const soldiers=p.soldiers.map(inst=>cardHtml(inst,canAct&&!inst.secretHidden?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`+(inst.skill?`<button onclick="beginSkill('${inst.instanceId}',event)">技能 ${inst.skill.cost||0}</button>`:''):'')).join('');
-  const buildings=p.buildings.map(inst=>cardHtml(inst,canAct&&!inst.secretHidden?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'')).join('');
+  const sActions=inst=>canAct&&!inst.secretHidden?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`+(inst.skill?`<button onclick="beginSkill('${inst.instanceId}',event)">技能 ${inst.skill.cost||0}</button>`:''):'';
+  const bActions=inst=>canAct&&!inst.secretHidden?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'';
+  const zoneCard=(inst,actions)=>{
+    const ownSecret=isMe&&(inst.keywords||[]).includes('奥秘')&&!inst.secretRevealed;
+    if(ownSecret&&!secretPreview.has(inst.instanceId)) return secretBackHtml(inst,true);
+    if(ownSecret) return cardHtml(inst,'');
+    return cardHtml(inst,actions);
+  };
+  const soldiers=p.soldiers.map(inst=>zoneCard(inst,sActions(inst))).join('');
+  const buildings=p.buildings.map(inst=>zoneCard(inst,bActions(inst))).join('');
   // 装备三槽：空时虚线占位，固定宽度，位置预留
   const slotNames={weapon:'武器',armor:'防具',mount:'坐骑'};
   const eqRow=['weapon','armor','mount'].map(k=>{
@@ -818,11 +840,25 @@ function rect(el){
   if(!r.width && !r.height) return null;
   return{x:r.left+r.width/2,y:r.top+r.height/2};
 }
+let dealQueue=[],dealBusy=false;
+function queueDraw(playerId){
+  dealQueue.push(playerId);
+  if(!dealBusy) pumpDeal();
+}
+function pumpDeal(){
+  if(dealBusy||!dealQueue.length) return;
+  const pid=dealQueue.shift();
+  const from=document.querySelector('.deckpile .pile');
+  const target=document.querySelector(`.player-strip[data-player-id="${pid}"]`)||$('hand');
+  dealBusy=true;
+  spawnBack(from,target,0,()=>{dealBusy=false;pumpDeal();});
+}
 function spawnBack(fromEl,toEl,delay=0,onDone){
   setTimeout(()=>{
     const c=document.createElement('div');c.className='fx-card';c.innerHTML=backHtml();fx.appendChild(c);
     const a=rect(fromEl),b=rect(toEl);
     if(!a||!b){c.remove();onDone&&onDone();return;} // 布局未就绪：跳过动画，不飞左上角
+    c.style.transition='transform .26s cubic-bezier(.2,.75,.25,1),opacity .22s linear';
     // 参数化贝塞尔路径：从牌堆顶“抽出”一小段 → 停顿 → 飞向目标方向
     const start={x:a.x-42,y:a.y-56};
     const lift={x:a.x-42+(b.x>a.x?18:-18),y:a.y-56-30};
@@ -832,11 +868,12 @@ function spawnBack(fromEl,toEl,delay=0,onDone){
       c.style.opacity='1';
       c.style.transform=`translate(${lift.x}px,${lift.y}px) scale(1.02)`; // 抽出
       setTimeout(()=>requestAnimationFrame(()=>{
-        c.style.transform=`translate(${b.x-42}px,${b.y-56}px) scale(.78)`;
-        setTimeout(()=>{c.style.opacity='0'},500); // 接近边缘时淡出
-      }),320);
+        c.style.transition='transform .3s cubic-bezier(.25,.6,.3,1),opacity .22s';
+        c.style.transform=`translate(${b.x-42}px,${b.y-56}px) scale(.82)`;
+        setTimeout(()=>{c.style.opacity='0'},240); // 接近边缘时淡出
+      }),120);
     });
-    setTimeout(()=>{c.remove();onDone&&onDone()},1500);
+    setTimeout(()=>{c.remove();onDone&&onDone()},540);
   },delay);
 }
 /* ═══════ 增强特效系统 ═══════ */
@@ -942,11 +979,7 @@ function playEvents(evs){
     setTimeout(()=>{
       switch(e.type){
         case 'draw':{
-          const isMe=e.playerId===myId;
-          const target=isMe?$('hand'):document.querySelector(`.player-strip[data-player-id="${e.playerId}"]`);
-          const from=document.querySelector('.deckpile .pile');
-          const n=Math.min(e.cards.length,3);
-          for(let k=0;k<n;k++) spawnBack(from,target,k*220);
+          (e.cards||[]).forEach(()=>queueDraw(e.playerId));
           break;
         }
         case 'play':{
