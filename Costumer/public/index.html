@@ -189,8 +189,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .arena{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 .tablefield{flex:1;position:relative;display:flex;min-height:0}
 .seat-layer{position:absolute;inset:0;pointer-events:none;z-index:3}
-/* 4人局：4 个角都坐满，座位面板整体缩放以塞进半屏高 */
-.arena.seats-4 .seat .player-strip{zoom:.76}
+
 .seat{position:absolute;pointer-events:auto}
 .seat.s0{left:10px;top:2px}
 .seat.s1{right:10px;top:2px}
@@ -199,7 +198,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .seat.seat-bc{left:50%;bottom:2px;transform:translateX(-50%)}
 .seat .player-strip{width:min(400px,30vw);min-width:280px;max-width:none}
 /* 3人局：牌桌居中偏上，避开下方座位 */
-.arena.seats-3 .table-center{align-items:flex-start;padding-top:14px;gap:22px}
+.arena.seats-3 .seat .player-strip,.arena.seats-4 .seat .player-strip{zoom:.76}
 /* 2人局无下方座位，牌桌正常居中 */
 .player-strip{
   background:rgba(255,255,255,.028);border:1px solid var(--line);border-radius:2px;
@@ -732,7 +731,7 @@ function render(){
   // 座位：2人=左上/右上；3人=+下中；4人=四角
   const __ps=state.players;
   $('seatLayer').innerHTML=__ps.map((p,i)=>{
-    const cls='seat s'+i+((__ps.length===3&&i===2)?' seat-bc':'');
+    const cls='seat s'+i;
     return `<div class="${cls}">${stripHtml(p,p.id===myId)}</div>`;
   }).join('');
   document.querySelector('.arena').classList.toggle('seats-3',__ps.length===3);

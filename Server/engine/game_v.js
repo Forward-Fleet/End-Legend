@@ -1801,7 +1801,9 @@ export class GameV {
       return {
         instanceId: inst.instanceId, defId: hid ? 'secret_hidden' : inst.defId,
         name: hid ? '奥秘' : d.name, secretHidden: hid,
-        hp: hid ? null : inst.hp, armor: hid ? null : inst.armor,
+        hp: hid ? null : inst.hp, attack: hid ? null : inst.attack,
+        maxHp: hid ? null : inst.maxHp,
+        armor: hid ? null : inst.armor,
         holyShield: hid ? null : inst.holyShield, resist: hid ? null : inst.resist,
         durability: inst.durability, cost: hid ? null : d.cost,
         skill: hid ? null : (d.skill ? { cost: d.skill.cost||0, name: d.skill.name||'技能' } : null),
