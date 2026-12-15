@@ -282,7 +282,13 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .card .stat{font-family:var(--mono);font-size:9px;color:#3d4553;margin:3px 0 0}
 .card .txt{font-size:9px;line-height:1.35;flex:1;overflow:hidden;color:#2a303a}
 .card .act{margin-top:auto}
-.card .act button{font-size:10px;padding:2px 6px;width:100%}
+/* 手牌打出按钮：高对比度，一眼可见 */
+.card .act button{
+  font-size:11px;padding:3px 6px;width:100%;
+  background:#000;color:#fff;border:1px solid #000;font-weight:700;
+  letter-spacing:.08em;
+}
+.card .act button:hover{background:#fff;color:#000;border-color:#000}
 .card.secret-face{background:linear-gradient(165deg,#15171d,#07080b);border-color:rgba(255,255,255,.35);color:#e8ecf2}
 .card.secret-face .txt{color:#8b93a1}
 
@@ -435,6 +441,17 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   <button class="primary" onclick="confirmVictory()" style="font-size:14px;padding:12px 30px">确认并返回大厅</button>
 </div>
 
+<!-- 断线提示 -->
+<div id="disconnectBox" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.85);flex-direction:column;align-items:center;justify-content:center;gap:16px">
+  <div style="font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:#ff5c5c">CONNECTION LOST</div>
+  <div class="d-msg" style="font-size:20px;color:#fff"></div>
+  <div class="d-sub" style="font-size:12px;color:var(--dim);font-family:var(--mono)"></div>
+  <div style="display:flex;gap:10px;margin-top:10px">
+    <button class="primary" onclick="reconnect()">重新连接</button>
+    <button onclick="backToLogin('你已离开对局。')">返回登录</button>
+  </div>
+</div>
+
 <div id="fxLayer"></div>
 
 <script>
@@ -544,8 +561,13 @@ function connect(){
   sock.onclose=(ev)=>{
     clearTimeout(connectTimer);
     setLoginBusy(false);
-    // 已被服务端明确拒绝（如房间不存在）时，保留那条更具体的提示，不覆盖
+    // 被明确拒绝时保留具体提示
     if(sock.__rejected) return;
+    // 对局中意外断线（关标签页/网络中断）：明确提示并可重连
+    if(sock.__opened && state){
+      showDisconnected(ev.code,ev.reason);
+      return;
+    }
     // 若从未成功握手（onopen 未触发），给出更易懂的连接失败说明
     if(!sock.__opened){
       if($('login').style.display!=='none' && !state){
@@ -561,7 +583,25 @@ function connect(){
     }
   };
 }
+/* 对局中意外断线：显示提示与重连按钮（不自动清 state，保留可恢复的可能） */
+let disconnected=false;
+function showDisconnected(code,reason){
+  disconnected=true;
+  const box=$('disconnectBox');
+  if(box){
+    box.style.display='flex';
+    box.querySelector('.d-msg').textContent=`连接已断开${code?'（代码 '+code+'）':''}。对局可能已判定你离开。`;
+    box.querySelector('.d-sub').textContent=reason||'你可以尝试重新连接并进入原房间。';
+  }
+}
+function hideDisconnected(){disconnected=false;const box=$('disconnectBox');if(box)box.style.display='none';}
+function reconnect(){
+  hideDisconnected();
+  const h=$('host').value.trim();
+  connect();
+}
 function backToLogin(t){
+  hideDisconnected();
   if(ws) ws.__rejected=true; // 主动离开/已处理，避免 onclose 覆盖提示
   try{if(ws)ws.close()}catch{}
   ws=null;state=null;myId=null;selectMode=null;
@@ -574,9 +614,12 @@ function handle(m){
     case 'ServerHello': cardDefs=Object.fromEntries(m.brewData.map(c=>[c.id,c]));serverConfig=m.config||{};send({type:'EnterRoom',roomId:$('roomInput').value.trim()||'1',name:$('name').value.trim()});break;
     case 'RoomJoined': myId=m.playerId;roomId=m.roomId;spectator=!!m.spectator;myReady=false;state=null;clearLoginError();if($('lobbyMsg'))$('lobbyMsg').style.display='none';setLoginBusy(false);$('login').style.display='none';$('game').style.display='none';$('lobby').style.display='flex';$('roomTitle').textContent=`房间 ${roomId}${spectator?'（观战）':''}`;if(m.started)$('lobby').style.display='none';if(m.players)renderLobby(m.players);break;
     case 'Lobby':
-      // 对局已开始时忽略残留的 Lobby 广播，避免把 state 清空导致牌桌消失
-      if(state && !m.started) break;
-      state=null;$('login').style.display='none';$('game').style.display='none';$('lobby').style.display='flex';renderLobby(m.players);break;
+      // 对局进行中（state 存在且服务端仍 started）时忽略残留广播；
+      // 确认胜利后 state 已清空，这里正常回大厅。
+      if(state && !m.started && m.players?.some(p=>p.id===myId && !p.spectator)) break;
+      state=null;selectMode=null;
+      $('victory').style.display='none';
+      $('login').style.display='none';$('game').style.display='none';$('lobby').style.display='flex';renderLobby(m.players);break;
     case 'State':
       state=m.state;$('lobby').style.display='none';$('game').style.display='block';
       const evs=state.events||[];
@@ -910,6 +953,12 @@ function showVictory(winnerId){
 function confirmVictory(){
   send({type:'ConfirmVictory'});
   $('victory').style.display='none';
+  // 立即清理对局状态：否则残留的 State 广播会把界面拉回牌桌
+  state=null;selectMode=null;myReady=false;
+  $('game').style.display='none';
+  $('choicePanel').style.display='none';
+  updateLogToast([]);
+  lastLogText='';
 }
 function playCard(id){selectMode=null;send({type:'PreparePlay',instanceId:id})}
 function confirmChoice(i){const ch=state?.choice;if(!ch)return;if(ch.kind==='bottom_pick')send({type:'ConfirmPlay',choice:i});else{const t=ch.targets[i];if(t)send({type:'ConfirmPlay',target:t.type==='hero'?{type:'hero',playerId:t.playerId}:{type:'unit',instanceId:t.instanceId}})}selectMode=null}

@@ -168,13 +168,26 @@ wss.on('connection', (ws) => {
     if (msg.type === 'EnterRoom') {
       room = getRoom(String(msg.roomId || '1'));
       const peer = ws._socket?.remoteAddress || 'unknown';
-      console.log(`[入房] 名字=${String(msg.name || '').slice(0,24)} 房间=${msg.roomId || '1'} 来源=${peer} 结果=${room ? '成功' : '房间不存在'}`);
+      const joinName = String(msg.name || (msg.spectator ? '观战者' : '玩家')).slice(0, 24);
+      console.log(`[入房] 名字=${joinName} 房间=${msg.roomId || '1'} 来源=${peer} 结果=${room ? '成功' : '房间不存在'}`);
       if (!room) return send(ws, { type: 'Error', message: `房间 ${msg.roomId || '1'} 不存在，请让服主先用 start 命令创建` });
+      // 断线重连：同名且处于宽限期内的席位直接接管
+      const resume = [...room.players.entries()].find(([id, m]) => m.disconnectedAt && m.name === joinName);
+      if (resume) {
+        playerId = resume[0]; spectator = resume[1].spectator;
+        resume[1].ws = ws; resume[1].disconnectedAt = null;
+        clearTimeout(resume[1].disconnectTimer); left = false;
+        console.log(`[重连] ${joinName} 已恢复席位（房间 ${room.id}）`);
+        send(ws, { type: 'RoomJoined', roomId: room.id, playerId, spectator, players: roomPlayerList(room), started: room.started, resumed: true });
+        if (room.started && room.game) send(ws, { type: 'State', state: room.game.viewFor(playerId, spectator) });
+        else broadcastLobby(room);
+        return;
+      }
       if (room.players.size >= 10 && !room.started) return send(ws, { type: 'Error', message: '房间已满（最多10人）' });
       const isSpec = room.started || !!msg.spectator;
       spectator = isSpec;
       playerId = `${isSpec ? 'spec_' : 'p'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-      room.players.set(playerId, { ws, name: String(msg.name || (isSpec ? '观战者' : '玩家')).slice(0, 24), spectator: isSpec, ready: false });
+      room.players.set(playerId, { ws, name: joinName, spectator: isSpec, ready: false });
       send(ws, { type: 'RoomJoined', roomId: room.id, playerId, spectator: isSpec, players: roomPlayerList(room), started: room.started });
       if (room.started && room.game) send(ws, { type: 'State', state: room.game.viewFor(playerId, true) });
       else broadcastLobby(room);
@@ -244,17 +257,30 @@ wss.on('connection', (ws) => {
   function handleLeave() {
     if (left) return;
     left = true;
-    // 先告诉离开者回到连接页，再清掉引用
-    send(ws, { type: 'Left' });
-    if (room) {
-      // 对局中离开：让该玩家在引擎里出局（触发离场事件 + 胜负判定）
-      if (room.game) {
-        room.game.beginEvents();
-        room.game.playerLeave(playerId);
-      }
-      room.players.delete(playerId);
-      if (room.game) broadcastRoom(room); else broadcastLobby(room);
+    if (!room || !playerId) return;
+    const me = room.players.get(playerId);
+    if (room.game && me && !me.spectator) {
+      // 对局中断线：保留席位 30 秒，同名重连可恢复；超时才判出局
+      me.disconnectedAt = Date.now();
+      console.log(`[断线宽限] ${me.name} 席位保留 30 秒（房间 ${room.id}）`);
+      me.disconnectTimer = setTimeout(() => {
+        if (!room.players.has(playerId)) return;
+        if (me.disconnectedAt && room.game) {
+          room.game.beginEvents();
+          room.game.playerLeave(playerId);
+          room.players.delete(playerId);
+          broadcastRoom(room);
+          console.log(`[断线超时] ${me.name} 已出局（房间 ${room.id}）`);
+        }
+      }, 30000);
+      broadcastRoom(room);
+      return;
     }
+    // 非对局中：立即离开
+    send(ws, { type: 'Left' });
+    if (me?.disconnectTimer) clearTimeout(me.disconnectTimer);
+    room.players.delete(playerId);
+    if (room.game) broadcastRoom(room); else broadcastLobby(room);
   }
 
   ws.on('close', () => {
