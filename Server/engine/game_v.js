@@ -70,8 +70,8 @@ export const DEFAULT_CONFIG = {
   maxSoldiers: 10,
   maxBuildings: 3,
   handLimit: 20,
-  reshuffleThreshold: 100,
-  deckCopies: 3,           // 202卡 ×3 ≈ 606
+  reshuffleThreshold: 100, // 用户指定：针对 380 张牌的阈值，保留
+  deckCopies: 1,           // 382 张卡各 1 张（牌库公用，无归属）
   blockWindowMs: 10_000,
   turnSeconds: 90,
 };

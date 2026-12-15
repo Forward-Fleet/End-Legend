@@ -95,8 +95,8 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   transition:opacity 1.4s ease;opacity:1;
 }
 #intro.hide{opacity:0;pointer-events:none}
-#intro .en{font-size:clamp(40px,7.5vw,104px);font-weight:200;letter-spacing:.30em;color:#fff;
-  opacity:0;transform:translateY(14px);text-transform:uppercase}
+#intro .en{opacity:0;transform:translateY(14px) scale(.97);display:flex;align-items:center;justify-content:center}
+#intro .en img{width:min(560px,64vw);height:auto;filter:drop-shadow(0 0 40px rgba(255,255,255,.14))}
 #intro .en.show{animation:introIn 1.6s cubic-bezier(.16,.8,.2,1) forwards}
 #intro .rule{width:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0}
 #intro .rule.show{animation:ruleGrow 1.2s ease forwards}
@@ -310,7 +310,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 <div id="stars"></div>
 
 <div id="intro">
-  <div class="en" id="introEn">END LEGEND</div>
+  <div class="en" id="introEn"><img src="logo.png" alt="END LEGEND"></div>
   <div class="rule" id="introRule"></div>
   <div class="zh" id="introZh">终 末 传 说</div>
   <div class="team" id="introTeam">前 进 舰 队</div>
