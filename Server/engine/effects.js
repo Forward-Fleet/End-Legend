@@ -676,7 +676,9 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
     }
   },
   delayedAoe(ctx, e) {
-    const src=ctx.source;if(src){src.pendingAoe={amount:e.amount,scope:e.scope,turns:e.turns||1};}
+    // 走引擎统一的计划效果队列（每次回合开始结算）——原 src.pendingAoe 从未被消费
+    ctx.game.scheduledEffects = ctx.game.scheduledEffects || [];
+    ctx.game.scheduledEffects.push({ kind:'turnStartAoe', amount:e.amount||1, scope:e.scope||'enemyAll', turns:e.turns||1, playerId:ctx.player.id });
   },
   evolve(ctx, e) {
     const src=ctx.game.cardInstance(ctx.source?.instanceId);

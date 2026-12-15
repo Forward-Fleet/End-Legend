@@ -322,6 +322,15 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 @keyframes shardOut{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(200deg);opacity:0}}
 .card-enter{animation:cardEnter .36s ease both}
 @keyframes cardEnter{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
+.fx-shred{position:absolute;pointer-events:none;border:1px solid rgba(255,255,255,.4);
+  background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.03));will-change:transform,opacity}
+.fx-hole-glow{position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.5) 0%,rgba(255,255,255,.12) 35%,transparent 70%);
+  transform:translate(-50%,-50%);animation:holeGlow .9s ease-out forwards}
+@keyframes holeGlow{from{width:10px;height:10px;opacity:1}to{width:520px;height:520px;opacity:0}}
+.judge .card.shredding{animation:shredShake .5s ease}
+@keyframes shredShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px) rotate(-1.5deg)}50%{transform:translate(4px,-2px) rotate(1.5deg)}75%{transform:translate(-3px,1px)}}
+.judge .card{transition:transform .8s cubic-bezier(.4,0,.8,.4),opacity .8s}
 .card.dying{transition:filter .55s ease,opacity .85s ease,transform .85s ease;filter:grayscale(1) brightness(.45) blur(1.5px);opacity:0;transform:translateY(34px) scale(.82)}
 .fx-gain{position:absolute;font-family:var(--mono);font-size:16px;color:#bfe6c8;animation:dmgFloat 1s ease forwards;pointer-events:none}
 
@@ -755,8 +764,8 @@ function render(){
 function stripHtml(p,isMe){
   const heroTargetable=selectMode?.heroIds?.includes(p.id)?' targetable':'';
   const canAct=isMe&&!spectator&&state.current===myId;
-  const soldiers=p.soldiers.map(inst=>cardHtml(inst,canAct?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`:'')).join('');
-  const buildings=p.buildings.map(inst=>cardHtml(inst,canAct?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'')).join('');
+  const soldiers=p.soldiers.map(inst=>cardHtml(inst,canAct&&!inst.secretHidden?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`:'')).join('');
+  const buildings=p.buildings.map(inst=>cardHtml(inst,canAct&&!inst.secretHidden?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'')).join('');
   // 装备三槽：空时虚线占位，固定宽度，位置预留
   const slotNames={weapon:'武器',armor:'防具',mount:'坐骑'};
   const eqRow=['weapon','armor','mount'].map(k=>{
@@ -844,6 +853,39 @@ function ghostOf(id){
   document.getElementById('fxLayer').appendChild(c);
   return c;
 }
+function swallowToHole(el){
+  if(!el||!el.animate)return;
+  const hx=innerWidth*0.5, hy=innerHeight*0.42;
+  const r=el.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const dx=hx-cx, dy=hy-cy;
+  el.animate([
+    {transform:'scale(1) rotate(0deg)',opacity:1,offset:0},
+    {transform:'scale(.6) rotate(12deg)',opacity:1,offset:.35},
+    {transform:`translate(${dx}px,${dy}px) scale(.03) rotate(420deg)`,opacity:0}
+  ],{duration:1100,easing:'cubic-bezier(.5,0,.85,.45)',fill:'forwards'});
+  // 撕碎的碎片
+  for(let i=0;i<14;i++){
+    const sh=document.createElement('div');sh.className='fx-shred';
+    const w=Math.max(10,r.width/9);
+    sh.style.left=(r.left+Math.random()*Math.max(1,r.width-w))+'px';
+    sh.style.top=(r.top+Math.random()*r.height*.8)+'px';
+    sh.style.width=w+'px';sh.style.height=Math.max(8,r.height*(0.25+Math.random()*.5))+'px';
+    fx.appendChild(sh);
+    const sdx=hx-(r.left+w/2), sdy=hy-(r.top+r.height*.4);
+    if(sh.animate){
+      sh.animate([
+        {transform:'translate(0,0) rotate(0deg)',opacity:1},
+        {transform:`translate(${sdx*(.3+Math.random()*.2)}px,${sdy*(.3+Math.random()*.2)}px) rotate(${(Math.random()*60-30)}deg)`,opacity:.9,offset:.4},
+        {transform:`translate(${sdx}px,${sdy}px) rotate(${Math.random()*400-200}deg) scale(.02)`,opacity:0}
+      ],{duration:850+Math.random()*350,easing:'cubic-bezier(.5,0,.9,.5)',fill:'forwards'});
+    }
+    setTimeout(()=>sh.remove(),1300);
+  }
+  const glow=document.createElement('div');glow.className='fx-hole-glow';
+  glow.style.left=hx+'px';glow.style.top=hy+'px';fx.appendChild(glow);
+  setTimeout(()=>glow.remove(),1000);
+}
 function elOf(instanceId){return document.querySelector(`.card[data-instance-id="${instanceId}"]`)}
 function heroOf(pid){return document.querySelector(`.hero-chip[data-hero-id="${pid}"]`)}
 function ringAt(x,y,color){
@@ -907,12 +949,54 @@ function playEvents(evs){
         case 'attack':{
           const atk=elOf(e.attackerId),tgt=e.target?.instanceId?elOf(e.target.instanceId):heroOf(e.target?.playerId);
           if(atk&&tgt){
+            if(atk.animate){
+              const ar=atk.getBoundingClientRect(), tr=tgt.getBoundingClientRect();
+              const dx=(tr.left+tr.width/2)-(ar.left+ar.width/2), dy=(tr.top+tr.height/2)-(ar.top+ar.height/2);
+              atk.animate([{transform:'translate(0,0)'},{transform:`translate(${dx*.3}px,${dy*.3}px)`,offset:.3},{transform:'translate(0,0)'}],{duration:420,easing:'cubic-bezier(.2,.7,.3,1)'});
+            }
             atk.classList.add('shake');tgt.classList.add('shake','flash-red');
             beam(atk,tgt,'#fff');
             pulseAt(tgt,'rgba(255,255,255,.9)');
             const tr=rect(tgt); if(tr) floatNum(tr.x-10,tr.y-30,'−','fx-dmg');
             setTimeout(()=>{atk.classList.remove('shake');tgt.classList.remove('shake','flash-red')},950);
           }
+          break;
+        }
+        case 'deploy':{
+          const el=elOf(e.instanceId);
+          if(el){const r=rect(el);if(r)ringAt(r.x+r.w/2,r.y+r.h/2,'rgba(255,255,255,.8)');}
+          break;
+        }
+        case 'reshuffle':{
+          const d=document.querySelector('.deckpile .pile');if(d){d.classList.add('flash-red');setTimeout(()=>d.classList.remove('flash-red'),400);}
+          break;
+        }
+        case 'attackAgain':{
+          const el=elOf(e.instanceId);if(el)pulseAt(el,'rgba(255,255,255,.8)');
+          break;
+        }
+        case 'discard':{
+          const d=document.querySelector('.discardpile');if(d)pulseAt(d,'rgba(255,255,255,.7)');
+          break;
+        }
+        case 'midasDouble':{
+          const h=heroOf(e.playerId);if(h){pulseAt(h,'rgba(255,255,255,.9)');}
+          break;
+        }
+        case 'removeDeckTop':{
+          const d=document.querySelector('.deckpile .pile');if(d)pulseAt(d,'rgba(255,255,255,.8)');
+          break;
+        }
+        case 'attackerDamage':{
+          const h=heroOf(e.playerId);if(h){h.classList.add('shake','flash-red');setTimeout(()=>h.classList.remove('shake','flash-red'),600);}
+          break;
+        }
+        case 'absorbBigDamage':{
+          const h=heroOf(e.playerId);if(h){pulseAt(h,'rgba(255,255,255,.8)');const r=rect(h);if(r)floatNum(r.x-20,r.y-24,'吸收','fx-gain');}
+          break;
+        }
+        case 'extraTurn':{
+          const h=e.playerId?heroOf(e.playerId):null;if(h)pulseAt(h,'rgba(255,255,255,.9)');
           break;
         }
         case 'attackHit':{
@@ -930,7 +1014,38 @@ function playEvents(evs){
           }
           break;
         }
-        case 'death': case 'remove':{
+        case 'remove':{
+          // 移出对局：先把卡放进判定区，随后被背景黑洞撕碎吞入
+          const snap=lastSnaps[e.instanceId];
+          const judge=$('judge');
+          if(snap){
+            judge.classList.add('acting');
+            judge.innerHTML=snap.html;
+            const jc=judge.querySelector('.card');
+            if(jc){
+              jc.classList.add('shredding');
+              setTimeout(()=>{ swallowToHole(jc); },520);
+              setTimeout(()=>{ judge.classList.remove('acting'); judge.innerHTML='<span class="judge-ph">判决 · THE WRITTEN END</span>'; },1800);
+              break;
+            }
+          }
+          const el=elOf(e.instanceId)||ghostOf(e.instanceId);
+          if(el){ swallowToHole(el); setTimeout(()=>el.remove(),1300); }
+          break;
+        }
+        case 'secretReveal':{
+          const judge=$('judge');
+          judge.classList.add('acting');
+          judge.innerHTML=cardHtml({instanceId:e.instanceId,defId:e.defId});
+          const jr=rect(judge); if(jr) ringAt(jr.x,jr.y,'rgba(255,255,255,.9)');
+          setTimeout(()=>{judge.classList.remove('acting');judge.innerHTML='<span class="judge-ph">判决 · THE WRITTEN END</span>';},1900);
+          break;
+        }
+        case 'spellCountered':{
+          const jr=rect($('judge')); if(jr) floatNum(jr.x-20,jr.y-24,'已反制','fx-dmg');
+          break;
+        }
+        case 'death':{
           const el=elOf(e.instanceId)||ghostOf(e.instanceId);
           if(el){
             pulseAt(el,'rgba(255,255,255,.5)');

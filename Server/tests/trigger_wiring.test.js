@@ -83,3 +83,46 @@ test('英雄武器攻击：扣敌方英雄血并消耗耐久', () => {
   g.heroAttack(p.id,{type:'hero',playerId:'p2'});
   assert.equal(o.hp,hp-5);
 });
+
+test('奥秘：法术奥秘盖在建筑区、背面显示、可被 寒冰护体 触发', () => {
+  const g=g2(),p=g.players[0];
+  const c=makeInstance('v_frost_ward');g._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.crystal=99;
+  g.playCard(p.id,c.instanceId,null,null);
+  assert.ok(p.buildings.includes(c),'盖在建筑区');
+  assert.equal(c.secretRevealed,false);
+  assert.equal(g.viewFor('p2',false).players.find(x=>x.id===p.id).buildings[0].secretHidden,true,'对手看到背面');
+  g.dealDamage({amount:5,source:{type:'spell',playerId:'p2'},target:{type:'hero',playerId:p.id},tags:{},fromSpell:true});
+  assert.equal(p.equipment.armor?.armor,8);
+  assert.equal(c.secretRevealed,true);
+  assert.ok(!p.buildings.includes(c),'触发后离开建筑区');
+});
+
+test('奥秘：复仇在敌方士兵攻击时轰杀攻击者', () => {
+  const g=g2();g.current=1;const p2=g.players[1];
+  const c=makeInstance('v_vengeance');g._index.set(c.instanceId,c);p2.hand.push(c.instanceId);p2.crystal=99;
+  g.playCard(p2.id,c.instanceId,null,null);g.current=0;
+  const a=makeInstance('v_infantry');g._index.set(a.instanceId,a);g.enterBattle(g.players[0],a,'placed');a.canAttackTurn=g.round;
+  g.attack('p1',a.instanceId,{type:'hero',playerId:'p2'});
+  assert.equal(!!g.ownerOf(a),false);
+});
+
+test('奥秘：魔术反制反制对方下一个法术', () => {
+  const g=g2();g.current=1;const p2=g.players[1];
+  const c=makeInstance('v_magic_counter');g._index.set(c.instanceId,c);p2.hand.push(c.instanceId);p2.crystal=99;
+  g.playCard(p2.id,c.instanceId,null,null);g.current=0;
+  const s=makeInstance('v_fireball');g._index.set(s.instanceId,s);g.players[0].hand.push(s.instanceId);g.players[0].crystal=99;
+  const hp=p2.hp;g.playCard('p1',s.instanceId,null,null);
+  assert.equal(p2.hp,hp);
+  assert.ok(g.events.some(e=>e.type==='spellCountered'));
+});
+
+test('奥秘：藤蔓陷阱在下个回合开始时对敌方士兵造成2点伤害', () => {
+  const g=g2(),p=g.players[0];
+  const c=makeInstance('v_b21_3');g._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.crystal=99;
+  g.playCard(p.id,c.instanceId,null,null);
+  const foe=makeInstance('v_infantry');g._index.set(foe.instanceId,foe);g.enterBattle(g.players[1],foe,'placed');foe.hp=foe.maxHp=2;
+  g.round=2;
+  g.checkSecrets('turnStart',{playerId:'p2'});
+  g.endTurn('p1');
+  assert.equal(foe.hp,0);
+});

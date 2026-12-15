@@ -274,6 +274,80 @@ export class GameV {
     this.checkDeaths();
   }
 
+  // ── 奥秘：挂起 → 条件满足时触发 → 揭示 ─────────────────────
+  revealSecret(s, owner, target) {
+    if (s.secretRevealed) return;
+    s.secretRevealed = true;
+    const pl = owner || this.ownerOf(s);
+    this.pushEvent('secretReveal', { instanceId: s.instanceId, defId: s.defId, name: def(s).name });
+    this.trigger('secret', s, target ? { target } : {});
+    if (pl) {
+      pl.soldiers = pl.soldiers.filter(x => x !== s);
+      pl.buildings = pl.buildings.filter(x => x !== s);
+      for (const k of Object.keys(pl.equipment)) if (pl.equipment[k] === s) delete pl.equipment[k];
+    }
+    this.discardCard(s);
+    this.checkDeaths();
+  }
+
+  // 在关键时机检查所有未揭示奥秘是否满足条件；event 为事件名
+  checkSecrets(event, data = {}) {
+    let countered = false;
+    for (const pl of this.players) {
+      if (!pl.alive) continue;
+      const zone = [...pl.soldiers, ...pl.buildings, ...Object.values(pl.equipment).filter(Boolean)];
+      for (const s of zone) {
+        if (s.secretRevealed || !hasKw(s, '奥秘') || !def(s).passive?.secret) continue;
+        const id = s.defId;
+        let fire = false, target = null;
+        if (id === 'v_vengeance') {
+          fire = event === 'beforeAttack' && !!data.attackerOwnerId && data.attackerOwnerId !== pl.id;
+          if (fire && data.attackerId) target = { type:'unit', instanceId: data.attackerId };
+        } else if (id === 'v_ninja') {
+          if (event === 'beforeAttack' && data.attackerId === s.instanceId) {
+            s.secretRevealed = true;
+            this.pushEvent('secretReveal', { instanceId: s.instanceId, defId: s.defId, name: def(s).name });
+          }
+          continue;
+        } else if (id === 'v_evasion_device') {
+          fire = false; // 由 dealDamage 的护盾吸收处揭示
+        } else if (id === 'v_counter_firebomb') {
+          fire = event === 'turnEnd' && data.playerId === pl.id && !pl.tookDamageThisTurn;
+        } else if (id === 'v_walls_have_eyes') {
+          fire = event === 'otherDraw' && data.playerId !== pl.id;
+        } else if (id === 'v_frost_ward') {
+          fire = event === 'heroDamage' && data.playerId === pl.id;
+        } else if (id === 'v_magic_counter') {
+          fire = event === 'enemySpell' && data.playerId !== pl.id;
+        } else if (id === 'v_nuke') {
+          fire = (event === 'heroAttacked' && data.playerId === pl.id) || (event === 'turnStart' && this.round - (s.secretArmedRound || 0) >= 3);
+        } else if (id === 'v_war_drum') {
+          fire = event === 'enemySpell' && data.playerId !== pl.id;
+        } else if (id === 'v_b21_3') {
+          fire = event === 'turnStart' && this.round > (s.secretArmedRound || 0);
+        } else if (id === 'v_b26_4') {
+          fire = event === 'summon' && data.playerId !== pl.id;
+          if (fire && data.instanceId) target = { type:'unit', instanceId: data.instanceId };
+        } else if (id === 'v_b31_6') {
+          fire = event === 'enemySpell' && data.playerId !== pl.id && !!data.isFire;
+        } else if (id === 'v_b32_4') {
+          fire = event === 'summon' && data.playerId !== pl.id;
+        } else if (id === 'v_b32_10') {
+          fire = event === 'turnStart' && this.round - (s.secretArmedRound || 0) >= 3;
+        } else if (id === 'v_b33_6') {
+          fire = event === 'turnEnd' && data.playerId === pl.id;
+        } else if (id === 'v_b37_5') {
+          fire = event === 'turnEnd' && data.playerId !== pl.id;
+        }
+        if (!fire) continue;
+        if (id === 'v_magic_counter') countered = true;
+        this.revealSecret(s, pl, target);
+      }
+    }
+    if (countered) data.countered = true;
+    return data;
+  }
+
   // ---------- 魔能（结晶）按轮次 ----------
   seatBonus(p) { return Math.min(p.seatIndex, 3); }
   refill(p, round) {
@@ -304,7 +378,7 @@ export class GameV {
       p.hand.push(c.instanceId); p.handOrder.push(c.instanceId);
       cards.push(c.instanceId);
     }
-    if (cards.length) this.pushEvent('draw', { playerId: p.id, cards });
+    if (cards.length) { this.pushEvent('draw', { playerId: p.id, cards }); this.checkSecrets('otherDraw', { playerId: p.id, amount: cards.length }); }
     // 隔墙有眼：其他玩家摸牌时，你摸等量
     for (const other of this.players) {
       if (other.id === p.id) continue;
@@ -411,6 +485,8 @@ export class GameV {
       const a = Math.min(tInst.armor, dmg);
       tInst.armor -= a; dmg -= a;
     }
+    // 奥秘：英雄即将受击（寒冰护体）
+    if (tHero && dmg > 0) this.checkSecrets('heroDamage', { playerId: tHero.id, amount: dmg });
     // 英雄的护甲（装备）
     if (!isTrue && tHero) {
       const arm = tHero.equipment.armor;
@@ -450,6 +526,7 @@ export class GameV {
       if (evade?.absorbBigDamage) {
         evade.absorbBigDamage = 0;
         this.pushEvent('absorbBigDamage', { playerId: tHero.id, amount: dmg });
+        if (hasKw(evade,'奥秘') && !evade.secretRevealed) { evade.secretRevealed = true; this.pushEvent('secretReveal', { instanceId: evade.instanceId, defId: evade.defId, name: def(evade).name }); }
         return { absorbed: true };
       }
     }
@@ -477,7 +554,7 @@ export class GameV {
       // 击杀归属：记录是谁打死的，供 checkDeaths 触发 onKill
       if (dmg > 0 && tInst.hp <= 0) tInst._killedBy = source;
     }
-    if (tHero) { tHero.hp -= dmg; if (dmg > 0) this.pushEvent('damage', { target:'hero', playerId: tHero.id, amount: dmg }); }
+    if (tHero) { tHero.hp -= dmg; if (dmg > 0) { tHero.tookDamageThisTurn = true; this.pushEvent('damage', { target:'hero', playerId: tHero.id, amount: dmg }); } }
     // 受击触发：onDamaged（本单位）/ onAnyDamaged（全场士兵）
     if (tInst && dmg > 0) {
       this.trigger('onDamaged', tInst, { source });
@@ -838,6 +915,30 @@ export class GameV {
       this.draw(p, 2);
     }
 
+    // 奥秘：不立即结算 —— 盖放。法术奥秘盖在建筑区（按用户裁定）；其余按自身类型所在区域。
+    if (isSecret) {
+      inst.secretRevealed = false;
+      inst.secretArmedRound = this.round;
+      if (d.type === 'soldier') {
+        if (p.soldiers.length >= this.config.maxSoldiers) return { ok:false, error:'士兵区已满' };
+        this.enterBattle(p, inst, 'placed');
+        this.pushEvent('deploy', { playerId, instanceId });
+      } else if (d.type === 'spell') {
+        p.buildings.push(inst);
+        this.pushEvent('deploy', { playerId, instanceId });
+      } else if (d.type === 'building' || d.type === 'landmark') {
+        if (p.buildings.length >= this.config.maxBuildings) return { ok:false, error:'建筑区已满' };
+        p.buildings.push(inst);
+        this.pushEvent('deploy', { playerId, instanceId });
+      } else if (d.type === 'equipment') {
+        this.enterBattle(p, inst, 'placed');
+        this.pushEvent('deploy', { playerId, instanceId });
+      }
+      this.checkDeaths();
+      this.enemyActions = (this.enemyActions || 0) + 1;
+      return { ok:true };
+    }
+
     if (d.type === 'soldier' || d.type === 'building' || d.type === 'landmark' || d.type === 'equipment') {
       if (d.type === 'soldier' && p.soldiers.length >= this.config.maxSoldiers) return { ok:false, error:'士兵区已满' };
       if ((d.type === 'building' || d.type === 'landmark') && p.buildings.length >= this.config.maxBuildings) return { ok:false, error:'建筑区已满' };
@@ -847,6 +948,18 @@ export class GameV {
       if (hasKw(inst,'战吼')) this.triggerBattlecry(p, inst);
     } else if (d.type === 'spell') {
       const effect = d.effect || this.inferEffect(inst);
+      // 奥秘：对方施放法术时（魔术反制/战争鼓动/浓缩野火）
+      const scData = this.checkSecrets('enemySpell', { playerId: p.id,
+        isFire: /火焰/.test(d.faction || '') || /火焰/.test(d.text || '') });
+      if (scData.countered) {
+        this.pushEvent('spellCountered', { playerId, instanceId });
+        this.pushLog(`${p.name} 的法术被奥秘反制。`);
+        this.discardCard(inst);
+        this.pushEvent('toDiscard', { instanceId });
+        this.checkDeaths();
+        this.enemyActions = (this.enemyActions || 0) + 1;
+        return { ok:true };
+      }
       // 注能：作用于下一张法术的所有数值
       const bonus = p.enchantment;
       p.enchantment = 0; // 触发即清空
@@ -926,6 +1039,8 @@ export class GameV {
       if (old) this.discardCard(old);
       p.equipment[inst.slot] = inst;
     }
+    // 奥秘：对手召唤（非手牌打出）士兵时（封锁时光流汇 / 声纹陷阱）
+    if (source === 'summoned') this.checkSecrets('summon', { playerId: p.id, instanceId: inst.instanceId });
   }
 
   triggerBattlecry(p, inst) {
@@ -1272,6 +1387,7 @@ export class GameV {
     if (!a || this.ownerOf(a)?.id !== playerId) return { ok:false, error:'不是你的单位' };
     if (!p.soldiers.includes(a)) return { ok:false, error:'士兵不在战场上' };
     if (a.frozen > 0 || a.dormant > 0) return { ok:false, error:'该士兵无法行动' };
+    if (hasKw(a,'奥秘') && !a.secretRevealed && a.defId !== 'v_ninja') return { ok:false, error:'奥秘未揭示前不能攻击' };
     if (a.stealth) { a.stealth = false; this.pushEvent('reveal', { instanceId:a.instanceId }); }
     // 不能攻击英雄的标记（回声公司执行部、Tempestissimo）
     if (target.type === 'hero' && a.cannotAttackHero) return { ok:false, error:'该士兵不能攻击英雄' };
@@ -1280,6 +1396,7 @@ export class GameV {
     if (target.type === 'unit') {
       const tu = this.cardInstance(target.instanceId);
       if (tu?.untargetableBySoldiers) return { ok:false, error:'该单位无法被士兵选中' };
+      if (tu && hasKw(tu,'奥秘') && !tu.secretRevealed) return { ok:false, error:'奥秘未揭示前不能被攻击' };
     }
     // 嘲讽校验（嘲讽只限制单体点对点攻击）
     const foe = this.players.find(x => x.id === target.playerId) || this.ownerOf(this.cardInstance(target.instanceId));
@@ -1299,6 +1416,9 @@ export class GameV {
     }
     if (this.round < (a.canAttackTurn || 0) && !a.forceAttack) return { ok:false, error:'该士兵还不能攻击' };
     if (a.attackUsedThisTurn && a.extraActions <= 0) return { ok:false, error:'该士兵本回合已行动' };
+    // 奥秘：在士兵即将攻击时（复仇 / 忍者揭示）
+    this.checkSecrets('beforeAttack', { attackerOwnerId: playerId, attackerId: a.instanceId });
+    if (!this.ownerOf(a)?.soldiers?.includes(a)) return { ok:true };
     if (hasKw(a,'剧毒') && !a.poisonUsed && target.type === 'unit') {
       a.poisonUsed = true;
       this.instantKill(this.cardInstance(target.instanceId));
@@ -1359,6 +1479,7 @@ export class GameV {
     }
     // 攻击后触发 onAttack（神庙守护者/火铣客/滑矛纳如等）
     this.trigger('onAttack', a, { target });
+    if (target.type === 'hero') this.checkSecrets('heroAttacked', { playerId: target.playerId });
     // 沙虫：一次性打死敌方单位后可再次行动（每次都是普通攻击、都会被反击）
     const killedTarget = target.type === 'unit' && (() => { const ti=this.cardInstance(target.instanceId); return ti && !this.ownerOf(ti)?.soldiers.includes(ti); })();
     this.finishAttack(a);
@@ -1419,6 +1540,7 @@ export class GameV {
       if (w.durability <= 0) { this.discardCard(w); delete p.equipment.weapon; }
     }
     this.trigger('onAttack', w, { target });
+    if (target.type === 'hero') this.checkSecrets('heroAttacked', { playerId: target.playerId });
     p.heroAttackUsedThisTurn = true;
     this.checkDeaths();
     return { ok:true };
@@ -1447,6 +1569,7 @@ export class GameV {
     if (!p || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
     const inst = this.cardInstance(instanceId);
     if (!inst || !p.buildings.includes(inst)) return { ok:false, error:'建筑不在场上' };
+    if (hasKw(inst,'奥秘') && !inst.secretRevealed) return { ok:false, error:'奥秘未揭示前不能使用' };
     inst.durability -= 1;
     const d = def(inst);
     // 地标"开启"效果：triggers.onPlay 或显式 effect
@@ -1504,6 +1627,7 @@ export class GameV {
     if (!p || p.id !== this.currentPlayer.id || this.over) return { ok:false, error:'现在不是你的回合' };
     // 当前玩家场上单位：回合结束触发
     for (const s of [...p.soldiers]) this.trigger('turnEnd', s, {});
+    this.checkSecrets('turnEnd', { playerId: p.id });
     // 全局状态递减（冻结/休眠/不屈/焚烧）
     for (const pl of this.players) {
       for (const s of [...pl.soldiers]) {
@@ -1544,6 +1668,8 @@ export class GameV {
       }
       p.heroAttackUsedThisTurn = false;
       for (const s of [...p.soldiers]) this.trigger('turnStart', s, {});
+      this.checkSecrets('turnStart', { playerId: p.id });
+      p.tookDamageThisTurn = false;
       this.checkDeaths();
       this.pushEvent('extraTurnStarted', { playerId: p.id });
       this.pushLog(`${p.name} 的额外回合开始（第${this.round}轮）。`);
@@ -1607,6 +1733,8 @@ export class GameV {
     }
     // 新回合玩家场上单位：回合开始触发
     for (const s of [...np.soldiers]) this.trigger('turnStart', s, {});
+    this.checkSecrets('turnStart', { playerId: np.id });
+    np.tookDamageThisTurn = false;
     this.checkDeaths();
     this.checkReshuffle();
     this.pushLog(`轮到 ${np.name}（第${this.round}轮）。`);
@@ -1614,7 +1742,7 @@ export class GameV {
   }
   // ============ 视图 ============
   viewFor(playerId, spectator = false) {
-    const isSecretHidden = (inst) => !inst.secretRevealed && hasKw(inst, '奥秘') && this.ownerOf(inst)?.id !== playerId;
+    const isSecretHidden = (inst) => !inst.secretRevealed && hasKw(inst, '奥秘');
     const isHiddenUnit = (inst) => inst.hiddenOneTurn > 0 && this.ownerOf(inst)?.id !== playerId;
     const cv = (inst) => {
       const hid = isSecretHidden(inst) || isHiddenUnit(inst);
