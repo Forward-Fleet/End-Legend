@@ -840,40 +840,31 @@ function rect(el){
   if(!r.width && !r.height) return null;
   return{x:r.left+r.width/2,y:r.top+r.height/2};
 }
-let dealQueue=[],dealBusy=false;
-function queueDraw(playerId){
-  dealQueue.push(playerId);
-  if(!dealBusy) pumpDeal();
-}
-function pumpDeal(){
-  if(dealBusy||!dealQueue.length) return;
-  const pid=dealQueue.shift();
-  const from=document.querySelector('.deckpile .pile');
-  const target=document.querySelector(`.player-strip[data-player-id="${pid}"]`)||$('hand');
-  dealBusy=true;
-  spawnBack(from,target,0,()=>{dealBusy=false;pumpDeal();});
-}
 function spawnBack(fromEl,toEl,delay=0,onDone){
   setTimeout(()=>{
-    const c=document.createElement('div');c.className='fx-card';c.innerHTML=backHtml();fx.appendChild(c);
+    const c=document.createElement('div');c.className='fx-card';c.innerHTML=backHtml();
     const a=rect(fromEl),b=rect(toEl);
-    if(!a||!b){c.remove();onDone&&onDone();return;} // 布局未就绪：跳过动画，不飞左上角
-    c.style.transition='transform .26s cubic-bezier(.2,.75,.25,1),opacity .22s linear';
+    if(!a||!b){onDone&&onDone();return;} // 布局未就绪：跳过动画，不飞左上角
     // 参数化贝塞尔路径：从牌堆顶“抽出”一小段 → 停顿 → 飞向目标方向
     const start={x:a.x-42,y:a.y-56};
     const lift={x:a.x-42+(b.x>a.x?18:-18),y:a.y-56-30};
+    // 关键：先把起点坐标 + 完全透明写好、关掉过渡，再挂进 DOM，强制 reflow 后才开过渡
+    // 否则元素会先以 0,0 的初始位置画一帧，看起来像是从左上角飞过来
+    c.style.transition='none';
     c.style.transform=`translate(${start.x}px,${start.y}px) scale(.96)`;
     c.style.opacity='0';
+    fx.appendChild(c);
+    void c.offsetWidth; // 强制浏览器以“已在牌堆、不可见”的状态完成首帧
+    c.style.transition='transform 1.05s cubic-bezier(.25,.6,.25,1),opacity .9s';
     requestAnimationFrame(()=>{
       c.style.opacity='1';
       c.style.transform=`translate(${lift.x}px,${lift.y}px) scale(1.02)`; // 抽出
       setTimeout(()=>requestAnimationFrame(()=>{
-        c.style.transition='transform .3s cubic-bezier(.25,.6,.3,1),opacity .22s';
-        c.style.transform=`translate(${b.x-42}px,${b.y-56}px) scale(.82)`;
-        setTimeout(()=>{c.style.opacity='0'},240); // 接近边缘时淡出
-      }),120);
+        c.style.transform=`translate(${b.x-42}px,${b.y-56}px) scale(.78)`;
+        setTimeout(()=>{c.style.opacity='0'},500); // 接近边缘时淡出
+      }),320);
     });
-    setTimeout(()=>{c.remove();onDone&&onDone()},540);
+    setTimeout(()=>{c.remove();onDone&&onDone()},1500);
   },delay);
 }
 /* ═══════ 增强特效系统 ═══════ */
@@ -888,9 +879,16 @@ function captureCardRects(){
   return m;
 }
 function playFlip(prev){
+  let newIdx=0;
   document.querySelectorAll('.card[data-instance-id]').forEach(el=>{
     const p=prev[el.dataset.instanceId];
-    if(!p){ el.classList.add('card-enter'); setTimeout(()=>el.classList.remove('card-enter'),420); return; }
+    if(!p){
+      const d=(newIdx++)*160;
+      el.classList.add('card-enter');
+      el.style.animationDelay=d+'ms';
+      setTimeout(()=>{ el.classList.remove('card-enter'); el.style.animationDelay=''; }, d+420);
+      return;
+    }
     const n=el.getBoundingClientRect();
     const dx=p.r.left-n.left, dy=p.r.top-n.top;
     if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
@@ -979,7 +977,9 @@ function playEvents(evs){
     setTimeout(()=>{
       switch(e.type){
         case 'draw':{
-          (e.cards||[]).forEach(()=>queueDraw(e.playerId));
+          const target=document.querySelector(`.player-strip[data-player-id="${e.playerId}"]`)||$('hand');
+          const from=document.querySelector('.deckpile .pile');
+          (e.cards||[]).forEach((_,k)=>spawnBack(from,target,k*200));
           break;
         }
         case 'play':{
