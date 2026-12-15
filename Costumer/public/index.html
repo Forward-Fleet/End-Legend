@@ -153,7 +153,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .opponents{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:10px 20px 6px;flex-shrink:0}
 .player-strip{
   background:rgba(255,255,255,.028);border:1px solid var(--line);border-radius:2px;
-  padding:8px 12px;min-width:280px;max-width:360px;font-size:11px;
+  padding:8px 12px;min-width:320px;max-width:400px;font-size:11px;
   position:relative;transition:border-color .3s, box-shadow .3s;
 }
 .player-strip.active{border-color:rgba(255,255,255,.5);box-shadow:0 0 22px rgba(255,255,255,.06)}
@@ -162,7 +162,11 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .equip-row{display:flex;gap:8px;margin-bottom:2px}
 .equip-slot{width:86px;height:26px;border:1px dashed var(--line);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--faint);background:rgba(255,255,255,.012);font-family:var(--mono);letter-spacing:.08em}
 .equip-slot.filled{border-style:solid;border-color:rgba(255,255,255,.35);color:#cfd5df;background:rgba(255,255,255,.05)}
-.unit-row{display:flex;gap:7px;min-height:34px;max-height:124px;align-items:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
+.unit-row{
+  display:flex;gap:7px;height:120px;align-items:flex-start;flex-wrap:nowrap;
+  overflow-x:auto;overflow-y:hidden;padding:4px;
+  border:1px dashed rgba(255,255,255,.05);border-radius:2px;
+}
 .unit-row .card{width:80px;height:112px;font-size:10px;padding:4px}
 .unit-row .card .cost{width:16px;height:16px;font-size:9px;top:3px;left:3px}
 .unit-row .card .nm{margin-left:18px;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -667,8 +671,8 @@ function stripHtml(p,isMe){
     <div><span class="nm">${p.name}</span> · HP ${p.hp} · 手牌 ${p.handCount} · 结晶 ${p.crystal??p.mana}/${p.crystalBox??p.manaBox} ${p.alive?'':'[死亡]'}</div>
     <div class="hero-chip${heroTargetable}" data-hero-id="${p.id}">🛡 ${p.name}</div>
     <div class="zone-label">装备</div><div class="equip-row">${eqRow}</div>
-    ${p.soldiers.length?`<div class="zone-label">士兵</div><div class="unit-row">${soldiers}</div>`:''}
-    ${p.buildings.length?`<div class="zone-label">建筑</div><div class="unit-row">${buildings}</div>`:''}
+    <div class="zone-label">士兵</div><div class="unit-row">${soldiers}</div>
+    <div class="zone-label">建筑</div><div class="unit-row">${buildings}</div>
   </div>`;
 }
 function applyTargetable(){
