@@ -90,21 +90,37 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 
 /* ── 进场序列 ───────────────────────────────── */
 #intro{
-  position:fixed;inset:0;z-index:9999;background:#000;
+  position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
   transition:opacity 1.4s ease;opacity:1;
 }
+/* 奇点背景：只用于开场，缓慢旋转+呼吸 */
+#intro::before{
+  content:"";position:absolute;left:50%;top:50%;width:min(96vmin,860px);height:min(96vmin,860px);
+  transform:translate(-50%,-50%);
+  background:url('intro-singularity.png') center/contain no-repeat;
+  opacity:0;animation:singularityIn 3s ease forwards, singularityBreathe 18s ease-in-out 3s infinite;
+  pointer-events:none;
+}
+@keyframes singularityIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.14)}to{opacity:.30;transform:translate(-50%,-50%) scale(1)}}
+@keyframes singularityBreathe{0%,100%{opacity:.30;transform:translate(-50%,-50%) scale(1) rotate(0deg)}50%{opacity:.42;transform:translate(-50%,-50%) scale(1.04) rotate(6deg)}}
 #intro.hide{opacity:0;pointer-events:none}
-#intro .en{opacity:0;transform:translateY(14px) scale(.97);display:flex;align-items:center;justify-content:center}
-#intro .en img{width:min(560px,64vw);height:auto;filter:drop-shadow(0 0 40px rgba(255,255,255,.14))}
-#intro .en.show{animation:introIn 1.6s cubic-bezier(.16,.8,.2,1) forwards}
-#intro .rule{width:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0}
+/* 开场文字：与 Logo 同系的窄体几何字（Futura），逐字渐进 */
+#intro .en{
+  font-family:"Futura","Avenir Next Condensed",sans-serif;
+  font-size:clamp(34px,6.4vw,84px);font-weight:300;letter-spacing:.34em;color:#fff;
+  text-transform:uppercase;opacity:0;transform:translateY(14px);
+  text-shadow:0 0 30px rgba(255,255,255,.18);
+  position:relative;z-index:1;
+}
+#intro .en.show{animation:introIn 1.8s cubic-bezier(.16,.8,.2,1) forwards}
+#intro .rule{position:relative;z-index:1;width:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0}
 #intro .rule.show{animation:ruleGrow 1.2s ease forwards}
-#intro .zh{font-size:clamp(18px,2.6vw,32px);letter-spacing:.72em;color:#cfd4dd;opacity:0;transform:translateY(10px)}
+#intro .zh{position:relative;z-index:1;font-size:clamp(18px,2.6vw,32px);letter-spacing:.72em;color:#cfd4dd;opacity:0;transform:translateY(10px)}
 #intro .zh.show{animation:introIn 1.5s cubic-bezier(.16,.8,.2,1) forwards}
-#intro .team{font-size:11px;letter-spacing:.5em;color:#5b6472;opacity:0}
+#intro .team{position:relative;z-index:1;font-size:11px;letter-spacing:.5em;color:#5b6472;opacity:0}
 #intro .team.show{animation:introIn 1.4s ease forwards}
-#intro .tense{font-family:var(--mono);font-size:11px;letter-spacing:.32em;color:#3e4550;opacity:0}
+#intro .tense{position:relative;z-index:1;font-family:var(--mono);font-size:11px;letter-spacing:.32em;color:#3e4550;opacity:0}
 #intro .tense.show{animation:introIn 1.4s ease forwards}
 @keyframes introIn{to{opacity:1;transform:translateY(0)}}
 @keyframes ruleGrow{to{width:min(460px,62vw);opacity:.75}}
@@ -310,7 +326,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 <div id="stars"></div>
 
 <div id="intro">
-  <div class="en" id="introEn"><img src="logo.png" alt="END LEGEND"></div>
+  <div class="en" id="introEn">END LEGEND</div>
   <div class="rule" id="introRule"></div>
   <div class="zh" id="introZh">终 末 传 说</div>
   <div class="team" id="introTeam">前 进 舰 队</div>
