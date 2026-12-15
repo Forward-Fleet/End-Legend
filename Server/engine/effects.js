@@ -736,8 +736,16 @@ ctx.player.preferLowCostDraws=true; },
     }
     game.pushEvent('summonCostSum', { costs: combo.map(c => game.getDef(c).cost || 0) });
   },
-  dormantTarget(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dormant=e.rounds||1; },
-  wakeTarget(ctx, e) { const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.dormant=0; },
+  dormantTarget(ctx, e) {
+    const i=ctx.game.cardInstance(ctx.target?.instanceId);
+    if(i){ i.dormant=e.rounds||1; if(ctx.source) ctx.source.dormantTargetId = i.instanceId; }
+  },
+  wakeTarget(ctx, e) {
+    // 亡语：解除束缚者选中的那个士兵的休眠
+    const id = ctx.source?.dormantTargetId || ctx.target?.instanceId;
+    const i = id ? ctx.game.cardInstance(id) : null;
+    if(i) i.dormant=0;
+  },
   setSelfHp(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){i.hp=e.value;i.maxHp=Math.max(i.maxHp,e.value);} },
   setHpToTwoBeasts(ctx, e) { if(ctx.source)ctx.source.setHpToTwoBeasts=true; },
   returnAllSoldiersAndHand(ctx, e) {
@@ -1022,6 +1030,170 @@ ctx.player.preferLowCostDraws=true; },
     }
     game.checkDeaths();
   },
+  copyTopOfDiscard(ctx, e) {
+    // 镜花水月：视为弃牌堆最顶部的牌（无论什么卡都能视为），消耗 = 被视牌 + 1。
+    const { game, player } = ctx;
+    const top = game.discard[game.discard.length - 1];
+    if (!top) return;
+    const topDef = game.getDef(top);
+    if (topDef.type === 'soldier') {
+      // 视为士兵：按被视牌打出（放置到场上）
+      const t = game.makeInstance(top.defId);
+      game._index.set(t.instanceId, t);
+      game.enterBattle(player, t, 'placed');
+    } else if (topDef.type === 'spell') {
+      // 视为法术：重放其效果
+      const eff = topDef.effect || (topDef.triggers ? null : null) || [];
+      if (eff?.length) applyEffects(game, player, eff, { target: ctx.target, isSpell: true });
+    } else {
+      // 视为其他类型：交给引擎按该牌类型处理
+      game.pushEvent('mirrorCopy', { defId: top.defId });
+    }
+  },
+  // —— 用户裁定（2026-12-15）新效果 ——
+  silenceTauntAll(ctx, e) {
+    for (const pl of ctx.game.players) for (const s of pl.soldiers) {
+      if (s.taunt) { s.keywords=[]; s.taunt=false; s.holyShield=0; s.resist=0; s.reborn=false; }
+    }
+  },
+  delayedAoeEveryTurn(ctx, e) {
+    // 飓风：每名玩家回合开始时对所有敌人造成 1 点伤害，共 N 个回合
+    ctx.game.scheduledEffects = ctx.game.scheduledEffects || [];
+    ctx.game.scheduledEffects.push({ kind:'turnStartAoe', amount:e.amount||1, scope:e.scope||'enemyAll', turns:e.turns||3, playerId:ctx.player.id });
+  },
+  friendlyStealthOneTurn(ctx, e) {
+    for (const s of ctx.player.soldiers) s.hiddenOneTurn = 1;
+  },
+  fullMoonRuling(ctx, e) {
+    // 月圆之夜：本回合内所有士兵获得吸血；本回合内对所有法术注能2并赋予超级吸血
+    for (const pl of ctx.game.players) for (const s of pl.soldiers) {
+      if (!s.keywords.includes('吸血')) s.keywords.push('吸血');
+    }
+    ctx.player.enchantment = (ctx.player.enchantment||0) + 2;
+    ctx.player.spellsSuperLifesteal = true;
+  },
+  drawOneSoldierDiscount(ctx, e) {
+    const before = ctx.player.hand.length;
+    ctx.game.draw(ctx.player, 1);
+    const newIds = ctx.player.hand.slice(before);
+    for (const id of newIds) {
+      const c = ctx.game.cardInstance(id);
+      if (c && ctx.game.getDef(c).type === 'soldier') c.costOverride = Math.max(0, (ctx.game.getDef(c).cost||0) - 1);
+    }
+  },
+  burnHandsAndSoldiers(ctx, e) {
+    // 灰烬使徒：把双方手牌与自己的士兵融为灰烬
+    for (const id of [...ctx.player.hand]) ctx.game.discardCard(ctx.game.cardInstance(id));
+    ctx.player.hand = []; ctx.player.handOrder = [];
+    for (const s of [...ctx.player.soldiers]) { ctx.game.instantKill(s); ctx.game.pushEvent('remove',{instanceId:s.instanceId}); }
+    ctx.game.checkDeaths();
+  },
+  opponentNoDrawForever(ctx, e) {
+    for (const pl of ctx.game.players) if (pl.id !== ctx.player.id) pl.noDrawFlag = true;
+  },
+  gainArmorEqualChosenAttack(ctx, e) {
+    const target = ctx.target ? ctx.game.cardInstance(ctx.target.instanceId) : null;
+    const s = target || ctx.player.soldiers[0];
+    if (!s) return;
+    const amt = s.attack || 0;
+    const eq = ctx.player.equipment.armor;
+    if (eq) eq.armor = (eq.armor||0) + amt;
+    else { const a = ctx.game.makeInstance('v_shield_guard'); ctx.game._index.set(a.instanceId,a); a.armor=amt; a.durability=99; ctx.player.equipment.armor=a; }
+  },
+  damageEqualFriendlyCount(ctx, e) {
+    const amt = ctx.player.soldiers.length;
+    if (ctx.target) ctx.game.dealDamage({ amount:amt, source:{type:'spell',playerId:ctx.player.id}, target:toTarget(ctx.target), tags:{}, fromSpell:true });
+  },
+  returnAndSilenceTarget(ctx, e) {
+    const src = ctx.game.cardInstance(ctx.source?.instanceId);
+    if (!src) return;
+    // 攻击目标取当前选中的目标
+    const t = ctx.target ? ctx.game.cardInstance(ctx.target.instanceId) : null;
+    if (!t) return;
+    const owner = ctx.game.ownerOf(t); if (!owner) return;
+    owner.soldiers = owner.soldiers.filter(x => x !== t);
+    owner.hand.push(t.instanceId); owner.handOrder.push(t.instanceId);
+    t.keywords = []; t.holyShield=0; t.resist=0; t.reborn=false; t.taunt=false;
+  },
+  thisTurnDrawOnEnemyDeath(ctx, e) {
+    ctx.player.drawOnEnemyDeathThisTurn = true;
+  },
+  swapDeckTopTwo(ctx, e) {
+    const n = ctx.game.deck.length;
+    if (n >= 2) { const a = ctx.game.deck[n-1]; ctx.game.deck[n-1] = ctx.game.deck[n-2]; ctx.game.deck[n-2] = a; }
+  },
+  doubleSelfAttack(ctx, e) {
+    const s = ctx.game.cardInstance(ctx.source?.instanceId);
+    if (s) { s.attack = (s.attack||0) * 2; s.baseAttack = (s.baseAttack||0) * 2; }
+  },
+  setAttackerHpToThis(ctx, e) {
+    const src = ctx.game.cardInstance(ctx.source?.instanceId);
+    const attacker = ctx.game.cardInstance(ctx.target?.instanceId) || ctx.game.cardInstance(ctx.target?.attackerId);
+    if (src && attacker) attacker.hp = src.hp;
+  },
+  playerDispelTurns(ctx, e) {
+    ctx.player.heroDispelTurns = e.turns || 3;
+  },
+  summonCursedSpider(ctx, e) {
+    const o = ctx.game.players.find(p => p.id !== ctx.player.id && p.alive);
+    if (!o) return;
+    const s = ctx.game.makeInstance('v_cursed_spider');
+    s.hp = s.maxHp = 1; s.attack = s.baseAttack = 1;
+    s.cursedSpider = true;
+    ctx.game._index.set(s.instanceId, s);
+    ctx.game.enterBattle(o, s, 'summoned');
+  },
+  pacemakerDeathrattle(ctx, e) {
+    if (ctx.player.crystal >= 10) {
+      ctx.player.crystal -= 10;
+      ctx.player.hp = ctx.game.initialHp;
+      ctx.player.crystalDouble = true;
+      ctx.player.crystalBoxDouble = true;
+      ctx.player.pacemakerSelfDestructNextTurn = true;
+    }
+  },
+  attackRandomEnemy(ctx, e) {
+    const src = ctx.game.cardInstance(ctx.source?.instanceId);
+    if (!src) return;
+    const foes = ctx.game.players.filter(p => p.id !== ctx.player.id).flatMap(p => p.soldiers);
+    if (foes.length) {
+      const t = foes[Math.floor(ctx.game.rng()*foes.length)];
+      ctx.game.dealDamage({ amount:src.attack||0, source:{type:'unit',instanceId:src.instanceId}, target:{type:'unit',instanceId:t.instanceId}, tags:{} });
+    }
+  },
+  sweepDamage(ctx, e) {
+    // 对目标及其左右 N 个敌方士兵造成伤害
+    if (!ctx.target) return;
+    const t = ctx.game.cardInstance(ctx.target.instanceId); if (!t) return;
+    const owner = ctx.game.ownerOf(t); if (!owner) return;
+    const idx = owner.soldiers.findIndex(s => s.instanceId === t.instanceId);
+    for (let d = -e.radius; d <= e.radius; d++) {
+      const s = owner.soldiers[idx+d];
+      if (s) ctx.game.dealDamage({ amount:e.amount||1, source:{type:'spell',playerId:ctx.player.id}, target:{type:'unit',instanceId:s.instanceId}, tags:{}, fromSpell:true });
+    }
+  },
+  drawAllPlayers(ctx, e) {
+    for (const pl of ctx.game.players) if (pl.alive) ctx.game.draw(pl, e.amount||1);
+  },
+  returnPlayedSoldiersToHand(ctx, e) {
+    for (const pl of ctx.game.players) {
+      for (const s of [...pl.soldiers]) {
+        if (s.entrySource !== 'placed') continue;
+        pl.soldiers = pl.soldiers.filter(x => x !== s);
+        pl.hand.push(s.instanceId); pl.handOrder.push(s.instanceId);
+      }
+    }
+  },
+  handLockBothPlayers(ctx, e) {
+    for (const pl of ctx.game.players) pl.handLock = true;
+  },
+  copyOtherPlayerDraw(ctx, e) {
+    // 隔墙有眼：其他玩家下次摸牌时，你摸等量
+    ctx.player.copyNextOtherDraw = true;
+  },
+  drawTwoOnNextSoldier(ctx, e) {
+    ctx.player.drawTwoOnNextSoldier = true;
+  },
   // —— 补齐缺失 handler（卡表实际使用的 kind）——
   mirrorSpell(ctx, e) {
     // 镜中故我：重放上一张法术的完整效果列表
@@ -1059,7 +1231,7 @@ ctx.player.preferLowCostDraws=true; },
   reviveByCost(ctx, e) {
     const { game, player } = ctx;
     for (const cost of (e.costs || [])) {
-      const idx = game.discard.findIndex(c => game.getDef(c).type === 'soldier' && (game.getDef(c).cost || 0) === cost);
+      const idx = game.discard.findIndex(c => game.getDef(c).type === 'soldier' && ((c.costOverride ?? game.getDef(c).cost) || 0) === cost);
       if (idx < 0) continue;
       const [card] = game.discard.splice(idx, 1);
       const t = game.makeInstance(card.defId);

@@ -62,8 +62,16 @@ test('第9批-严酷寒冬：AOE2+抽2', () => {
   assert.equal(f.hp,18);assert.equal(p.hand.length,n+2);
 });
 
-test('第9批-亡者进军：复活1/2/3费各1', () => {
-  const g=g2(),p=g.players[0];const n=p.soldiers.length;
+test('第9批-亡者进军：从弃牌堆复活1/2/3费士兵各1', () => {
+  const g=g2(),p=g.players[0];
+  // 弃牌堆准备 1/2/3 费士兵各一张
+  for (const cost of [1,2,3]) {
+    const c = makeInstance('v_infantry');
+    g._index.set(c.instanceId, c);
+    c.costOverride = cost;
+    g.discard.push(c);
+  }
+  const n=p.soldiers.length;
   g.resolveEffect(p,{kind:'reviveByCost',costs:[1,2,3]},null,null,0,true);
   assert.equal(p.soldiers.length,n+3);
 });

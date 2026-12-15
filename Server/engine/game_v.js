@@ -252,6 +252,8 @@ export class GameV {
                         : base + p.appliedBonus;
     q = Math.max(0, q - p.overloadNext); // 过载只影响下回合
     p.overloadNext = 0;
+    // 心脏起搏器：终末结晶获得/消耗翻倍（载荷不翻倍）
+    if (p.crystalDouble) q *= 2;
     p.crystalQuota = Math.min(q, p.crystalBox);
     p.crystal = p.crystalQuota;
   }
@@ -270,6 +272,14 @@ export class GameV {
       cards.push(c.instanceId);
     }
     if (cards.length) this.pushEvent('draw', { playerId: p.id, cards });
+    // 隔墙有眼：其他玩家摸牌时，你摸等量
+    for (const other of this.players) {
+      if (other.id === p.id) continue;
+      if (other.copyNextOtherDraw && cards.length) {
+        other.copyNextOtherDraw = false;
+        this.draw(other, cards.length);
+      }
+    }
     return cards.length;
   }
 
@@ -575,6 +585,11 @@ export class GameV {
   // 实际费用：基础费用 + 覆盖值 + 各类费用修正被动/光环
   costOf(p, inst) {
     const d = def(inst);
+    // 镜花水月：消耗 = 弃牌堆顶部那张牌的消耗 + 1
+    if (inst.defId === 'v_mirror_flower') {
+      const top = this.discard[this.discard.length - 1];
+      if (top) return (def(top).cost ?? 0) + 1;
+    }
     let cost = inst.costOverride ?? (hasKw(inst,'可变消耗') ? (inst.mirrorCost ?? 0) : (d.cost ?? 0));
     // 手牌费用减免光环（研究助理专员等）
     if (d.type === 'spell' && p.spellCostDown) cost -= p.spellCostDown;
@@ -595,6 +610,16 @@ export class GameV {
     // 额外费用（莫因舍弃而哭泣：每个士兵 +N）
     if (inst.costExtra) cost += inst.costExtra;
     if (inst.extraCost) cost += inst.extraCost;
+    // 猪灵蛮兵：所有敌方区域每有 1 个士兵，此卡消耗 -1
+    if (inst.costDownPerEnemySoldier) {
+      const enemies = this.players.filter(x => x.id !== p.id).reduce((n,x)=>n+x.soldiers.length,0);
+      cost -= enemies * inst.costDownPerEnemySoldier;
+    }
+    // 黑市商人：其在场时，手牌中消耗≥6 的牌打出时消耗 -2
+    const merchant = p.soldiers.find(x => x.costReduceHighCost);
+    if (merchant && (d.cost ?? 0) >= (merchant.minCost || 6)) cost -= merchant.costReduceHighCost;
+    // 心脏起搏器：结晶翻倍（本局有效）
+    if (p.crystalDouble) cost *= 2;
     // 敌方技能费用提升（对技能生效，出牌不受影响）
     return Math.max(0, cost);
   }
@@ -732,6 +757,18 @@ export class GameV {
     this.pushEvent('play', { playerId, instanceId, defId: inst.defId, cardType:d.type,
       isSecret, name:d.name, target });
     this.pushLog(`${p.name} 打出 ${d.name}。`);
+    // 被装在套子中的人：手牌锁——打出任意牌时，出牌者需弃置一张牌
+    if (p.handLock && p.hand.length) {
+      const discardId = p.hand.shift();
+      p.handOrder = p.handOrder.filter(x => x !== discardId);
+      this.discardCard(this.cardInstance(discardId));
+      this.pushEvent('handLockDiscard', { playerId: p.id, card: discardId });
+    }
+    // 传记作家：打出下张士兵牌时抽 2 张
+    if (p.drawTwoOnNextSoldier && d.type === 'soldier') {
+      p.drawTwoOnNextSoldier = false;
+      this.draw(p, 2);
+    }
 
     if (d.type === 'soldier' || d.type === 'building' || d.type === 'landmark' || d.type === 'equipment') {
       if (d.type === 'soldier' && p.soldiers.length >= this.config.maxSoldiers) return { ok:false, error:'士兵区已满' };
@@ -800,6 +837,8 @@ export class GameV {
       if (passive.secret) inst.secretRevealed = false;
       if (passive.escalatingDamage) inst.escalateN = 1;
       if (passive.holyShield > 1) inst.holyShield = passive.holyShield;
+      // 卡面护盾值（如时波之刃 2 护盾）
+      if (typeof def(inst).armor === 'number') inst.armor = (inst.armor || 0) + def(inst).armor;
     } else if (def(inst).type === 'building' || def(inst).type === 'landmark') p.buildings.push(inst);
     else if (def(inst).type === 'equipment') {
       const old = p.equipment[inst.slot];
@@ -896,7 +935,9 @@ export class GameV {
       'thenSpellDamageBuff','vanishOnTurnStart','combo3','spellOnExtraDrawDiscard','delayedTarget','cannotAttack',
       'balanceWeapon','conditionalBuffSelf','noDrawTurns','destroyFriendly','buffNextSoldier',
       'grantRushAll','executeLowHp','costReduceFromHand','handSpellsEcho','summonDouble'];
-    if (NEW_KINDS.includes(effect.kind)) {
+    // 只要 EFFECT_HANDLERS 里有该 kind 就走新执行器（不再依赖手工白名单，
+    // 避免新加的 handler 因漏加白名单而静默不生效）
+    if (NEW_KINDS.includes(effect.kind) || Object.prototype.hasOwnProperty.call(EFFECT_HANDLERS, effect.kind)) {
       const choice = typeof index === 'number' && index >= 0 && p.__choiceResolved ? index : undefined;
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus, choice });
       return;
@@ -1233,8 +1274,14 @@ export class GameV {
       // 攻击后弃对手牌（骨棘巨剑）
       if (a.discardEnemyOnAttack) { const o=this.players.find(x=>x.id!==playerId); if(o&&o.hand.length){const id=o.hand.shift();this.discardCard(this.cardInstance(id));} }
     }
+    // 沙虫：一次性打死敌方单位后可再次行动（每次都是普通攻击、都会被反击）
+    const killedTarget = target.type === 'unit' && (() => { const ti=this.cardInstance(target.instanceId); return ti && !this.ownerOf(ti)?.soldiers.includes(ti); })();
     this.finishAttack(a);
     this.checkDeaths();
+    if (a.killToAttackAgain && killedTarget) {
+      a.attackUsedThisTurn = false;  // 允许再次选择目标攻击
+      this.pushEvent('attackAgain', { instanceId: a.instanceId });
+    }
     return { ok:true };
   }
 
@@ -1310,6 +1357,16 @@ export class GameV {
     if (p.crystal < (d.skill.cost||0)) return { ok:false, error:'结晶不足' };
     p.crystal -= d.skill.cost||0;
     inst.skillUsedRound = this.turnCount;
+    // 建筑技能消耗 1 点耐久（启示录：一共只能召唤 3 次）
+    if (def(inst).type === 'building' || def(inst).type === 'landmark') {
+      if (typeof inst.durability === 'number') {
+        inst.durability -= 1;
+        if (inst.durability <= 0) {
+          p.buildings = p.buildings.filter(c => c !== inst);
+          this.discardCard(inst);
+        }
+      }
+    }
     const skillEffects = d.skill.effects || d.skill.effect || [];
     this.pushEvent('skill', { instanceId, effects: skillEffects });
     this.pushLog(`${p.name} 使用 ${d.name} 的技能。`);
@@ -1330,6 +1387,7 @@ export class GameV {
       for (const s of [...pl.soldiers]) {
         if (s.frozen > 0) s.frozen -= 1;
         if (s.dormant > 0) s.dormant -= 1;
+        if (s.hiddenOneTurn > 0) { s.hiddenOneTurn -= 1; if (s.hiddenOneTurn === 0) s.hiddenOneTurn = 0; }
         if (s.undyingTurns > 0) { s.undyingTurns -= 1; if (s.undyingTurns === 0 && s.hp <= 0) { pl.soldiers=pl.soldiers.filter(x=>x!==s); this.discardCard(s); this.pushEvent('death',{instanceId:s.instanceId}); } }
         if (s.infection > 0) { s.hp -= 4 * s.infection; this.pushEvent('burn', { instanceId:s.instanceId }); }
         // 延迟召唤（克罗什之子）
@@ -1351,12 +1409,65 @@ export class GameV {
       p.handOrder = p.handOrder.filter(id => id !== oldest);
       if (inst) this.discardCard(inst);
     }
+    // 额外回合（裂隙间隙等）：不换人、不推进轮次，立即刷新结晶并抽 2 张，再次开始该玩家回合
+    if (p.extraTurn) {
+      p.extraTurn = false;
+      this.deathsThisRound = [];
+      this.turnCount += 1;
+      this.refill(p, this.round);
+      if (!p.noDrawFlag) this.draw(p, 2);
+      for (const s of p.soldiers) {
+        s.attackUsedThisTurn = false;
+        s.extraActions = hasKw(s,'连击') ? 1 : 0;
+      }
+      for (const s of [...p.soldiers]) this.trigger('turnStart', s, {});
+      this.checkDeaths();
+      this.pushEvent('extraTurnStarted', { playerId: p.id });
+      this.pushLog(`${p.name} 的额外回合开始（第${this.round}轮）。`);
+      return { ok:true };
+    }
     const prev = this.current;
     this.advanceTurn();
     this.deathsThisRound = [];
     this.turnCount += 1;
     if (this.current <= prev) this.round += 1;
     const np = this.currentPlayer;
+    // 心脏起搏器：下个回合开始自毁
+    for (const pl of this.players) {
+      if (pl.pacemakerSelfDestructNextTurn) {
+        pl.pacemakerSelfDestructNextTurn = false;
+        pl.hp = 0; pl.alive = false;
+        this.applyDeathChoice(pl, 'surrender');
+        this.checkWin();
+      }
+    }
+    // 夺权君：此士兵在场时敌方玩家生命≤10 → 直接处决
+    for (const pl of this.players) {
+      if (!pl.alive) continue;
+      const has = pl.soldiers.some(x => x.executeLowEnemyHero);
+      if (has) {
+        const foe = this.players.find(x => x.id !== pl.id && x.alive);
+        if (foe && foe.hp <= 10) {
+          foe.hp = 0; foe.alive = false;
+          this.applyDeathChoice(foe, 'surrender');
+          this.pushEvent('executeHero', { playerId: foe.id });
+          this.checkWin();
+        }
+      }
+    }
+    // 计划效果：每回合开始对敌方造成伤害（飓风等）
+    if (this.scheduledEffects?.length) {
+      for (const se of [...this.scheduledEffects]) {
+        if (se.kind === 'turnStartAoe') {
+          const caster = this.players.find(x => x.id === se.playerId);
+          const victims = this.players.filter(x => x.id !== caster?.id).flatMap(x => x.soldiers);
+          for (const v of [...victims]) this.dealDamage({ amount: se.amount, source:{type:'spell',playerId:se.playerId}, target:{type:'unit',instanceId:v.instanceId}, tags:{}, fromSpell:true });
+          se.turns -= 1;
+          if (se.turns <= 0) this.scheduledEffects = this.scheduledEffects.filter(x => x !== se);
+        }
+      }
+      this.checkDeaths();
+    }
     if (this.round >= 2 && !np.noDrawFlag) this.draw(np, 2);
     // noDrawFlag 只作用一轮
     if (np.noDrawFlag && (!np.noDrawUntil || this.round>=np.noDrawUntil)) np.noDrawFlag=false;
@@ -1380,8 +1491,9 @@ export class GameV {
   // ============ 视图 ============
   viewFor(playerId, spectator = false) {
     const isSecretHidden = (inst) => !inst.secretRevealed && hasKw(inst, '奥秘') && this.ownerOf(inst)?.id !== playerId;
+    const isHiddenUnit = (inst) => inst.hiddenOneTurn > 0 && this.ownerOf(inst)?.id !== playerId;
     const cv = (inst) => {
-      const hid = isSecretHidden(inst);
+      const hid = isSecretHidden(inst) || isHiddenUnit(inst);
       const d = def(inst);
       return {
         instanceId: inst.instanceId, defId: hid ? 'secret_hidden' : inst.defId,

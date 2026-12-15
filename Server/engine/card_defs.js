@@ -66,8 +66,8 @@ export const CARD_DEFS = {
     passive: { perTurnLimit:1 },
   },
   'v_sandworm': {
-    // 卡面"每敌方行动?"：敌方每完成一次行动（攻击/出牌），本士兵攻击力 +1。
-    passive: { attackPerEnemyAction: 1 },
+    // 杀敌再行动：一次性打死敌方单位（进弃牌堆）后可再次选择目标攻击；每次都是普通攻击、都会被反击。
+    passive: { killToAttackAgain: true },
   },
   'v_southern_cross': {
     passive: { combo:true },
@@ -75,7 +75,7 @@ export const CARD_DEFS = {
   },
   'v_faceless_arbitrator': {
     passive: { charge:true },
-    triggers: { battlecry: [{ kind:'silenceAll' }] },
+    triggers: { battlecry: [{ kind:'silenceTauntAll' }] },
   },
   'v_arcane_activation': {
     effect: [{ kind:'draw', amount:2, type:'spell' }],
@@ -98,20 +98,19 @@ export const CARD_DEFS = {
   },
   'v_vengeance': {
     passive: { secret:true },
-    triggers: { secret: [{ kind:'damage', amount:3, target:'attacker', true:true }] },
+    triggers: { secret: [{ kind:'damage', amount:335503373355033733550337, target:'attacker', true:true }] },
   },
   'v_frostmourne': {
     passive: { devourKilled:true }, // 吞噬并控制被它杀死的士兵
   },
   'v_apocalypse': {
-    hp:5, attack:5,
+    // 建筑，耐久 3：除战吼伊甸号外，一共还能召唤三次（每次技能消耗 1 耐久）
     triggers: { battlecry: [{ kind:'summon', tokenId:'v_eden', count:1 }] },
     skill: { cost:5, freq:1, effects:[{ kind:'resummonEden' }] },
   },
   'v_eden': {}, // 白板token
   'v_hurricane': {
-    effect: [{ kind:'aoeDamage', amount:1, scope:'enemyAll' }],
-    passive: { duration:3 },
+    effect: [{ kind:'delayedAoeEveryTurn', amount:1, scope:'enemyAll', turns:3 }],
   },
 
   // ============ 第 2 批（生命火花 ~ 献身者短匕）============
@@ -134,13 +133,13 @@ export const CARD_DEFS = {
     effect: [{ kind:'damage', amount:3, target:'enemy', freeIfSpellsPlayed:3 }],
   },
   'v_dark_moon_jester': {
-    triggers: { battlecry:[{kind:'giveAllEnemySecretFlower'}], deathrattle:[{kind:'giveAllEnemySecretFlower'}] },
+    triggers: { battlecry:[{kind:'friendlyStealthOneTurn'}], deathrattle:[{kind:'friendlyStealthOneTurn'}] },
   },
   'v_evasion_device': {
     slot:'armor', passive:{ secret:true, absorbBigDamage:5 },
   },
   'v_full_moon': {
-    effect: [{ kind:'fullMoonBuff' }],
+    effect: [{ kind:'fullMoonRuling' }],
   },
   'v_titan': {
     triggers: { onPlay:[{ kind:'choice', options:[
@@ -162,7 +161,7 @@ export const CARD_DEFS = {
     triggers: { onAttack:[{ kind:'buff', target:'self', hp:2, attack:2 }] },
   },
   'v_recruit_station': {
-    triggers: { onPlay:[{ kind:'draw', amount:1 }] },
+    triggers: { onPlay:[{ kind:'drawOneSoldierDiscount' }] },
   },
   'v_stand_fast': {
     effect: [{ kind:'gainArmor', amount:15 }, { kind:'overload', amount:4 }],
@@ -171,11 +170,11 @@ export const CARD_DEFS = {
     effect: [{ kind:'destroy', target:'friendly' }, { kind:'destroy', target:'enemy' }],
   },
   'v_ash_apostle': {
-    // 战吼：把手牌、场上友方士兵、对手手牌依次编号 1..N，对其中每个士兵造成等量伤害。
-    triggers: { battlecry: [{ kind:'chaosDamage' }] },
+    // 战吼：把你的手牌、你的士兵牌融为灰烬，并使对手此局内永远无法摸牌。
+    triggers: { battlecry: [{ kind:'burnHandsAndSoldiers' },{ kind:'opponentNoDrawForever' }] },
   },
   'v_jungle_mark': {
-    effect: [{ kind:'gainArmorEqualFriendlyAttack' }],
+    effect: [{ kind:'gainArmorEqualChosenAttack' }],
   },
   'v_web_guard': {
     passive: { taunt:true },
@@ -207,15 +206,14 @@ export const CARD_DEFS = {
     ]}] },
   },
   'v_crowned_usurper': {
-    passive: { combo:true },
-    triggers: { combat:[{ kind:'conditionalBuff', condition:'enemyHeroHp<=10' }] },
+    passive: { combo:true, executeLowEnemyHero:10 },
   },
   'v_front_soldier': {},
   'v_royal_guard': {
     passive: { absorbForHero:true },
   },
   'v_unite': {
-    effect: [{ kind:'damageEqualFriendlyRaces', target:'unit' }],
+    effect: [{ kind:'damageEqualFriendlyCount', target:'unit' }],
   },
   'v_servant_dagger': {
     slot:'weapon', passive:{ taunt:true },
@@ -281,12 +279,12 @@ export const CARD_DEFS = {
     effect: [{ kind:'damage', amount:5, target:'enemy', selfDamageIfKill:3 }],
   },
   'v_spear_naru': {
-    passive: { rush:true },
-    triggers: { onAttack:[{kind:'returnTargetToEnemyHand'}] },
+    passive: { charge:true },
+    triggers: { onAttack:[{kind:'returnAndSilenceTarget'}] },
   },
   'v_pacemaker': {
-    slot:'weapon',
-    triggers: { deathrattle:[{kind:'healSelf',amount:10,costCrystals:10}], turnStart:[{kind:'selfDestruct'}] },
+    // 士兵 5/0：亡语消耗 10 结晶回满生命，并使结晶载荷/终末结晶/消耗与获得结晶翻倍（本局有效，载荷不翻倍）；下回合开始自毁
+    triggers: { deathrattle:[{kind:'pacemakerDeathrattle'}] },
   },
   'v_doom_cycle': {
     effect: [{ kind:'copyDeathrattleToHandSoldiers' }],
@@ -299,7 +297,7 @@ export const CARD_DEFS = {
     triggers: { battlecry:[{kind:'addToDeck',tokenId:'v_dk_valeria',amount:3,top:true}] },
   },
   'v_midas': {
-    passive: { crystalGainOnSpend:true },
+    passive: { midasGainOnSpend:true },
   },
   'v_activate': {
     effect: [{ kind:'gainCrystal', amount:1 }],
@@ -323,10 +321,11 @@ export const CARD_DEFS = {
     slot:'weapon', effect:[{kind:'giveEnemyWeapon',forceAttack:true}],
   },
   'v_man_in_sleeve': {
-    triggers: { deathrattle:[{kind:'globalHandLock'}] },
+    triggers: { deathrattle:[{kind:'handLockBothPlayers'}] },
   },
   'v_mirror_flower': {
-    passive: { copyPreviousCard:true },
+    // 法术：视为弃牌堆最顶部的牌，消耗 = 被视牌消耗 + 1
+    effect: [{ kind:'copyTopOfDiscard' }],
   },
   'v_fiction_historian': {
     triggers: { battlecry:[{kind:'drawByType',type:'soldier',rarity:['legendary','rare'],amount:3}] },
@@ -336,13 +335,13 @@ export const CARD_DEFS = {
   },
   'v_walls_have_eyes': {
     passive: { secret:true },
-    triggers: { secret:[{kind:'swapEnemyHand'}] },
+    triggers: { secret:[{kind:'copyOtherPlayerDraw'}] },
   },
   'v_execute': {
     effect: [{ kind:'destroy', target:'unit' }],
   },
   'v_piglin_brute': {
-    passive: { taunt:true, lifesteal:true },
+    passive: { taunt:true, lifesteal:true, costDownPerEnemySoldier:1 },
   },
   'v_force_lightning': {
     effect: [{ kind:'damage', amount:4, target:'enemy' }],
@@ -358,7 +357,7 @@ export const CARD_DEFS = {
     passive: { buffDouble:true },
   },
   'v_spider_web': {
-    effect: [{ kind:'spiderWeb' }],
+    effect: [{ kind:'summonCursedSpider' }],
   },
   'v_iron_crown_usurper': {
     passive: { enchant:6 },
@@ -478,11 +477,13 @@ export const CARD_DEFS = {
     effect: [{ kind:'silenceAll', duration:3 }],
   },
   'v_nuke': {
+    // 奥秘：英雄受到攻击后或 3 个轮次后，对所有单位造成 10 点伤害
     passive: { secret:true },
-    triggers: { secret:[{kind:'randomDamage',amount:10}] },
+    triggers: { secret:[{kind:'aoeDamage',amount:10,scope:'all'}] },
   },
   'v_electrocannon': {
-    passive: { ignoreCounter:true, massive:true },
+    // 出牌时休眠 2 回合；无视反击且无法反击；5 生命 / 13 攻击
+    passive: { ignoreCounter:true, cannotBeCountered:true, dormantOnPlay:2 },
   },
   'v_salt_croc': {},
   'v_inventor': {
@@ -516,7 +517,7 @@ export const CARD_DEFS = {
     passive: { randomRace:true },
   },
   'v_expand': {
-    triggers: { onEnemyDeath:[{kind:'gainCardFromDeath'}] },
+    effect: [{ kind:'thisTurnDrawOnEnemyDeath' }],
   },
   'v_electro_judge': { passive:{ resist:2 } },
   'v_war_drum': {
@@ -531,13 +532,13 @@ export const CARD_DEFS = {
     effect: [{ kind:'drawThenDiscard',draw:2,discard:2 }],
   },
   'v_clean_troop': {
-    triggers: { battlecry:[{kind:'buffAllFriendly',attack:6}] },
+    triggers: { battlecry:[{kind:'removeDeckTop',count:3}] },
   },
   'v_energy_converter': {
     triggers: { turnStart:[{kind:'chainLightning',count:3}] },
   },
   'v_rust_watcher': {
-    triggers: { battlecry:[{kind:'revealDeckTop',count:3}], turnEnd:[{kind:'shuffleRevealed'}] },
+    triggers: { battlecry:[{kind:'revealDeckTop',count:3}] },
   },
   'v_augusta': {
     passive: { battlecryDouble:true },
@@ -547,7 +548,7 @@ export const CARD_DEFS = {
     triggers: { turnEnd:[{kind:'attackLowestHpEnemy'}] },
   },
   'v_field_guard': {
-    passive: { factionBuff:{faction:'人鱼',attack:2} },
+    passive: { factionBuff:{faction:'人类',attack:2} },
   },
   'v_zheng_battle': {
     effect: [{ kind:'forceFriendlyAttackEnemy',extraDamageOnKill:true }],
@@ -602,7 +603,7 @@ export const CARD_DEFS = {
     triggers: { onEnemyPlay:[{kind:'attackThatUnit'}] },
   },
   'v_hearthstone_hunter': {
-    triggers: { battlecry:[{kind:'draw',amount:6,preferLowCost:true}] },
+    triggers: { battlecry:[{kind:'draw',amount:6}] },
   },
   'v_b21_1': { passive:{ lifesteal:true, freeIfDamagedThisTurn:true } },
   'v_b21_2': {
@@ -645,17 +646,12 @@ export const CARD_DEFS = {
     triggers: { battlecry:[{kind:'evolve'}] },
   },
   'v_b22_5': {
-    effect: [{ kind:'buff',target:'unit',attack:2 },{kind:'grantTauntDeathrattle',token:'v_six_six'}],
+    // 令一个友方士兵攻击+2、获得嘲讽与亡语：召唤一条 6/6 的龙（白板）
+    effect: [{ kind:'buff',target:'unit',attack:2,taunt:true },{kind:'grantTauntDeathrattle',token:'v_dragon_six_six'}],
   },
   'v_b22_6': {
-    effect: [{ kind:'choice',options:[
-      {label:'强健',effects:[{kind:'buff',target:'unit',hp:2,attack:1}]},
-      {label:'保护色',effects:[{kind:'grantDispelMagic'}]},
-      {label:'甲壳保护',effects:[{kind:'buff',target:'unit',steadfast:1}]},
-      {label:'反向伪装',effects:[{kind:'buff',target:'unit',taunt:true}]},
-      {label:'淬毒',effects:[{kind:'grantPoison'}]},
-      {label:'疾行',effects:[{kind:'grantWindfury'}]},
-    ]}],
+    // 选择一个友方士兵，令其生命+2、攻击+1
+    effect: [{ kind:'buff',target:'unit',hp:2,attack:1 }],
   },
   'v_b22_7': {
     passive: { lifesteal:true },
@@ -693,10 +689,10 @@ export const CARD_DEFS = {
   'v_b23_6': { passive:{ grantResistToSummoner:1 } },
   'v_b23_7': { effect:[{ kind:'discoverSummon',minCost:8,count:1 }] },
   'v_b23_8': { effect:[{ kind:'discoverInsteadOfDamage' }] },
-  'v_b23_9': { triggers:{ beforeAttack:[{kind:'setHpToTwoBeasts'}] } },
+  'v_b23_9': { triggers:{ beforeAttack:[{kind:'setAttackerHpToThis'}] } },
   'v_b23_10': { passive:{ charge:true } },
   'v_b24_1': { passive:{ noDraw:true } },
-  'v_b24_2': { triggers:{ battlecry:[{kind:'attackRandom'}] } },
+  'v_b24_2': { triggers:{ battlecry:[{kind:'doubleSelfAttack'}] } },
   'v_b24_3': { passive:{ echo:true }, triggers:{ battlecry:[{kind:'draw',amount:1}] } },
   'v_b24_4': {
     effect:[{ kind:'randomDamage',amount:3,countTarget:3 }],
@@ -709,13 +705,15 @@ export const CARD_DEFS = {
   },
   'v_b24_8': { effect:[{ kind:'addSoldierSlot' }] },
   'v_b24_9': {
+    // 战吼：随机攻击一个敌方（装上即自动攻击一次，然后因耐久耗尽进弃牌堆）；此后若你死亡则你胜利
     slot:'weapon',
-    triggers:{ battlecry:[{kind:'attackRandomFriendlySelfDestructIfKill'}] },
+    triggers:{ battlecry:[{kind:'attackRandomEnemy'}] },
     passive:{ fateRewrite:true },
   },
   'v_b24_10': {
-    passive:{ echo:true },
-    triggers:{ deathrattle:[{kind:'discard',amount:2},{kind:'draw',amount:4}] },
+    // 回溯；亡语：所有玩家抽 4 张牌
+    passive:{ echo:true, rewind:true },
+    triggers:{ deathrattle:[{kind:'drawAllPlayers',amount:4}] },
   },
   'v_b25_1': { triggers:{ battlecry:[{kind:'drawUntil',count:3}] } },
   'v_b25_2': { passive:{ enchant:2, holyShield:1 } },
@@ -724,14 +722,15 @@ export const CARD_DEFS = {
   'v_b25_5': { effect:[{ kind:'freezeCount',count:2,target:'enemy' },{kind:'damage',amount:3,target:'enemy'}] },
   'v_b25_6': { triggers:{ deathrattle:[{kind:'draw',amountEqual:'openCount'}] } },
   'v_b25_7': {
-    triggers:{ turnEnd:[{kind:'returnAllSoldiersAndHand'}, {kind:'selfRemove'}, {kind:'overload',amount:3}] },
+    // 本回合结束时：将所有被打出的士兵（不含召唤/token）返回出牌人手中，并将钟表匠本体移出对战
+    triggers:{ turnEnd:[{kind:'returnPlayedSoldiersToHand'}, {kind:'selfRemove'}] },
   },
   'v_b25_8': { effect:[{ kind:'summonCostSum',sum:12,count:2 },{kind:'overload',amount:2}], passive:{ echo:true } },
   'v_b25_9': { passive:{ costDownPerRound:1 } },
-  'v_b25_10': { effect:[{ kind:'extraTurn' }] },
+  'v_b25_10': { effect:[{ kind:'extraTurn' }], passive:{ extraTurnRefill:true } },
   'v_b26_1': { triggers:{ onKill:[{kind:'selfDamage',amount:2}] } },
   'v_b26_2': { triggers:{ battlecry:[{kind:'doubleHp'}] } },
-  'v_b26_3': { triggers:{ battlecry:[{kind:'rewindDeckTop',count:2}] } },
+  'v_b26_3': { triggers:{ battlecry:[{kind:'swapDeckTopTwo'}] } },
   'v_b26_4': {
     passive:{ secret:true },
     triggers:{ secret:[{kind:'removeNextNonHandSoldier'}] },
@@ -746,16 +745,18 @@ export const CARD_DEFS = {
   'v_b26_10': { triggers:{ battlecry:[{kind:'setGlobalTurnTimer',seconds:12}] } },
   'v_b27_1': { passive:{ holyShield:1 }, triggers:{ battlecry:[{kind:'attackLowestHpEnemy'}] } },
   'v_b27_2': { triggers:{ onAttack:[{kind:'damage',amount:4,target:'enemy'}] } },
-  'v_b27_3': { effect:[{ kind:'heroDispel',turns:3 }] },
+  'v_b27_3': { effect:[{ kind:'playerDispelTurns',turns:3 }] },
   'v_b27_4': { effect:[{ kind:'selfDamage',amount:5 },{kind:'draw',amount:2}] },
   'v_b27_5': { passive:{ echo:true }, triggers:{ battlecry:[{kind:'randomDamage',amount:7}] } },
   'v_b27_6': { passive:{ rewind:true }, triggers:{ deathrattle:[{kind:'shuffleDeck'}] } },
   'v_b27_7': { passive:{ rewindInfinite:true } },
   'v_b27_8': { effect:[{ kind:'delayedDamage',amount:4,target:'unit',turns:1 }] },
   'v_b27_9': {
-    slot:'weapon',
-    triggers:{ battlecry:[{kind:'discoverWithDamage',amount:2,damageEach:4}] },
-    skill:{ cost:2,freq:2,effects:[{kind:'shuriken',count:2,amount:20}] },
+    // 士兵 3/3 带 2 护盾；战吼：发射 2 枚时光手里剑，每枚 4 点真伤；
+    // 技能·时波压缩：消耗 2 结晶，发射 2 个手里剑（每 2 个轮次限一次）
+    armor: 2,
+    triggers:{ battlecry:[{kind:'shuriken',count:2,amount:4,true:true}] },
+    skill:{ cost:2,freq:2,effects:[{kind:'shuriken',count:2,amount:4,true:true}] },
   },
   'v_b27_10': { triggers:{ turnStart:[{kind:'lockAttack',value:33550337}] } },
   'v_b28_1': { passive:{ rush:true, chargeIfLowHp:15 } },
@@ -801,8 +802,8 @@ export const CARD_DEFS = {
   'v_b31_3': { effect:[{ kind:'freeze',target:'unit_or_hero' },{kind:'damage',amount:3,target:'enemy'}] },
   'v_b31_4': { triggers:{ battlecry:[{kind:'buff',target:'unit',taunt:true,windfuryFlag:true}] } },
   'v_b31_5': { effect:[{ kind:'choice',options:[
-    {label:'混乱矩阵',effects:[{kind:'damage',amount:2,target:'enemy'},{kind:'healSelf',amount:2}]},
-    {label:'染血之冠',effects:[{kind:'damageFriendly',amount:2},{kind:'draw',amount:3}]},
+    {label:'混乱矩阵',effects:[{kind:'damage',amount:2,target:'enemy',true:true},{kind:'sweepDamage',amount:2,radius:1}]},
+    {label:'染血之冠',effects:[{kind:'damageFriendly',amount:2},{kind:'draw',amount:2}]},
   ]}] },
   'v_b31_6': {
     passive:{ secret:true },
@@ -905,7 +906,7 @@ export const CARD_DEFS = {
   // ============ 第 13 批（巫毒布偶 ~ 骨棘巨剑，含补齐卡）============
   'v_g38_6': { effect:[{ kind:'bothHeroDamage',amount:5 }] },
   'v_g38_7': { passive:{ executeLowHp:4 } },
-  'v_g38_8': { passive:{ costReduceFromHand:2,maxCost:6 } },
+  'v_g38_8': { passive:{ costReduceHighCost:2,minCost:6 } },
   'v_g38_9': { passive:{ handSpellsEcho:33550337 } },
   'v_g38_10': { triggers:{ battlecry:[{kind:'choice',options:[
     {label:'教皇',effects:[{kind:'noDrawTurns',turns:2}]},
@@ -917,7 +918,7 @@ export const CARD_DEFS = {
   'v_add_bushscout': { triggers:{ battlecry:[{kind:'conditionalBuffSelf',condition:'handCost>=6',steadfast:1,reborn:true}] } },
   'v_add_borderscout': { passive:{ rush:true }, triggers:{ onAttack:[{kind:'cloneSelf',count:2}] } },
   'v_add_blackknight': { triggers:{ battlecry:[{kind:'destroy',onlyTaunt:true,target:'unit'}] } },
-  'v_add_biographer': { triggers:{ deathrattle:[{kind:'buffNextSoldier'}] } },
+  'v_add_biographer': { triggers:{ deathrattle:[{kind:'drawTwoOnNextSoldier'}] } },
   'v_add_bloodflood': { passive:{ summonDouble:true } },
   'v_add_boar': { passive:{ charge:true } },
   'v_add_bedlam': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'selfDamage',amount:4}] } },

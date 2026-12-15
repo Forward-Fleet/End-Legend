@@ -43,13 +43,12 @@ test('第8批-安戈洛主宰：冲锋', () => {
   assert.equal(i.canAttackTurn,g.round);
 });
 
-test('第8批-时间畸体：亡语弃2抽4', () => {
+test('第8批-时间畸体：亡语所有玩家抽4（用户裁定）', () => {
   const g=g2(),p=g.players[0];const i=put(g,'v_b24_10');
-  p.hand=[];p.handOrder=[];
-  // 放2张到手牌供弃
-  for(let k=0;k<2;k++){const c=makeInstance('v_infantry');g._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.handOrder.push(c.instanceId);}
+  const a=p.hand.length, b=g.players[1].hand.length;
   g.trigger('deathrattle',i,{});
-  assert.equal(p.hand.length,4);
+  assert.equal(p.hand.length,a+4);
+  assert.equal(g.players[1].hand.length,b+4);
 });
 
 test('第8批-时光流束缚者：休眠指定目标', () => {

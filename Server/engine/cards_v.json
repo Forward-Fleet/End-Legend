@@ -395,20 +395,22 @@
       "rarity": "legendary",
       "faction": "武器",
       "slot": "weapon",
-      "text": "吞噬并控制被它杀死的士兵。"
+      "text": "吞噬并控制被它杀死的士兵。",
+      "durability": 3
     },
     {
       "id": "v_apocalypse",
       "name": "启示录·罗默路斯",
       "cost": 5,
-      "type": "soldier",
+      "type": "building",
       "rarity": "legendary",
       "faction": "神",
       "keywords": [
         "战吼",
         "技能"
       ],
-      "text": "战吼：召唤伊甸号（4/5特殊士兵，不在牌库）。技能：消耗5结晶，重新召唤伊甸号（仅当老的伊甸号已不在场）。"
+      "text": "战吼：召唤伊甸号（4/5特殊士兵，不在牌库）。技能：消耗5结晶，重新召唤伊甸号（仅当老的伊甸号已不在场）。",
+      "durability": 3
     },
     {
       "id": "v_eden",
@@ -510,7 +512,8 @@
       "keywords": [
         "奥秘"
       ],
-      "text": "奥秘：吸收1次>5的伤害。"
+      "text": "奥秘：吸收1次>5的伤害。",
+      "durability": 1
     },
     {
       "id": "v_full_moon",
@@ -828,7 +831,8 @@
       "keywords": [
         "嘲讽"
       ],
-      "text": "嘲讽。"
+      "text": "嘲讽。",
+      "durability": 3
     },
     {
       "id": "v_mandala_dart",
@@ -1101,7 +1105,7 @@
       "id": "v_pacemaker",
       "name": "心脏起搏器",
       "cost": 2,
-      "type": "equipment",
+      "type": "soldier",
       "rarity": "rare",
       "faction": "机械",
       "slot": "weapon",
@@ -1109,7 +1113,9 @@
         "亡语",
         "自毁"
       ],
-      "text": "亡语：消耗10个终末结晶，为你恢复生命；回合开始时自毁。"
+      "text": "亡语：消耗10个终末结晶，为你恢复生命；回合开始时自毁。",
+      "hp": 5,
+      "attack": 0
     },
     {
       "id": "v_doom_cycle",
@@ -1231,7 +1237,8 @@
             "amount": 1
           }
         ]
-      }
+      },
+      "durability": 3
     },
     {
       "id": "v_twist",
@@ -1254,7 +1261,8 @@
         "给敌方",
         "强制攻击"
       ],
-      "text": "给敌人装备，强制攻击。"
+      "text": "给敌人装备，强制攻击。",
+      "durability": 5
     },
     {
       "id": "v_man_in_sleeve",
@@ -1274,12 +1282,12 @@
       "id": "v_mirror_flower",
       "name": "镜花水月",
       "cost": 1,
-      "type": "soldier",
+      "type": "spell",
       "rarity": "epic",
       "keywords": [
         "复制"
       ],
-      "text": "本牌视为上张牌的复制。"
+      "text": "视为弃牌堆最顶部的牌（无论什么卡都可以视为），消耗同步为被视牌+1。"
     },
     {
       "id": "v_fiction_historian",
@@ -1300,7 +1308,9 @@
           "rare"
         ],
         "amount": 3
-      }
+      },
+      "hp": 3,
+      "attack": 2
     },
     {
       "id": "v_dragon_soul_mentor",
@@ -1677,7 +1687,8 @@
       "keywords": [
         "击中即死"
       ],
-      "text": "被击中即死。"
+      "text": "被击中即死。",
+      "durability": 2
     },
     {
       "id": "v_hydra",
@@ -1960,7 +1971,7 @@
       "rarity": "legendary",
       "faction": "机械",
       "hp": 5,
-      "attack": 3,
+      "attack": 13,
       "keywords": [
         "启动",
         "无视反击"
@@ -2152,7 +2163,8 @@
       "rarity": "rare",
       "faction": "武器",
       "slot": "weapon",
-      "text": "在手中时对目标造成2点伤害。"
+      "text": "在手中时对目标造成2点伤害。",
+      "durability": 1
     },
     {
       "id": "v_fusion",
@@ -3459,11 +3471,11 @@
     {
       "id": "v_b25_10",
       "name": "裂隙间隙",
-      "cost": 0,
-      "type": "soldier",
+      "cost": 10,
+      "type": "spell",
       "rarity": "legendary",
       "faction": "奥术",
-      "text": "获得1个额外回合",
+      "text": "获得1个额外回合：打出后结束回合，立即刷新结晶、抽2张并再次开始你的回合。",
       "keywords": [],
       "meta": {
         "group": 25
@@ -3806,7 +3818,7 @@
       "id": "v_b27_9",
       "name": "时波之刃阿斯塔波",
       "cost": 7,
-      "type": "equipment",
+      "type": "soldier",
       "rarity": "legendary",
       "text": "战吼：发现2枚时光里程碑，每枚造成4点伤害；技能：时波压缩，消耗2个结晶发射2枚时光导弹(20点伤害?)",
       "keywords": [
@@ -3814,7 +3826,6 @@
         "发现"
       ],
       "durability": 5,
-      "slot": "weapon",
       "meta": {
         "group": 27
       },
@@ -3826,7 +3837,9 @@
             "target": "unit_or_hero"
           }
         ]
-      }
+      },
+      "hp": 3,
+      "attack": 3
     },
     {
       "id": "v_b27_10",
@@ -4132,7 +4145,9 @@
       ],
       "meta": {
         "group": 29
-      }
+      },
+      "hp": 2,
+      "attack": 3
     },
     {
       "id": "v_b29_8",
