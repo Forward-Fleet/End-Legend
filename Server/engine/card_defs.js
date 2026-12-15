@@ -394,6 +394,7 @@ export const CARD_DEFS = {
   },
   'v_star_swarm': {
     triggers: { onKill:[{kind:'gainCrystalBox',amount:1}], onCrystalConvert:[{kind:'summonToken',tokenId:'v_star_egg',count:2}] },
+    skill: { cost:0, freq:1, name:'群星之卵', effects:[{kind:'convertCrystalBox'}] },
   },
   'v_active_sanctuary': {
     triggers: { onAttack:[{kind:'selfDormant'}] },
@@ -526,6 +527,7 @@ export const CARD_DEFS = {
   },
   'v_particle_blade': {
     slot:'weapon',
+    passive: { attackFullHpBonus:6 },
     triggers: { inHand:[{kind:'damage',amount:2,target:'enemy'}] },
   },
   'v_fusion': {

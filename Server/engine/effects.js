@@ -1040,6 +1040,17 @@ ctx.player.preferLowCostDraws=true; },
     }
     game.checkDeaths();
   },
+  convertCrystalBox(ctx, e) {
+    // 群星之怒：把 2 个结晶载荷转化为 2 个群星之卵（触发 onCrystalConvert）
+    const p=ctx.player;
+    const probe=ctx.game.makeInstance('v_star_egg');
+    if(probe.hp===null){ ctx.game.pushLog('群星之卵（token）卡表数据缺失，转化暂不可用。'); return; }
+    if((p.crystalBox||0) < 2){ ctx.game.pushLog('结晶载荷不足 2，无法转化。'); return; }
+    p.crystalBox -= 2;
+    if(p.crystal>p.crystalBox)p.crystal=p.crystalBox;
+    ctx.game.pushEvent('crystalConvert', { playerId:p.id });
+    if(ctx.source) ctx.game.trigger('onCrystalConvert', ctx.source, {});
+  },
   midasDouble(ctx, e) {
     // 金王米达斯：从此时起，结晶载荷、获得的终末结晶、消耗的终末结晶翻倍
     const p=ctx.player;

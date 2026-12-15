@@ -1532,8 +1532,14 @@ export class GameV {
           return { ok:false, error:'必须先攻击带嘲讽的单位' };
       }
     }
+    // 粒子束战刃：攻击满血士兵时伤害额外 +6（其被动 attackFullHpBonus）
+    let wdmg = w.attack || 0;
+    if (w.attackFullHpBonus && target.type === 'unit') {
+      const tu = this.cardInstance(target.instanceId);
+      if (tu && tu.hp === tu.maxHp) wdmg += w.attackFullHpBonus;
+    }
     this.pushEvent('attack', { attackerId: w.instanceId, target });
-    this.dealDamage({ amount: w.attack || 0, source: { type:'hero', playerId }, target, tags:{} });
+    this.dealDamage({ amount: wdmg, source: { type:'hero', playerId }, target, tags:{} });
     // 武器耐久 -1
     if (typeof w.durability === 'number') {
       w.durability -= 1;
@@ -1543,6 +1549,27 @@ export class GameV {
     if (target.type === 'hero') this.checkSecrets('heroAttacked', { playerId: target.playerId });
     p.heroAttackUsedThisTurn = true;
     this.checkDeaths();
+    return { ok:true };
+  }
+
+  // 粒子束战刃：在手中时对目标造成 2 点伤害（然后该卡进入弃牌堆）
+  particleBlade(playerId, instanceId, target) {
+    if (this.over || this.pending || this.pendingChoices.length) return { ok:false, error:'当前无法行动：请先完成待决选择' };
+    const p = this.players.find(x => x.id === playerId);
+    if (!p || !p.alive || p.id !== this.currentPlayer.id) return { ok:false, error:'现在不是你的回合' };
+    const inst = this.cardInstance(instanceId);
+    if (!inst || !p.hand.includes(instanceId)) return { ok:false, error:'手牌中没有这张卡' };
+    if (inst.defId !== 'v_particle_blade') return { ok:false, error:'这张牌不能这样使用' };
+    if (!target) return { ok:false, error:'没有目标' };
+    if (target.type === 'hero' && target.playerId === playerId) return { ok:false, error:'不能攻击自己' };
+    this.pushEvent('spellEffect', { playerId, instanceId, target });
+    this.dealDamage({ amount: 2, source: { type:'spell', playerId }, target, tags:{}, fromSpell: true });
+    p.hand = p.hand.filter(id => id !== instanceId);
+    p.handOrder = p.handOrder.filter(id => id !== instanceId);
+    this.discardCard(inst);
+    this.pushEvent('toDiscard', { instanceId });
+    this.checkDeaths();
+    this.enemyActions = (this.enemyActions || 0) + 1;
     return { ok:true };
   }
 
@@ -1753,6 +1780,7 @@ export class GameV {
         hp: hid ? null : inst.hp, armor: hid ? null : inst.armor,
         holyShield: hid ? null : inst.holyShield, resist: hid ? null : inst.resist,
         durability: inst.durability, cost: hid ? null : d.cost,
+        skill: hid ? null : (d.skill ? { cost: d.skill.cost||0, name: d.skill.name||'技能' } : null),
         keywords: hid ? [] : inst.keywords,
         canBeAttacked: d.type === 'building' ? false : (inst.stealth ? false : true),
       };

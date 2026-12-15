@@ -723,7 +723,8 @@ function render(){
   $('hand').innerHTML=(me?.hand||[]).map(inst=>{
     const d=cardDefs[inst.defId]||{};
     const can=state.current===myId&&!spectator&&!state.pending&&!state.choice&&!state.pendingChoice&&(me?.crystal??me?.mana??0)>=(d.cost??0);
-    return cardHtml(inst,can?`<button onclick="playCard('${inst.instanceId}')">打出</button>`:'');
+    const extra=(inst.defId==='v_particle_blade'&&state.current===myId&&!spectator&&!state.pending&&!state.choice&&!state.pendingChoice)?`<button onclick="beginParticleBlade('${inst.instanceId}')">手中发射</button>`:'';
+    return cardHtml(inst,(can?`<button onclick="playCard('${inst.instanceId}')">打出</button>`:'')+extra);
   }).join('');
   // pending
   const pend=state.pending;
@@ -764,7 +765,7 @@ function render(){
 function stripHtml(p,isMe){
   const heroTargetable=selectMode?.heroIds?.includes(p.id)?' targetable':'';
   const canAct=isMe&&!spectator&&state.current===myId;
-  const soldiers=p.soldiers.map(inst=>cardHtml(inst,canAct&&!inst.secretHidden?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`:'')).join('');
+  const soldiers=p.soldiers.map(inst=>cardHtml(inst,canAct&&!inst.secretHidden?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`+(inst.skill?`<button onclick="beginSkill('${inst.instanceId}',event)">技能 ${inst.skill.cost||0}</button>`:''):'')).join('');
   const buildings=p.buildings.map(inst=>cardHtml(inst,canAct&&!inst.secretHidden?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'')).join('');
   // 装备三槽：空时虚线占位，固定宽度，位置预留
   const slotNames={weapon:'武器',armor:'防具',mount:'坐骑'};
@@ -1167,6 +1168,25 @@ function confirmVictory(){
 function playCard(id){selectMode=null;send({type:'PreparePlay',instanceId:id})}
 function confirmChoice(i){const ch=state?.choice;if(!ch)return;if(ch.kind==='bottom_pick')send({type:'ConfirmPlay',choice:i});else{const t=ch.targets[i];if(t)send({type:'ConfirmPlay',target:t.type==='hero'?{type:'hero',playerId:t.playerId}:{type:'unit',instanceId:t.instanceId}})}selectMode=null}
 function resolvePendingChoice(i){if(!state?.pendingChoice)return;selectMode=null;send({type:'ResolveChoice',choiceIndex:i})}
+function beginParticleBlade(id){
+  if(!state||state.current!==myId||state.choice||state.pending||state.pendingChoice)return;
+  const unitIds=[],heroIds=[];
+  for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}
+  selectMode={action:{type:'ParticleBlade',instanceId:id},unitIds,heroIds};
+  $('choicePanel').style.display='block';
+  $('choicePanel').innerHTML='<b>粒子束战刃</b> 选择目标造成 2 点伤害。<button onclick="cancelSelect()">取消</button>';
+  applyTargetable();
+}
+function beginSkill(id,ev){
+  ev&&ev.stopPropagation();
+  if(!state||state.current!==myId||state.choice||state.pending||state.pendingChoice)return;
+  const unitIds=[],heroIds=[];
+  for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}
+  selectMode={action:{type:'UseSkill',instanceId:id},unitIds,heroIds};
+  $('choicePanel').style.display='block';
+  $('choicePanel').innerHTML='<b>技能</b> 点击高亮目标。<button onclick="cancelSelect()">取消</button>';
+  applyTargetable();
+}
 function beginHeroAttack(){
   if(!state||state.current!==myId||state.choice||state.pending||state.pendingChoice)return;
   const unitIds=[],heroIds=[];
