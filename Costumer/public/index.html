@@ -103,28 +103,48 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   pointer-events:none;
 }
 @keyframes singularityIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.14)}to{opacity:.30;transform:translate(-50%,-50%) scale(1)}}
-@keyframes singularityBreathe{0%,100%{opacity:.30;transform:translate(-50%,-50%) scale(1) rotate(0deg)}50%{opacity:.42;transform:translate(-50%,-50%) scale(1.04) rotate(6deg)}}
+@keyframes singularityBreathe{
+  0%{opacity:.30;transform:translate(-50%,-50%) scale(1) rotate(0deg)}
+  50%{opacity:.42;transform:translate(-50%,-50%) scale(1.04) rotate(5deg)}
+  100%{opacity:.30;transform:translate(-50%,-50%) scale(1) rotate(0deg)}
+}
 #intro.hide{opacity:0;pointer-events:none}
 /* 开场文字：与 Logo 同系的窄体几何字（Futura），逐字渐进 */
 #intro .en{
+  position:absolute;left:0;right:0;bottom:calc(50% + 26px);z-index:1;
+  display:flex;justify-content:center;
   opacity:0;transform:translateY(14px) scale(.98);
-  position:relative;z-index:1;display:flex;justify-content:center;
 }
 #intro .en img{
   width:min(720px,74vw);height:auto;
   filter:drop-shadow(0 0 26px rgba(255,255,255,.22));
 }
 #intro .en.show{animation:introIn 1.8s cubic-bezier(.16,.8,.2,1) forwards}
-#intro .rule{position:relative;z-index:1;width:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0}
+#intro .rule{
+  position:absolute;left:50%;top:50%;transform:translateX(-50%);z-index:1;
+  width:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0;
+}
 #intro .rule.show{animation:ruleGrow 1.2s ease forwards}
-#intro .zh{position:relative;z-index:1;font-size:clamp(18px,2.6vw,32px);letter-spacing:.72em;color:#cfd4dd;opacity:0;transform:translateY(10px)}
+#intro .zh{
+  position:absolute;left:0;right:0;top:calc(50% + 30px);z-index:1;text-align:center;
+  font-size:clamp(18px,2.6vw,32px);letter-spacing:.72em;color:#cfd4dd;opacity:0;transform:translateY(10px);
+}
 #intro .zh.show{animation:introIn 1.5s cubic-bezier(.16,.8,.2,1) forwards}
-#intro .team{position:relative;z-index:1;font-size:11px;letter-spacing:.5em;color:#5b6472;opacity:0}
+#intro .team{
+  position:absolute;left:0;right:0;top:calc(50% + 84px);z-index:1;text-align:center;
+  font-size:11px;letter-spacing:.5em;color:#5b6472;opacity:0;
+}
 #intro .team.show{animation:introIn 1.4s ease forwards}
-#intro .tense{position:relative;z-index:1;font-family:var(--mono);font-size:11px;letter-spacing:.32em;color:#3e4550;opacity:0}
+#intro .tense{
+  position:absolute;left:0;right:0;top:calc(50% + 120px);z-index:1;text-align:center;
+  font-family:var(--mono);font-size:11px;letter-spacing:.32em;color:#3e4550;opacity:0;
+}
 #intro .tense.show{animation:introIn 1.4s ease forwards}
 @keyframes introIn{to{opacity:1;transform:translateY(0)}}
-@keyframes ruleGrow{to{width:min(460px,62vw);opacity:.75}}
+@keyframes ruleGrow{
+  from{width:0;opacity:0;transform:translateX(-50%)}
+  to{width:min(460px,62vw);opacity:.75;transform:translateX(-50%)}
+}
 
 /* ── 屏幕 ───────────────────────────────────── */
 .screen{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:24px;position:relative}
@@ -437,16 +457,7 @@ let lastLogText='',logTimer=null;
   }
 })();
 
-/* 进场序列（window.replayIntro 供验收时重放） */
-window.replayIntro=()=>{
-  const el=document.getElementById('intro');
-  if(!el){
-    const d=document.createElement('div');d.id='intro';
-    d.innerHTML='<div class="en" id="introEn"><img src="intro-wordmark.png" alt="END LEGEND"></div><div class="rule" id="introRule"></div><div class="zh" id="introZh">终 末 传 说</div><div class="team" id="introTeam">前 进 舰 队</div><div class="tense" id="introTense">IT WILL HAVE BEEN</div>';
-    document.body.appendChild(d);
-  }
-  ['introEn','introRule','introZh','introTeam','introTense'].forEach(id=>{const x=document.getElementById(id);if(x)x.classList.add('show')});
-};
+/* 进场序列 */
 setTimeout(()=>$('introEn').classList.add('show'),260);
 setTimeout(()=>$('introRule').classList.add('show'),1260);
 setTimeout(()=>$('introZh').classList.add('show'),1700);
