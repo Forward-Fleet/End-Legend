@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">终末传说Online</string>
+    <string name="title_activity_main">终末传说Online</string>
+    <string name="package_name">com.qianjin.endlegend.online</string>
+    <string name="custom_url_scheme">com.qianjin.endlegend.online</string>
+</resources>

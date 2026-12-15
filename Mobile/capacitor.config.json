@@ -1,0 +1,10 @@
+{
+  "appId": "com.qianjin.endlegend.online",
+  "appName": "终末传说Online",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "iosScheme": "capacitor",
+    "cleartext": true
+  }
+}

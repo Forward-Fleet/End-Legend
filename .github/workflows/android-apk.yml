@@ -1,0 +1,42 @@
+name: Build Android APK (manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install deps
+        working-directory: Mobile
+        run: npm ci
+
+      - name: Sync web assets + Capacitor
+        working-directory: Mobile
+        run: |
+          node sync-web.mjs
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: Mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: end-legend-online-debug-apk
+          path: Mobile/android/app/build/outputs/apk/debug/*.apk

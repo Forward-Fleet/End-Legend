@@ -1,0 +1,23 @@
+{
+  "name": "end-legend-online-mobile",
+  "version": "27.0.0-beta",
+  "description": "终末传说 Online — 移动端（Capacitor 原生壳）",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync-web": "node sync-web.mjs",
+    "sync": "node sync-web.mjs && cap sync",
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "build:apk": "node sync-web.mjs && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

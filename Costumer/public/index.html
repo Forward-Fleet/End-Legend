@@ -206,7 +206,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   position:relative;transition:border-color .3s, box-shadow .3s;
 }
 .player-strip.active{border-color:rgba(255,255,255,.5);box-shadow:0 0 22px rgba(255,255,255,.06)}
-.player-strip .nm{font-weight:600;color:#fff;letter-spacing:.06em}
+.player-strip .pname{font-weight:600;color:#fff;letter-spacing:.06em}
 .zone-label{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.22em;margin:2px 0 1px;text-transform:uppercase}
 .equip-line{display:flex;align-items:center;gap:6px}
 .equip-line .zone-label{margin:0;flex:none}
@@ -292,7 +292,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   background:#000;color:#fff;font-size:11px;font-weight:700;
   display:flex;align-items:center;justify-content:center;font-family:var(--mono);z-index:2;
 }
-.card .nm{margin-left:22px;font-weight:700;font-size:11px;line-height:1.15;letter-spacing:.02em}
+.card .nm{margin-left:22px;font-weight:700;font-size:11px;line-height:1.15;letter-spacing:.02em;color:#0a0c11}
 .card .stat{font-family:var(--mono);font-size:9px;color:#3d4553;margin:3px 0 0}
 .card .txt{font-size:9px;line-height:1.35;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;color:#2a303a;
   scrollbar-width:thin;scrollbar-color:#7a8494 transparent;overscroll-behavior:contain;padding-right:2px}
@@ -819,7 +819,7 @@ function stripHtml(p,isMe){
             :`<div class="equip-slot">${slotNames[k]}</div>`;
   }).join('');
   return `<div class="player-strip ${p.id===state.current?'active':''}" data-player-id="${p.id}">
-    <div><span class="nm">${p.name}</span> · HP ${p.hp} · 手牌 ${p.handCount} · 结晶 ${p.crystal??p.mana}/${p.crystalBox??p.manaBox} ${p.alive?'':'[死亡]'}</div>
+    <div><span class="nm pname">${p.name}</span> · HP ${p.hp} · 手牌 ${p.handCount} · 结晶 ${p.crystal??p.mana}/${p.crystalBox??p.manaBox} ${p.alive?'':'[死亡]'}</div>
     <div class="hero-chip${heroTargetable}" data-hero-id="${p.id}">🛡 ${p.name}</div>
     <div class="equip-line"><span class="zone-label">装备</span><div class="equip-row">${eqRow}</div></div>
     <div class="zone-label">士兵</div><div class="unit-row">${soldiers}</div>
