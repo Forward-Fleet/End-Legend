@@ -198,7 +198,7 @@ footer a:hover{color:#fff}
       项目以 <b style="color:#fff;font-weight:500">Apache License 2.0</b> 开源。</p>
     <div class="stats">
       <div class="stat"><div class="v">382</div><div class="l">CARDS</div></div>
-      <div class="stat"><div class="v">153</div><div class="l">TESTS</div></div>
+      <div class="stat"><div class="v">272</div><div class="l">TESTS</div></div>
       <div class="stat"><div class="v">38</div><div class="l">ART SHEETS</div></div>
       <div class="stat"><div class="v">27.0</div><div class="l">VERSION</div></div>
     </div>
@@ -267,7 +267,7 @@ footer a:hover{color:#fff}
       <div class="cell"><div class="num">P / 02</div><h3>启动服务端</h3>
         <p>需要 Node.js 18+。在 Server 目录运行 <code style="font-family:var(--mono);color:#fff">npm install</code> 然后 <code style="font-family:var(--mono);color:#fff">npm start</code>。控制台会打印本机真实局域网 IP，无需自己查。</p></div>
       <div class="cell"><div class="num">P / 03</div><h3>创建房间</h3>
-        <p>先由服主在开服终端输入 <code style="font-family:var(--mono);color:#fff">start <房间号></code>（房间号随意）。未创建的房间玩家进入会提示不存在——避免乱填刷爆内存。终止对局也只能服主在终端 <code style="font-family:var(--mono);color:#fff">stop</code>。</p></div>
+        <p>先由服主在开服终端输入 <code style="font-family:var(--mono);color:#fff">start <房间号></code>（房间号随意）。未创建的房间玩家进入会提示不存在——避免乱填刷爆内存。服主可在终端用 <code style="font-family:var(--mono);color:#fff">stop 房间号</code> 终止对局（房间保留），或用 <code style="font-family:var(--mono);color:#fff">close 房间号</code> 彻底关闭房间。</p></div>
       <div class="cell"><div class="num">P / 04</div><h3>进入客户端</h3>
         <p>使用客户端请电脑端自行打包（参阅仓库页面的说明进行npm run dist）后找到客户端进入（移动端还在制作中，后续我们也可能直接在此官网上直接提供各个平台的下载按钮），网页版直接进入，填昵称、服务器地址和房间号，全员点击「准备」后才能开始对局。轮到你时点手牌的「打出」，需要选目标的法术会高亮合法目标；点己方士兵「攻击」再点敌方目标。</p></div>
       <div class="cell"><div class="num">P / 05</div><h3>两种客户端</h3>
@@ -286,13 +286,13 @@ footer a:hover{color:#fff}
       <div class="cell"><div class="num">T / 02</div><h3>状态视图过滤</h3>
         <p>全量状态同步 + per-player 视图过滤：自己手牌可见、他人手牌与牌库顺序隐藏；奥秘在敌方视角只见「可否被攻击」，内容完全隐藏。</p></div>
       <div class="cell"><div class="num">T / 03</div><h3>多房间与协议</h3>
-        <p>一台服务端可开多个房间，每房 2–10 人。ClientHello/ServerHello 握手，协议版本与游戏版本分离；版本不兼容明确拒绝。卡表在握手阶段下发。</p></div>
+        <p>一台服务端可开多个房间，每房 2–4 人。ClientHello/ServerHello 握手，协议版本与游戏版本分离；版本不兼容明确拒绝。卡表在握手阶段下发。</p></div>
       <div class="cell"><div class="num">T / 04</div><h3>安全机制</h3>
         <p>协议版本校验、子协议协商（end-legend.v1）、Origin 白名单、连接限流四重防护。WebSocket 不受同源策略约束，Origin 白名单是关键防线：非允许网页无法建立连接。</p></div>
       <div class="cell"><div class="num">T / 05</div><h3>事件驱动特效</h3>
         <p>摸牌飞入、出牌判定区、法术射线、攻击光束、死亡淡出等全部由服务端事件驱动。风怒逐下播放，每下独立反击，视觉与规则一致。</p></div>
       <div class="cell"><div class="num">T / 06</div><h3>测试保障</h3>
-        <p>153 项单元测试覆盖伤害链、攻击词条、资源系统、全量卡牌等；全量压力测试确保 382 张卡每张可打出、无抛错、无空转。</p></div>
+        <p>272 项单元测试覆盖伤害链、攻击词条、资源系统、全量卡牌等；全量压力测试确保 382 张卡每张可打出、无抛错、无空转。</p></div>
     </div>
     <div style="margin-top:34px;border:1px solid var(--line);padding:28px;background:rgba(255,255,255,.02)">
       <div style="font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--faint);margin-bottom:20px">PROJECT STRUCTURE</div>
