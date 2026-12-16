@@ -25,17 +25,25 @@ const PORT = Number(process.env.PORT || 25565);
 
 // ── 白名单（本地 whitelist.json） ──────────────────────────
 const WHITELIST_FILE = path.join(__dirname, 'whitelist.json');
-let whitelist = { names: [], uuids: [], blacklist: { names: [], uuids: [] } };
+let whitelist = { names: [], uuids: [], blacklist: { entries: [] } };
 try {
   if (fs.existsSync(WHITELIST_FILE)) {
     const w = JSON.parse(fs.readFileSync(WHITELIST_FILE, 'utf8'));
+    // 黑名单一条记录同时带 name + uuid（按任一 pardon 都整条解除）
+    let entries = Array.isArray(w.blacklist?.entries) ? w.blacklist.entries : [];
+    // 兼容旧格式 {names:[],uuids:[]}：迁移成 entries
+    if (!entries.length && w.blacklist && (w.blacklist.names?.length || w.blacklist.uuids?.length)) {
+      const seen = new Set();
+      for (const n of w.blacklist.names || []) { entries.push({ name: n, uuid: null }); seen.add(n); }
+      for (const u of w.blacklist.uuids || []) {
+        const hit = entries.find(e => e.uuid === u);
+        if (hit) hit.uuid = u; else entries.push({ name: null, uuid: u });
+      }
+    }
     whitelist = {
       names: Array.isArray(w.names) ? w.names : [],
       uuids: Array.isArray(w.uuids) ? w.uuids : [],
-      blacklist: {
-        names: Array.isArray(w.blacklist?.names) ? w.blacklist.names : [],
-        uuids: Array.isArray(w.blacklist?.uuids) ? w.blacklist.uuids : [],
-      },
+      blacklist: { entries },
     };
   }
 } catch (e) { console.log('[白名单] 读取失败：', e.message); }
@@ -76,7 +84,12 @@ function isWhitelisted({ name, uuid }) {
 function isBlacklisted({ uuid }) {
   if (!serverMode.online) return false;
   const u = String(uuid || '').toLowerCase();
-  return !!u && whitelist.blacklist.uuids.some(x => String(x).toLowerCase() === u);
+  return !!u && whitelist.blacklist.entries.some(e => e.uuid && String(e.uuid).toLowerCase() === u);
+}
+// 按名字匹配（ban 时只有名字、UUID 未知）→ 找到条目后补记 uuid
+function findBlacklistByName(name) {
+  const n = String(name || '').toLowerCase();
+  return whitelist.blacklist.entries.find(e => e.name && String(e.name).toLowerCase() === n) || null;
 }
 
 const rooms = new Map();
@@ -265,14 +278,14 @@ wss.on('connection', (ws) => {
         console.log(`[黑名单] 拒绝 ${joinName} (${onlineUuid}) 入房（房间 ${room.id}）`);
         return send(ws, { type: 'Error', code: 'BANNED', message: '你的账号已被本服务器封禁（UUID 在黑名单中），无法进入。' });
       }
-      // 若黑名单里只有名字（ban 时该玩家 UUID 未知）：登录后按名字匹配 → 自动补记 UUID 并拦截
-      if (serverMode.online && onlineUuid && whitelist.blacklist.names.some(x => String(x).toLowerCase() === joinName.toLowerCase())) {
-        if (!whitelist.blacklist.uuids.includes(onlineUuid)) {
-          whitelist.blacklist.uuids.push(onlineUuid);
-          saveWhitelist();
+      // 若黑名单里只有名字（ban 时该玩家 UUID 未知）：登录后按名字匹配 → 给同一条目补记 UUID 并拦截
+      if (serverMode.online && onlineUuid) {
+        const hit = findBlacklistByName(joinName);
+        if (hit) {
+          if (!hit.uuid) { hit.uuid = onlineUuid; saveWhitelist(); }
+          console.log(`[黑名单] 按名字匹配并补记 UUID：${joinName} (${onlineUuid})`);
+          return send(ws, { type: 'Error', code: 'BANNED', message: '你的账号已被本服务器封禁（UUID 在黑名单中），无法进入。' });
         }
-        console.log(`[黑名单] 按名字匹配并补记 UUID：${joinName} (${onlineUuid})`);
-        return send(ws, { type: 'Error', code: 'BANNED', message: '你的账号已被本服务器封禁（UUID 在黑名单中），无法进入。' });
       }
       // 白名单校验（在线按 UUID 或名字，离线按名字）
       if (!isWhitelisted({ name: joinName, uuid: onlineUuid })) {
@@ -569,7 +582,7 @@ process.stdin.on('data', chunk => {
         const val = line.trim().split(/\s+/).slice(1).join(' ').trim();
         if (!val) { console.log('[控制台] 用法：ban <名字|UUID>'); break; }
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
-        // 从当前房间玩家中尝试找到名字/UUID 对应关系（用于同时记录两者）
+        // 从当前房间玩家中尝试找到名字/UUID 对应关系（一条记录同时存 name 和 uuid）
         let name = isUuid ? null : val;
         let uuid = isUuid ? val : null;
         for (const r of rooms.values()) {
@@ -577,27 +590,31 @@ process.stdin.on('data', chunk => {
             if (isUuid ? m.uuid === val : m.name === val) { if (m.uuid) uuid = m.uuid; if (m.name) name = m.name; }
           }
         }
-        if (uuid && !whitelist.blacklist.uuids.includes(uuid)) whitelist.blacklist.uuids.push(uuid);
-        if (name && !whitelist.blacklist.names.includes(name)) whitelist.blacklist.names.push(name);
+        const entries = whitelist.blacklist.entries;
+        // 已存在同名或同 uuid 的条目 → 合并更新，而不是加两条
+        let ent = entries.find(e => (uuid && e.uuid === uuid) || (name && e.name === name));
+        if (!ent) { ent = { name: null, uuid: null }; entries.push(ent); }
+        if (name) ent.name = name;
+        if (uuid) ent.uuid = uuid;
         saveWhitelist();
-        console.log(`[控制台] 已加入黑名单：名字=${name || '—'} UUID=${uuid || '—'}（在线模式下按 UUID 拦截）`);
+        console.log(`[控制台] 已加入黑名单：${ent.name || '—'} / ${ent.uuid || '—'}（在线模式下按 UUID 拦截；pardon 名字或 UUID 都可解除）`);
         break;
       }
       case 'pardon': {
         const val = line.trim().split(/\s+/).slice(1).join(' ').trim();
         if (!val) { console.log('[控制台] 用法：pardon <名字|UUID>'); break; }
-        const n0 = whitelist.blacklist.names.length + whitelist.blacklist.uuids.length;
-        whitelist.blacklist.names = whitelist.blacklist.names.filter(x => x !== val);
-        whitelist.blacklist.uuids = whitelist.blacklist.uuids.filter(x => x !== val);
+        const before = whitelist.blacklist.entries.length;
+        const low = val.toLowerCase();
+        whitelist.blacklist.entries = whitelist.blacklist.entries.filter(e =>
+          !((e.name && String(e.name).toLowerCase() === low) || (e.uuid && String(e.uuid).toLowerCase() === low)));
         saveWhitelist();
-        const n1 = whitelist.blacklist.names.length + whitelist.blacklist.uuids.length;
-        console.log(n1 < n0 ? `[控制台] 已从黑名单解除：${val}` : `[控制台] 黑名单中没有：${val}`);
+        const after = whitelist.blacklist.entries.length;
+        console.log(after < before ? `[控制台] 已从黑名单解除：${val}` : `[控制台] 黑名单中没有：${val}`);
         break;
       }
       case 'banlist':
-        console.log(`[控制台] 黑名单（${serverMode.online ? '在线模式生效中' : '仅在线模式生效'}）：名字 ${whitelist.blacklist.names.length} 条，UUID ${whitelist.blacklist.uuids.length} 条`);
-        for (const n of whitelist.blacklist.names) console.log('  名字: ' + n);
-        for (const u of whitelist.blacklist.uuids) console.log('  UUID: ' + u);
+        console.log(`[控制台] 黑名单（${serverMode.online ? '在线模式生效中' : '仅在线模式生效'}）：${whitelist.blacklist.entries.length} 条`);
+        for (const e of whitelist.blacklist.entries) console.log(`  ${e.name || '—'} / ${e.uuid || '—'}`);
         break;
       case 'quit': console.log('服务器关闭中...'); server.close(() => process.exit(0)); break;
       default: console.log(`[控制台] 未知命令: ${op}（输入 help 查看命令）`);
