@@ -201,11 +201,11 @@ footer a:hover{color:#fff}
     <img class="auth-logo" src="assets/logo.png" alt="END LEGEND">
     <h1>注 册</h1>
     <div class="auth-sub">SIGN UP · 终末传说账号</div>
-    <form id="loginForm">
+    <form id="registerForm">
       <label>邮箱 / EMAIL</label>
       <input type="email" id="email" autocomplete="email" required placeholder="you@example.com">
       <label>密码 / PASSWORD</label>
-      <input type="password" id="password" autocomplete="new-password" required placeholder="••••••••">
+      <input type="password" id="password" autocomplete="new-password" required placeholder="••••••••（至少6位）">
       <button class="primary" type="submit" id="submitBtn">注 册</button>
     </form>
     <div class="auth-msg" id="msg"></div>
@@ -218,16 +218,18 @@ const $ = id => document.getElementById(id);
 const msg = (t, ok=false) => { const e=$('msg'); e.textContent=t; e.className='auth-msg'+(ok?' ok':''); };
 // 已登录直接跳「我的」
 getCurrentUser().then(u=>{ if(u) location.href='profile.html'; });
-$('loginForm').addEventListener('submit', async e=>{
+$('registerForm').addEventListener('submit', async e=>{
   e.preventDefault();
-  const btn=$('submitBtn'); btn.disabled=true; btn.textContent='登录中…'; msg('');
-  const { error } = await supabase.auth.signInWithPassword({
-    email: $('email').value.trim(), password: $('password').value
+  const pw=$('password').value;
+  if(pw.length<6){ msg('密码至少需要 6 位。'); return; }
+  const btn=$('submitBtn'); btn.disabled=true; btn.textContent='注册中…'; msg('');
+  const { data, error } = await supabase.auth.signUp({
+    email: $('email').value.trim(), password: pw
   });
-  btn.disabled=false; btn.textContent='登 录';
-  if(error){ msg('登录失败：'+error.message); return; }
-  msg('登录成功，正在跳转…', true);
-  setTimeout(()=>location.href='profile.html', 600);
+  btn.disabled=false; btn.textContent='注 册';
+  if(error){ msg('注册失败：'+error.message); return; }
+  if(data?.session){ msg('注册成功，正在跳转…', true); setTimeout(()=>location.href='profile.html', 600); }
+  else { msg('注册成功！请查收验证邮件，确认后即可登录。', true); }
 });
 // 星空
 (function(){const box=document.getElementById('stars');for(let i=0;i<120;i++){const s=document.createElement('div');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.animationDelay=(Math.random()*5)+'s';box.appendChild(s)}})();
