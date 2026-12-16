@@ -363,7 +363,12 @@ window.saveModal = async () => {
 $('modalBg').addEventListener('click',e=>{ if(e.target===$('modalBg')) closeModal(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
 
-window.doLogout = async () => { await signOut(); location.href='index.html'; };
+window.doLogout = async () => {
+  // 通知打开本页的游戏客户端：官网已退出 → 清掉本地登录态（避免幽灵登录）
+  try { if (window.opener) window.opener.postMessage({ type: 'EL_LOGOUT' }, '*'); } catch (e) {}
+  await signOut();
+  location.href='index.html';
+};
 
 getCurrentUser().then(async u=>{
   if(!u){ location.href='login.html'; return; }

@@ -22,7 +22,8 @@ export async function getCurrentUser() {
 }
 
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
+  // global：吊销 refresh token（所有会话），这样游戏客户端下次校验时会发现登录态已失效
+  const { error } = await supabase.auth.signOut({ scope: 'global' });
   return !error;
 }
 
