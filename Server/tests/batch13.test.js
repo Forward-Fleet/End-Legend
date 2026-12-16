@@ -34,7 +34,7 @@ test('第13批-黑骑士：战吼消灭嘲讽', () => {
   const g=g2(),p=g.players[0];const t=makeInstance('v_add_blackknight');g._index.set(t.instanceId,t);g.enterBattle(p,t,'placed');
   const taunt=put(g,'v_infantry','p2');taunt.taunt=true;
   g.trigger('battlecry',t,{target:{type:'unit',instanceId:taunt.instanceId}});
-  assert.equal(taunt.removed,true);
+  assert.ok(g.discard.includes(taunt));
 });
 
 test('第13批-骨化迅猛龙：复生+嘲讽+吸血', () => {

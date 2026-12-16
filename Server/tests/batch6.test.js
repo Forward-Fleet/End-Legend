@@ -57,6 +57,6 @@ test('第6批-掠食暴龙：战吼吃手牌士兵加攻', () => {
 test('第6批-热寂：消灭所有士兵+额外回合事件', () => {
   const g=g2(),p=g.players[0];const f=put(g,'v_infantry','p2');
   g.applyEffectList(p,[{kind:'destroyAll',scope:'all'},{kind:'extraTurn'}],null,null,0,true);
-  assert.equal(f.removed,true);
+  assert.ok(g.discard.includes(f));
   assert.ok(g.events.some(e=>e.type==='extraTurn'));
 });

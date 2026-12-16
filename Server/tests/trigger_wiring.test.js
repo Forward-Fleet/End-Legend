@@ -158,3 +158,43 @@ test('群星之卵：8/8 风怒，8 轮后移出自身并释放古神在上', ()
   assert.equal(!!g.ownerOf(egg),false);
   assert.equal(g.players[1].soldiers.length,0);
 });
+
+test('单体法术：d.effect 是数组也能弹选目标（火球术）', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const b=makeInstance('v_infantry');g._index.set(b.instanceId,b);g.enterBattle(o,b,'placed');b.hp=b.maxHp=10;
+  const c=makeInstance('v_fireball');g._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.crystal=99;
+  const r=g.preparePlay(p.id,c.instanceId);
+  assert.equal(r.needsChoice,true);
+  assert.ok(g.choice.targets.some(t=>t.instanceId===b.instanceId));
+  g.confirmPlay(p.id,{type:'unit',instanceId:b.instanceId});
+  assert.equal(b.hp,4);
+});
+
+test('消灭：进弃牌堆（不是移出对战）', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const b=makeInstance('v_infantry');g._index.set(b.instanceId,b);g.enterBattle(o,b,'placed');
+  g.resolveEffect(p,{kind:'destroy',target:'unit'},{type:'unit',instanceId:b.instanceId},null,0,true);
+  assert.ok(g.discard.includes(b));
+  assert.equal(!b.removed,true);
+  assert.ok(!o.soldiers.includes(b));
+});
+
+test('末日战役：只有己方没士兵时不会误杀对手士兵', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const b=makeInstance('v_infantry');g._index.set(b.instanceId,b);g.enterBattle(o,b,'placed');
+  g.applyEffectList(p,[{kind:'mutualAttackAll'}],null,null,0,true);
+  assert.ok(o.soldiers.includes(b));
+});
+
+test('冻结：3 轮次无法行动', () => {
+  const g=g2();const b=makeInstance('v_infantry');g._index.set(b.instanceId,b);g.enterBattle(g.players[1],b,'placed');b.frozen=3;
+  let blocked=0;
+  for(let i=0;i<8;i++){ if(g.currentPlayer.id==='p2'&&b.frozen>0)blocked++; g.endTurn(g.currentPlayer.id); }
+  assert.equal(blocked,3);
+});
+
+test('雪人 / 冰龙子嗣 token 存在；瓦雷利亚副本无战吼', () => {
+  const s=makeInstance('v_snowman'), d=makeInstance('v_ice_dragon'), p=makeInstance('v_dk_valeria_plain');
+  assert.ok(s.defId && d.hp===5 && d.attack===5);
+  assert.ok(!(p.keywords||[]).includes('战吼'));
+});

@@ -8,7 +8,8 @@ function put(g,id,owner='p1'){const i=makeInstance(id);g._index.set(i.instanceId
 test('第4批-斩杀：消灭1个士兵', () => {
   const g=g2(),p=g.players[0];const f=put(g,'v_infantry','p2');
   g.resolveEffect(p,{kind:'destroy',target:'unit'},{type:'unit',instanceId:f.instanceId},null,0,true);
-  assert.equal(f.removed,true);
+  assert.ok(!g.players[1].soldiers.includes(f));
+  assert.ok(g.discard.includes(f));
 });
 
 test('第4批-真言术破：只消灭受伤士兵', () => {
@@ -16,9 +17,9 @@ test('第4批-真言术破：只消灭受伤士兵', () => {
   const healthy=put(g,'v_infantry','p2');healthy.hp=healthy.maxHp;
   const hurt=put(g,'v_infantry','p2');hurt.hp=hurt.maxHp-1;
   g.resolveEffect(p,{kind:'destroy',onlyWounded:true,target:'unit'},{type:'unit',instanceId:healthy.instanceId},null,0,true);
-  assert.notEqual(healthy.removed,true);
+  assert.ok(g.players[1].soldiers.includes(healthy));
   g.resolveEffect(p,{kind:'destroy',onlyWounded:true,target:'unit'},{type:'unit',instanceId:hurt.instanceId},null,0,true);
-  assert.equal(hurt.removed,true);
+  assert.ok(g.discard.includes(hurt));
 });
 
 test('第4批-寒冰护体：奥秘触发获8护甲', () => {

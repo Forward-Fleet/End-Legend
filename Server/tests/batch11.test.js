@@ -66,5 +66,7 @@ test('第11批-自噬宿主：吃掉友军回7血', () => {
 test('第11批-感染：全体复生再消灭', () => {
   const g=g2(),p=g.players[0];const f=put(g,'v_infantry','p2');
   g.applyEffectList(p,[{kind:'giveAllReborn'},{kind:'destroyAll',scope:'all'}],null,null,0,true);
-  assert.ok(f.reborn);
+  assert.ok(g.players[1].soldiers.includes(f));
+  assert.equal(f.hp,f.maxHp);
+  assert.equal(f.reborn,false);
 });

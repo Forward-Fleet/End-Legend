@@ -45,7 +45,7 @@ test('第2批-活化纪念碑：圣盾+复生', () => {
 test('第2批-末日预言者：回合开始消灭所有士兵', () => {
   const g=g2();const d=put(g,'v_doom_sayer');const f=put(g,'v_infantry','p2');
   g.trigger('turnStart',d,{});
-  assert.equal(f.removed||false,true);
+  assert.ok(g.discard.includes(f));
 });
 
 test('第2批-火球术：造成6伤害', () => {

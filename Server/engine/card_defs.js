@@ -57,7 +57,7 @@ export const CARD_DEFS = {
     passive: { sweep:1, overload:2, holyShield:1 }, // 横扫I、过载2、圣盾
   },
   'v_ice_shape': {
-    effect: [{ kind:'transformToSnowman' }], // X=X手牌数
+    effect: [{ kind:'transformToSnowman', target:'unit' }], // X=X手牌数
   },
   'v_iaigiri': {
     // 武器技能：消耗 3 结晶，对 1 个士兵造成 5 点伤害；每回合限一次。
@@ -294,8 +294,9 @@ export const CARD_DEFS = {
   },
   'v_dk_valeria': {
     passive: { holyShield:1 },
-    triggers: { battlecry:[{kind:'addToDeck',tokenId:'v_dk_valeria',amount:3,top:true}] },
+    triggers: { battlecry:[{kind:'addToDeck',tokenId:'v_dk_valeria_plain',amount:3,top:true}] },
   },
+  'v_dk_valeria_plain': { passive: { holyShield:1 } }, // 瓦雷利亚放进牌库的副本：只有圣盾，没有战吼（防止无限召唤）
   'v_midas': {
     triggers: { battlecry:[{ kind:'midasDouble' }] },
   },

@@ -172,6 +172,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .login-card .field label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
 .login-card .epigraph{font-family:var(--serif);font-size:12px;color:#565d6a;line-height:1.9;margin-top:22px;font-style:italic}
 .footer{font-family:var(--mono);color:#2f3540;font-size:10px;letter-spacing:.14em;text-align:center;padding:12px}
+.arena-foot{font-family:var(--mono);color:#2f3540;font-size:9px;letter-spacing:.12em;text-align:center;padding:2px 0 0;pointer-events:none;flex-shrink:0;line-height:1.4}
 
 #lobby .players{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 .player-chip{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:2px;padding:8px 16px;font-size:13px;font-family:var(--mono)}
@@ -294,7 +295,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 }
 .card .nm{margin-left:22px;font-weight:700;font-size:11px;line-height:1.15;letter-spacing:.02em;color:#0a0c11}
 .card .stat{font-family:var(--mono);font-size:9px;color:#3d4553;margin:3px 0 0}
-.card .txt{font-size:9px;line-height:1.35;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;color:#2a303a;
+.card .txt{font-size:9px;line-height:1.35;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;color:#2a303a;touch-action:pan-y;
   scrollbar-width:thin;scrollbar-color:#7a8494 transparent;overscroll-behavior:contain;padding-right:2px}
 .card .txt::-webkit-scrollbar{width:4px}
 .card .txt::-webkit-scrollbar-thumb{background:rgba(0,0,0,.35);border-radius:2px}
@@ -310,6 +311,9 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .card.secret-face{background:linear-gradient(165deg,#15171d,#07080b);border-color:rgba(255,255,255,.35);color:#e8ecf2;cursor:pointer}
 .card.secret-face .txt{color:#8b93a1}
 
+#equipPopup{position:fixed;z-index:610;display:none}
+#equipPopup .card{zoom:1.25}
+.unit-row .card.secret-face{cursor:pointer}
 /* 特效层 */
 #fxLayer{position:fixed;inset:0;pointer-events:none;z-index:500}
 .fx-card{position:absolute;width:var(--cardW);height:var(--cardH);transition:transform 1.05s cubic-bezier(.25,.6,.25,1),opacity .9s;will-change:transform,opacity}
@@ -499,13 +503,13 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
       </div>
       <div class="seat-layer" id="seatLayer"></div>
       </div>
+      <div class="arena-foot">© 2026 前进舰队 ｜ 沧海四象开发 ｜ Apache 2.0 Licensed</div>
       <div class="handzone">
         <h4 id="myInfo"></h4>
         <div id="hand"></div>
       </div>
     </div>
     <div class="logbox" id="log"></div>
-    <div class="footer" style="position:fixed;right:10px;bottom:8px;z-index:100">© 2026 前进舰队 ｜ 沧海四象开发 ｜ Apache 2.0 Licensed</div>
   </div>
 </div>
 
@@ -528,6 +532,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
   </div>
 </div>
 
+<div id="equipPopup"></div>
 <div id="fxLayer"></div>
 
 <script>
@@ -749,17 +754,55 @@ function cardHtml(inst,actions=''){
 function backHtml(){return `<div class="cardback"><img src="logo.png" alt=""></div>`}
 /* 自己盖上的奥秘：背面 → 点击翻过来看（再点翻回去） */
 let secretPreview=new Set();
+let secretFlipTimers={};
 function secretBackHtml(inst,clickable){
   return `<div class="card secret-face" data-instance-id="${inst.instanceId}"${clickable?` onclick="toggleSecretPreview(event,'${inst.instanceId}')" title="点击翻看"`:''}>${backHtml()}</div>`;
 }
+function secretFrontHtml(inst){
+  const html=cardHtml(inst,'');
+  return html.replace('<div class="',`<div onclick="toggleSecretPreview(event,'${inst.instanceId}')" style="cursor:pointer" class="`);
+}
+let equipOpen=null,equipTimer=null;
+function closeEquipDetail(){
+  if(equipTimer){clearTimeout(equipTimer);equipTimer=null;}
+  const el=document.getElementById('equipPopup'); if(el){el.style.display='none';el.innerHTML='';}
+  equipOpen=null;
+}
+function showEquipDetail(ev,id){
+  ev&&ev.stopPropagation();
+  if(equipOpen===id){ closeEquipDetail(); return; }
+  let inst=null;
+  for(const p of state.players){ for(const v of Object.values(p.equipment||{})) if(v&&v.instanceId===id) inst=v; }
+  if(!inst) return;
+  const pop=document.getElementById('equipPopup');
+  pop.innerHTML=cardHtml(inst,'');
+  pop.style.display='block';
+  const r=ev.currentTarget.getBoundingClientRect();
+  let left=Math.max(6,Math.min(innerWidth-240,r.left-20));
+  let top=r.top-150; if(top<8) top=r.bottom+8;
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+  equipOpen=id;
+  if(equipTimer)clearTimeout(equipTimer);
+  equipTimer=setTimeout(closeEquipDetail,5000);
+}
+document.addEventListener('click',e=>{
+  if(equipOpen&&!e.target.closest('#equipPopup')&&!e.target.closest('.equip-slot')) closeEquipDetail();
+});
+function secretFlipAnim(id){
+  const el=elOf(id);
+  if(el&&el.animate) el.animate([{transform:'scaleX(0)',opacity:.35},{transform:'scaleX(1)',opacity:1}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'});
+}
 function toggleSecretPreview(ev,id){
   ev&&ev.stopPropagation();
-  if(secretPreview.has(id)) secretPreview.delete(id); else secretPreview.add(id);
-  render();
-  const el=elOf(id);
-  if(el&&el.animate){
-    el.animate([{transform:'scaleX(0)',opacity:.35},{transform:'scaleX(1)',opacity:1}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'});
+  if(secretFlipTimers[id]){clearTimeout(secretFlipTimers[id]);delete secretFlipTimers[id];}
+  if(secretPreview.has(id)) secretPreview.delete(id);
+  else {
+    secretPreview.add(id);
+    // 正面朝上 10 秒没再点 → 自动翻回
+    secretFlipTimers[id]=setTimeout(()=>{ delete secretFlipTimers[id]; if(secretPreview.has(id)){ secretPreview.delete(id); render(); secretFlipAnim(id); } }, 10000);
   }
+  render();
+  secretFlipAnim(id);
 }
 
 /* ============ 主渲染 ============ */
@@ -846,7 +889,7 @@ function stripHtml(p,isMe){
   const zoneCard=(inst,actions)=>{
     const ownSecret=isMe&&(inst.keywords||[]).includes('奥秘')&&!inst.secretRevealed;
     if(ownSecret&&!secretPreview.has(inst.instanceId)) return secretBackHtml(inst,true);
-    if(ownSecret) return cardHtml(inst,'');
+    if(ownSecret) return secretFrontHtml(inst);
     return cardHtml(inst,actions);
   };
   const soldiers=p.soldiers.map(inst=>zoneCard(inst,sActions(inst))).join('');
@@ -855,7 +898,7 @@ function stripHtml(p,isMe){
   const slotNames={weapon:'武器',armor:'防具',mount:'坐骑'};
   const eqRow=['weapon','armor','mount'].map(k=>{
     const v=p.equipment?.[k];
-    return v?`<div class="equip-slot filled" title="${v.name||cardDefs[v.defId]?.name||''}">${v.name||cardDefs[v.defId]?.name||'装备'}</div>`
+    return v?`<div class="equip-slot filled" title="${v.name||cardDefs[v.defId]?.name||''}" onclick="showEquipDetail(event,'${v.instanceId}')">${v.name||cardDefs[v.defId]?.name||'装备'}</div>`
             :`<div class="equip-slot">${slotNames[k]}</div>`;
   }).join('');
   return `<div class="player-strip ${p.id===state.current?'active':''}" data-player-id="${p.id}">
@@ -1294,6 +1337,15 @@ function beginHeroAttack(){
 function beginAttack(id,ev){ev.stopPropagation();if(!state||state.current!==myId||state.choice||state.pending)return;const unitIds=[],heroIds=[];for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}selectMode={action:{type:'Attack',attackerId:id},unitIds,heroIds};$('choicePanel').style.display='block';$('choicePanel').innerHTML=`<b>攻击</b> 点击高亮的敌方目标。<button onclick="cancelSelect()">取消</button>`;applyTargetable()}
 function beginUse(id,ev){ev.stopPropagation();if(!state||state.current!==myId||state.choice||state.pending)return;const unitIds=[],heroIds=[];for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}selectMode={action:{type:'UseBuilding',instanceId:id},unitIds,heroIds};$('choicePanel').style.display='block';$('choicePanel').innerHTML=`<b>使用建筑</b> 点击高亮的敌方目标。<button onclick="cancelSelect()">取消</button>`;applyTargetable()}
 function cancelSelect(){if(state?.choice)send({type:'CancelPlay'});selectMode=null;$('choicePanel').style.display='none';applyTargetable()}
+/* 座位区卡片文字区滚轮：直接滚文本，不让 .unit-row 的横向滚动抢走 */
+document.addEventListener('wheel',e=>{
+  const t=e.target&&e.target.closest?e.target.closest('.unit-row .card .txt'):null;
+  if(t&&t.scrollHeight>t.clientHeight){
+    const before=t.scrollTop;
+    t.scrollTop+=e.deltaY;
+    if(t.scrollTop!==before){e.preventDefault();e.stopPropagation();}
+  }
+},{passive:false});
 document.addEventListener('click',e=>{
   if(!selectMode||!state)return;
   const hero=e.target.closest('.hero-chip'),card=e.target.closest('.card');let target=null;

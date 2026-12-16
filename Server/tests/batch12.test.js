@@ -8,7 +8,7 @@ function put(g,id,owner='p1'){const i=makeInstance(id);g._index.set(i.instanceId
 test('第12批-陶片放逐：随机消灭一个士兵', () => {
   const g=g2(),p=g.players[0];const f=put(g,'v_infantry','p2');
   g.resolveEffect(p,{kind:'destroyRandom'},null,null,0,true);
-  assert.equal(f.removed,true);
+  assert.ok(g.discard.includes(f));
 });
 
 test('第12批-天谴斗士：双层圣盾', () => {

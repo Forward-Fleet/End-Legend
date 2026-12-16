@@ -6087,6 +6087,42 @@
         "风怒"
       ],
       "text": "风怒。在场上存活 8 轮后（未被沉默则不论经由何种方式存活均计数），将自身移出对战，并释放一次「古神在上」。"
+    },
+    {
+      "id": "v_snowman",
+      "name": "雪人",
+      "cost": 0,
+      "type": "token",
+      "rarity": "special",
+      "hp": 0,
+      "attack": 0,
+      "keywords": [],
+      "text": "由「冰雪化形」变成的雪人：X 血 X 攻（X 为施放者手牌数）。"
+    },
+    {
+      "id": "v_ice_dragon",
+      "name": "冰龙子嗣",
+      "cost": 0,
+      "type": "token",
+      "rarity": "special",
+      "hp": 5,
+      "attack": 5,
+      "keywords": [],
+      "text": "5 血 5 攻的冰龙子嗣。"
+    },
+    {
+      "id": "v_dk_valeria_plain",
+      "name": "天启·死亡骑士瓦雷利亚",
+      "cost": 5,
+      "type": "soldier",
+      "rarity": "legendary",
+      "faction": "亡灵",
+      "hp": 5,
+      "attack": 5,
+      "keywords": [
+        "圣盾"
+      ],
+      "text": "圣盾。"
     }
   ]
 }

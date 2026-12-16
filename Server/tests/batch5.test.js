@@ -47,7 +47,7 @@ test('第5批-死亡之翼：弃手牌+消灭所有士兵', () => {
   const g=g2(),p=g.players[0];const d=put(g,'v_deathwing');const f=put(g,'v_infantry','p2');
   g.trigger('battlecry',d,{});
   assert.equal(p.hand.length,0);
-  assert.equal(f.removed,true);
+  assert.ok(g.discard.includes(f));
 });
 
 test('第5批-碾压墙：消灭攻击最高和最后', () => {
@@ -55,6 +55,6 @@ test('第5批-碾压墙：消灭攻击最高和最后', () => {
   const a=put(g,'v_infantry','p2');a.attack=5;
   const b=put(g,'v_infantry','p2');b.attack=1;
   g.applyEffectList(p,[{kind:'destroyHighestAttack'},{kind:'destroyLast'}],null,null,0,true);
-  assert.equal(a.removed,true);
-  assert.equal(b.removed,true);
+  assert.ok(g.discard.includes(a));
+  assert.ok(g.discard.includes(b));
 });

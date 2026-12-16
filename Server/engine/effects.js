@@ -95,7 +95,7 @@ export const EFFECT_HANDLERS = {
   // —— 状态 ——
   freeze(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
-    if(i) i.frozen=(e.turns||1);
+    if(i) i.frozen=(e.turns||3);   // 冻结: 3 轮次无法行动
   },
   silence(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
@@ -193,8 +193,7 @@ export const EFFECT_HANDLERS = {
     if(e.onlyTaunt&&!i.taunt)return;
     if(e.onlyWounded&&i.hp>=i.maxHp)return;
     if(e.maxHp!==undefined&&i.hp>=e.maxHp)return;
-    ctx.game.instantKill(i);
-    ctx.game.pushEvent('remove',{instanceId:i.instanceId});
+    ctx.game.destroyUnit(i);
   },
   destroyAll(ctx, e) {
     for(const pl of ctx.game.players){
@@ -203,7 +202,7 @@ export const EFFECT_HANDLERS = {
         if(e.scope==='friendly'&&pl.id!==ctx.player.id)continue;
         // filter：如 'hp<3'
         if(e.filter==='hp<3' && s.hp>=3) continue;
-        ctx.game.instantKill(s);ctx.game.pushEvent('remove',{instanceId:s.instanceId});
+        ctx.game.destroyUnit(s);
       }
     }
     ctx.game.checkDeaths();
@@ -255,9 +254,13 @@ export const EFFECT_HANDLERS = {
   },
   transformToSnowman(ctx, e) {
     const n = ctx.player.hand.length;
-    // 找一个己方战场单位变形；无则由法术本身生成
-    const i = ctx.game.cardInstance(ctx.target?.instanceId) || ctx.source;
-    if (i && i.hp!==undefined) { i.hp=i.maxHp=n; i.attack=i.baseAttack=n; i.keywords=[]; }
+    const i = ctx.game.cardInstance(ctx.target?.instanceId);
+    if (!i) return;
+    // 变成雪人 token：X 血 X 攻（X=手牌数），清掉原词条
+    i.defId='v_snowman';
+    i.hp=i.maxHp=Math.max(1,n); i.attack=i.baseAttack=n;
+    i.keywords=[]; i.taunt=false; i.holyShield=0; i.resist=0; i.reborn=false;
+    ctx.game.pushEvent('reveal',{instanceId:i.instanceId});
   },
   silenceAll(ctx, e) {
     // 沉默：移除全部词条；若带 duration，则记录"本轮次内不得恢复词条"的持续状态。
@@ -410,7 +413,7 @@ export const EFFECT_HANDLERS = {
   },
   selfDestruct(ctx, e) {
     const i=ctx.game.cardInstance(ctx.source?.instanceId);
-    if(i){ctx.game.instantKill(i);ctx.game.pushEvent('remove',{instanceId:i.instanceId});}
+    if(i){ctx.game.destroyUnit(i);}
   },
   // 被动标记（由引擎相应时机处理）
   thenGrantPoison(ctx,e){ if(ctx.source)ctx.source.poisonOnHit=true; },
@@ -512,9 +515,11 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
     if(i){const o=ctx.game.ownerOf(i);if(o){o.soldiers=o.soldiers.filter(s=>s!==i);o.hand.push(i.instanceId);o.handOrder.push(i.instanceId);i.costOverride=Math.max(0,(ctx.game.getDef(i).cost||0)-(e.amount||0));}}
   },
   mutualAttackAll(ctx, e) {
-    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    // 末日战役：双方士兵互相攻击（只配对不同玩家的士兵；没有己方士兵就什么都不发生）
+    const all=ctx.game.players.flatMap(p=>p.soldiers.map(s=>({s,owner:p.id})));
     for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
-      const a=all[i],b=all[j];
+      if(all[i].owner===all[j].owner) continue;
+      const a=all[i].s,b=all[j].s;
       ctx.game.dealDamage({amount:a.attack||0,source:{type:'unit',instanceId:a.instanceId},target:{type:'unit',instanceId:b.instanceId},tags:{counter:true},fromSpell:true});
       ctx.game.dealDamage({amount:b.attack||0,source:{type:'unit',instanceId:b.instanceId},target:{type:'unit',instanceId:a.instanceId},tags:{counter:true},fromSpell:true});
     }
@@ -546,11 +551,11 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
   },
   destroyHighestAttack(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers).sort((a,b)=>(b.attack||0)-(a.attack||0));
-    if(foes[0]){ctx.game.instantKill(foes[0]);ctx.game.pushEvent('remove',{instanceId:foes[0].instanceId});}
+    if(foes[0]){ctx.game.destroyUnit(foes[0]);}
   },
   destroyLast(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
-    if(foes.length){ctx.game.instantKill(foes.at(-1));ctx.game.pushEvent('remove',{instanceId:foes.at(-1).instanceId});}
+    if(foes.length){ctx.game.destroyUnit(foes.at(-1));}
   },
   // 被动语义标记
   dieOnHit(ctx, e) { if(ctx.source)ctx.source.dieOnHit=true; }, poisonPassive(ctx, e) { if(ctx.source&&!ctx.source.keywords.includes('剧毒'))ctx.source.keywords.push('剧毒'); }, ignoreCounter(ctx, e) { if(ctx.source)ctx.source.ignoreCounter=true; }, massive(ctx, e) { if(ctx.source)ctx.source.massive=true; },
@@ -592,7 +597,7 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
   },
   selfDestroy(ctx, e) {
     const i=ctx.game.cardInstance(ctx.source?.instanceId);
-    if(i){if(e.buffBefore){i.hp+=(e.buffBefore.hp||0);i.maxHp+=(e.buffBefore.hp||0);i.attack+=(e.buffBefore.attack||0);}ctx.game.instantKill(i);}
+    if(i){if(e.buffBefore){i.hp+=(e.buffBefore.hp||0);i.maxHp+=(e.buffBefore.hp||0);i.attack+=(e.buffBefore.attack||0);}ctx.game.destroyUnit(i);}
   },
   attackAllEnemies(ctx, e) {
     const src=ctx.game.cardInstance(ctx.source?.instanceId);
@@ -712,7 +717,7 @@ ctx.player.preferLowCostDraws=true; },
   addSoldierSlot(ctx, e) { ctx.player.maxSoldiers=(ctx.player.maxSoldiers||ctx.game.config.maxSoldiers)+1; },
   freezeCount(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
-    for(let k=0;k<Math.min(e.count||2,foes.length);k++)foes[k].frozen=1;
+    for(let k=0;k<Math.min(e.count||2,foes.length);k++)foes[k].frozen=3;
     if(ctx.target)ctx.game.dealDamage({amount:e.amount||3,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
   },
   summonCostSum(ctx, e) {
@@ -758,7 +763,7 @@ ctx.player.preferLowCostDraws=true; },
   returnAllSoldiersAndHand(ctx, e) {
     for(const pl of ctx.game.players)for(const s of [...pl.soldiers]){pl.soldiers=pl.soldiers.filter(x=>x!==s);pl.hand.push(s.instanceId);pl.handOrder.push(s.instanceId);}
   },
-  selfRemove(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){ctx.game.instantKill(i);ctx.game.pushEvent('remove',{instanceId:i.instanceId});} },
+  selfRemove(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){ctx.game.destroyUnit(i);} },
   rewindDeckTop(ctx, e) { ctx.game.deck=ctx.game.shuffle(ctx.game.deck); },
   randomDamageTarget3(ctx, e) {
     const all=ctx.game.players.flatMap(p=>p.soldiers);
@@ -810,11 +815,11 @@ ctx.player.preferLowCostDraws=true; },
   lockAttack(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i)i.attack=e.value||33550337; },
   freezeAndBurst(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
-    if(i){i.frozen=1;i.burstOnThaw=(i.maxHp-i.hp);}
+    if(i){i.frozen=3;i.burstOnThaw=(i.maxHp-i.hp);}
   },
   destroyOneEnemy(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
-    if(foes.length){const t=foes[Math.floor(ctx.game.rng()*foes.length)];ctx.game.instantKill(t);ctx.game.pushEvent('remove',{instanceId:t.instanceId});}
+    if(foes.length){const t=foes[Math.floor(ctx.game.rng()*foes.length)];ctx.game.destroyUnit(t);}
   },
   removeDeckTop(ctx, e) {
     // 牌库是公用的、无归属：从公共牌库顶移除 N 张（移出对战，不进弃牌堆）。
@@ -842,7 +847,7 @@ ctx.player.preferLowCostDraws=true; },
     if(dead){ctx.game.discard=ctx.game.discard.filter(c=>c!==dead);ctx.game.enterBattle(ctx.player,dead,'summoned');}
   },
   freezeAllEnemies(ctx, e) {
-    for(const p of ctx.game.players)if(p.id!==ctx.player.id)for(const s of p.soldiers)s.frozen=1;
+    for(const p of ctx.game.players)if(p.id!==ctx.player.id)for(const s of p.soldiers)s.frozen=3;
   },
   turnDeathToZombie(ctx, e) {
     // 回合结束时，将本轮次内所有死亡士兵转化为 3/3 带嘲讽的尸鬼（无法被士兵选中）。
@@ -955,7 +960,7 @@ ctx.player.preferLowCostDraws=true; },
   },
   destroyRandom(ctx, e) {
     const all=ctx.game.players.flatMap(p=>p.soldiers);
-    if(all.length){const t=all[Math.floor(ctx.game.rng()*all.length)];ctx.game.instantKill(t);ctx.game.pushEvent('remove',{instanceId:t.instanceId});}
+    if(all.length){const t=all[Math.floor(ctx.game.rng()*all.length)];ctx.game.destroyUnit(t);}
   },
   discoverOrTakeAll(ctx, e) {
     const cards=ctx.game.deck.filter(c=>ctx.game.getDef(c).type==='soldier').slice(0,e.count||3);
@@ -1012,7 +1017,7 @@ ctx.player.preferLowCostDraws=true; },
   noDrawTurns(ctx, e) { ctx.player.noDrawFlag=true;ctx.player.noDrawUntil=ctx.game.round+(e.turns||2); },
   destroyFriendly(ctx, e) {
     for(let k=0;k<(e.count||2)&&ctx.player.soldiers.length;k++){
-      const s=ctx.player.soldiers[0];ctx.game.instantKill(s);ctx.game.pushEvent('remove',{instanceId:s.instanceId});
+      const s=ctx.player.soldiers[0];ctx.game.destroyUnit(s);
     }
     ctx.game.checkDeaths();
   },
@@ -1055,8 +1060,7 @@ ctx.player.preferLowCostDraws=true; },
     let killed=0;
     for(const pl of game.players){
       for(const s of [...pl.soldiers]){
-        game.instantKill(s);
-        game.pushEvent('remove',{instanceId:s.instanceId});
+        game.destroyUnit(s);
         killed++;
       }
     }
@@ -1145,7 +1149,7 @@ ctx.player.preferLowCostDraws=true; },
     // 灰烬使徒：把双方手牌与自己的士兵融为灰烬
     for (const id of [...ctx.player.hand]) ctx.game.discardCard(ctx.game.cardInstance(id));
     ctx.player.hand = []; ctx.player.handOrder = [];
-    for (const s of [...ctx.player.soldiers]) { ctx.game.instantKill(s); ctx.game.pushEvent('remove',{instanceId:s.instanceId}); }
+    for (const s of [...ctx.player.soldiers]) { ctx.game.destroyUnit(s); }
     ctx.game.checkDeaths();
   },
   opponentNoDrawForever(ctx, e) {

@@ -209,6 +209,18 @@ export class GameV {
       this.pendingChoices.splice(idx, 1);
       this.pushEvent('choiceResolved', { playerId, kind: choice.kind, index: numericIndex, label: option.label || '' });
       const source = choice.sourceInstanceId ? this.cardInstance(choice.sourceInstanceId) : null;
+      // 「先选选项 → 再选目标」：分支效果需要目标但还没有目标时，先挂起等玩家点目标
+      if (!choice.target) {
+        const tk = this.effectsTargetKind(option.effects || [], (source ? def(source).text : '') || '');
+        if (tk) {
+          const targets = this.validTargets(player, tk);
+          if (targets.length) {
+            this.choice = { playerId, kind:'target', cardName: choice.cardName || '', targets,
+              pendingOption: { effects: option.effects || [], source, isSpell: !!choice.isSpell, bonus: choice.bonus || 0, rest: choice.continuation || null, choice: numericIndex } };
+            return { ok:true };
+          }
+        }
+      }
       // 先执行选中的分支；分支若再次暂停，它会把自身后续和原续演合并。
       const branchResult = this.continuePending({ playerId, effects: option.effects || [], source, target: choice.target || null, isSpell: !!choice.isSpell, bonus: choice.bonus || 0 }, { choice: numericIndex });
       if (branchResult?.paused && choice.continuation) {
@@ -607,6 +619,12 @@ export class GameV {
   }
 
   instantKill(inst) { inst.instantKilled=true; this.removeCard(inst); this.stripFromZones(inst); }
+  // 消灭：视同秒杀（无视护盾/免疫等防御），但走死亡流程 → 进弃牌堆（可触发亡语）
+  destroyUnit(inst) {
+    if (!inst) return;
+    inst.hp = 0;
+    this.checkDeaths();
+  }
 
   // ============ 死亡分支 ============
   checkDeaths() {
@@ -718,20 +736,23 @@ export class GameV {
     return null; // hero / self 之类不需要玩家选
   }
 
+  // 给定效果列表，判断是否有需要玩家选目标的效果；返回 kind 或 null
+  effectsTargetKind(list, text = '') {
+    for (const e of list || []) {
+      if (!e || !e.target || e.target === 'self' || e.target === 'hero') continue;
+      const k = this.normalizeTargetKind(e.target, text);
+      if (k) return k;
+    }
+    return null;
+  }
+
   // 战吼是否需要玩家选目标；需要则返回目标 kind（null = 不需要）
+  // 抉择类不在这里预选：先在 resolveChoice 选选项，之后再对需要的分支选目标。
   battlecryTargetKind(inst) {
     const d = def(inst);
     const list = d.triggers?.battlecry || [];
     for (const e of list) {
-      if (e.kind === 'choice') {
-        for (const opt of e.options || []) for (const sub of opt.effects || []) {
-          if (sub.target && sub.target !== 'self' && sub.target !== 'hero') {
-            const k = this.normalizeTargetKind(sub.target, d.text || '');
-            if (k) return k;
-          }
-        }
-        continue;
-      }
+      if (e.kind === 'choice') continue;
       if (e.kind === 'dormantTarget') return 'unit';
       if (e.target && e.target !== 'self' && e.target !== 'hero') {
         const k = this.normalizeTargetKind(e.target, d.text || '');
@@ -833,12 +854,18 @@ export class GameV {
       this.choice = { playerId, instanceId, kind:'target', cardName:d.name, effectTarget:bcKind, targets };
       return { ok:true, needsChoice:true };
     }
-    // 需选目标
+    // 需选目标（d.effect 可能是数组，要扫所有子效果里的 target）
+    // 有 triggers.battlecry 的卡不走这里（目标选择在战吼/抉择流程里处理，避免 inferEffect 误判）
+    if (d.triggers?.battlecry?.length) return this.playCard(playerId, instanceId, null, null);
     const effect = d.effect || this.inferEffect(inst);
-    if (effect?.target) {
-      const targets = this.validTargets(p, effect.target);
+    const effList = Array.isArray(effect) ? effect : (effect ? [effect] : []);
+    for (const e of effList) {
+      if (!e?.target || e.target === 'self' || e.target === 'hero') continue;
+      const tk = this.normalizeTargetKind(e.target, d.text || '');
+      if (!tk) continue;
+      const targets = this.validTargets(p, tk);
       if (!targets.length) return { ok:false, error:'没有合法目标' };
-      this.choice = { playerId, instanceId, kind:'target', cardName:d.name, effectTarget:effect.target, targets };
+      this.choice = { playerId, instanceId, kind:'target', cardName:d.name, effectTarget:tk, targets };
       return { ok:true, needsChoice:true };
     }
     return this.playCard(playerId, instanceId, null, null);
@@ -852,6 +879,14 @@ export class GameV {
     const c = this.choice;
     if (!c || c.playerId !== playerId) return { ok:false, error:'没有待确认的选择' };
     this.choice = null;
+    if (c.pendingOption) {
+      // 抉择分支选完目标后的续演
+      const po = c.pendingOption;
+      this.continuePending({ playerId, effects: po.effects, source: po.source, target, isSpell: po.isSpell, bonus: po.bonus }, { choice: po.choice });
+      if (po.rest) this.continuePending(po.rest, { choice: po.choice });
+      this.checkDeaths();
+      return { ok:true };
+    }
     return this.playCard(playerId, c.instanceId, target, index);
   }
 
@@ -953,9 +988,9 @@ export class GameV {
     p.hand = p.hand.filter(id => id !== instanceId);
     p.handOrder = p.handOrder.filter(id => id !== instanceId);
     const isSecret = hasKw(inst,'奥秘');
-    this.pushEvent('play', { playerId, instanceId, defId: inst.defId, cardType:d.type,
-      isSecret, name:d.name, target });
-    this.pushLog(`${p.name} 打出 ${d.name}。`);
+    this.pushEvent('play', { playerId, instanceId, defId: isSecret ? 'secret_hidden' : inst.defId, cardType:d.type,
+      isSecret, name: isSecret ? '奥秘' : d.name, target });
+    this.pushLog(`${p.name} 打出 ${isSecret ? '奥秘' : d.name}。`);
     // 被装在套子中的人：手牌锁——打出任意牌时，出牌者需弃置一张牌
     if (p.handLock && p.hand.length) {
       const discardId = p.hand.shift();
@@ -1103,8 +1138,9 @@ export class GameV {
     const d = def(inst);
     // 优先用新的 triggers 系统
     if (d.triggers?.battlecry) {
-      const ts = this.validTargets(p, this.battlecryTargetKind(inst) || 'unit_or_hero');
-      const tgt = chosenTarget || ts[0] || null;
+      const tk = this.battlecryTargetKind(inst);
+      let tgt = chosenTarget || null;
+      if (!tgt && tk) { const ts = this.validTargets(p, tk); tgt = ts[0] || null; }
       this.trigger('battlecry', inst, { target: tgt });
       return;
     } else {
@@ -1240,7 +1276,7 @@ export class GameV {
         }
         break;
       }
-      case 'freeze': { const i=this.cardInstance(target?.instanceId); if(i) i.frozen = effect.turns||1; break; }
+      case 'freeze': { const i=this.cardInstance(target?.instanceId); if(i) i.frozen = effect.turns||3; break; }
       case 'silence': {
         const i=this.cardInstance(target?.instanceId);
         if(i){ i.keywords=[]; i.holyShield=0; i.resist=0; i.reborn=false; if(i.secretRevealed===false) i.secretRevealed=true; }
@@ -1298,7 +1334,7 @@ export class GameV {
         if(i){
           if(effect.kind==='destroyTaunt'&&!i.taunt)break;
           if(effect.kind==='destroyWounded'&&i.hp>=i.maxHp)break;
-          this.instantKill(i); this.pushEvent('remove',{instanceId:i.instanceId});
+          this.destroyUnit(i);
         }
         break;
       }
@@ -1352,7 +1388,7 @@ export class GameV {
         break;
       }
       case 'destroyAllSoldiers': {
-        for(const pl of this.players) for(const s of [...pl.soldiers]){this.instantKill(s);this.pushEvent('remove',{instanceId:s.instanceId});}
+        for(const pl of this.players) for(const s of [...pl.soldiers]){this.destroyUnit(s);}
         this.checkDeaths(); break;
       }
       case 'reshuffleHandCostDown': {
@@ -1728,11 +1764,12 @@ export class GameV {
     if (!p || p.id !== this.currentPlayer.id || this.over) return { ok:false, error:'现在不是你的回合' };
     // 当前玩家场上单位：回合结束触发
     for (const s of [...p.soldiers]) this.trigger('turnEnd', s, {});
+    // 冻结：自己回合结束才递减（3 轮次无法行动）
+    for (const s of [...p.soldiers]) if (s.frozen > 0) s.frozen -= 1;
     this.checkSecrets('turnEnd', { playerId: p.id });
     // 全局状态递减（冻结/休眠/不屈/焚烧）
     for (const pl of this.players) {
       for (const s of [...pl.soldiers]) {
-        if (s.frozen > 0) s.frozen -= 1;
         if (s.dormant > 0) s.dormant -= 1;
         if (s.hiddenOneTurn > 0) { s.hiddenOneTurn -= 1; if (s.hiddenOneTurn === 0) s.hiddenOneTurn = 0; }
         if (s.undyingTurns > 0) { s.undyingTurns -= 1; if (s.undyingTurns === 0 && s.hp <= 0) { pl.soldiers=pl.soldiers.filter(x=>x!==s); this.discardCard(s); this.pushEvent('death',{instanceId:s.instanceId}); } }
