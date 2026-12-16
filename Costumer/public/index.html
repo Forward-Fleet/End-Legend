@@ -838,7 +838,7 @@ function render(){
   document.querySelector('.arena').classList.toggle('seats-3',__ps.length===3);
   document.querySelector('.arena').classList.toggle('seats-4',__ps.length>=4);
   // 自己
-  $('myInfo').innerHTML=`${me?.name||''} · HP ${me?.hp??0}/${serverConfig.initialHp||30} · 结晶 ${me?.crystal??me?.mana??0}/${me?.crystalBox??me?.manaBox??0} · 手牌 ${me?.handCount??0}` + (me?.equipment?.weapon?` <button onclick="beginHeroAttack()">武器攻击 (${me.equipment.weapon.attack||0})</button>`:'');
+  $('myInfo').innerHTML=`${me?.name||''} · HP ${me?.hp??0}/${serverConfig.initialHp||30} · 护盾 ${me?.equipment?.armor?.armor||0} · 结晶 ${me?.crystal??me?.mana??0}/${me?.crystalBox??me?.manaBox??0} · 手牌 ${me?.handCount??0}` + (me?.equipment?.weapon?` <button onclick="beginHeroAttack()">武器攻击 (${me.equipment.weapon.attack||0})</button>`:'');
   $('hand').innerHTML=(me?.hand||[]).map(inst=>{
     const d=cardDefs[inst.defId]||{};
     const can=state.current===myId&&!spectator&&!state.pending&&!state.choice&&!state.pendingChoice&&(me?.crystal??me?.mana??0)>=(d.cost??0);
@@ -902,7 +902,7 @@ function stripHtml(p,isMe){
             :`<div class="equip-slot">${slotNames[k]}</div>`;
   }).join('');
   return `<div class="player-strip ${p.id===state.current?'active':''}" data-player-id="${p.id}">
-    <div><span class="nm pname">${p.name}</span> · HP ${p.hp} · 手牌 ${p.handCount} · 结晶 ${p.crystal??p.mana}/${p.crystalBox??p.manaBox} ${p.alive?'':'[死亡]'}</div>
+    <div><span class="nm pname">${p.name}</span> · HP ${p.hp} · 护盾 ${p.equipment?.armor?.armor||0} · 手牌 ${p.handCount} · 结晶 ${p.crystal??p.mana}/${p.crystalBox??p.manaBox} ${p.alive?'':'[死亡]'}</div>
     <div class="hero-chip${heroTargetable}" data-hero-id="${p.id}">🛡 ${p.name}</div>
     <div class="equip-line"><span class="zone-label">装备</span><div class="equip-row">${eqRow}</div></div>
     <div class="zone-label">士兵</div><div class="unit-row">${soldiers}</div>
@@ -1185,7 +1185,10 @@ function playEvents(evs){
           break;
         }
         case 'death':{
-          const el=elOf(e.instanceId)||ghostOf(e.instanceId);
+          // 注意：死亡后 State 里这张牌已是弃牌堆顶 —— elOf 会抓到弃牌堆那张同 id 的卡
+          // 把它动画移除会把弃牌堆顶弄没。优先用上一帧快照做 ghost；找不到才回退。
+          let el=ghostOf(e.instanceId);
+          if(!el){ const cand=elOf(e.instanceId); if(cand&&!cand.closest('.discardpile')) el=cand; }
           if(el){
             pulseAt(el,'rgba(255,255,255,.5)');
             const dpos=rect(document.querySelector('.discardpile'));

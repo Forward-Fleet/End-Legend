@@ -99,7 +99,7 @@ export const EFFECT_HANDLERS = {
   },
   silence(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
-    if(i){ i.keywords=[]; i.holyShield=0; i.resist=0; i.reborn=false; if(!i.secretRevealed)i.secretRevealed=true; }
+    if(i) ctx.game.silenceInst(i);
   },
   buff(ctx, e) {
     // target:'self' → 用效果来源自身（神庙守护者/南十字星等）
@@ -265,9 +265,7 @@ export const EFFECT_HANDLERS = {
   silenceAll(ctx, e) {
     // 沉默：移除全部词条；若带 duration，则记录"本轮次内不得恢复词条"的持续状态。
     for (const pl of ctx.game.players) for (const s of pl.soldiers) {
-      s.keywords=[]; s.holyShield=0; s.resist=0; s.reborn=false;
-      s.taunt=false; s.dispelMagic=false; s.stealth=false;
-      if(!s.secretRevealed)s.secretRevealed=true;
+      ctx.game.silenceInst(s);
       if (e.duration) s.silencedUntilRound = ctx.game.round + e.duration;
     }
   },
@@ -877,7 +875,7 @@ ctx.player.preferLowCostDraws=true; },
   },
   silenceTaunt(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers).filter(s=>s.taunt);
-    if(foes[0]){foes[0].keywords=[];foes[0].taunt=false;foes[0].holyShield=0;}
+    if(foes[0]) ctx.game.silenceInst(foes[0]);
   },
   ignite(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);if(i)i.infection=(i.infection||0)+1;
@@ -892,7 +890,7 @@ ctx.player.preferLowCostDraws=true; },
   },
   silenceIfManySoldiers(ctx, e) {
     const mine=ctx.player.soldiers.filter(s=>s.hp!==undefined);
-    if(mine.length>=(e.threshold||4))for(const s of mine)s.keywords=[];
+    if(mine.length>=(e.threshold||4))for(const s of mine)ctx.game.silenceInst(s);
   },
   sonicBarrage(ctx, e) {
     const idx=ctx.game.deck.findIndex(c=>ctx.game.getDef(c).type==='soldier');
@@ -1117,7 +1115,7 @@ ctx.player.preferLowCostDraws=true; },
   // —— 用户裁定（2026-12-15）新效果 ——
   silenceTauntAll(ctx, e) {
     for (const pl of ctx.game.players) for (const s of pl.soldiers) {
-      if (s.taunt) { s.keywords=[]; s.taunt=false; s.holyShield=0; s.resist=0; s.reborn=false; }
+      if (s.taunt) ctx.game.silenceInst(s);
     }
   },
   delayedAoeEveryTurn(ctx, e) {

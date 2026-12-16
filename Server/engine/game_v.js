@@ -619,6 +619,19 @@ export class GameV {
   }
 
   instantKill(inst) { inst.instantKilled=true; this.removeCard(inst); this.stripFromZones(inst); }
+  // 沉默：清掉全部词条以及由词条派生的状态（嘲讽/潜行/扰魔/圣盾/抗性/复生）
+  silenceInst(inst) {
+    if (!inst) return;
+    inst.keywords = [];
+    inst.taunt = false;
+    inst.holyShield = 0;
+    inst.resist = 0;
+    inst.reborn = false;
+    inst.dispelMagic = false;
+    inst.stealth = false;
+    if (inst.secretRevealed === false) inst.secretRevealed = true;
+  }
+
   // 消灭：视同秒杀（无视护盾/免疫等防御），但走死亡流程 → 进弃牌堆（可触发亡语）
   destroyUnit(inst) {
     if (!inst) return;
@@ -1279,7 +1292,7 @@ export class GameV {
       case 'freeze': { const i=this.cardInstance(target?.instanceId); if(i) i.frozen = effect.turns||3; break; }
       case 'silence': {
         const i=this.cardInstance(target?.instanceId);
-        if(i){ i.keywords=[]; i.holyShield=0; i.resist=0; i.reborn=false; if(i.secretRevealed===false) i.secretRevealed=true; }
+        if(i) this.silenceInst(i);
         break;
       }
       case 'summonToken': {
@@ -1563,7 +1576,7 @@ export class GameV {
       // 攻击后进入休眠（激活的庇护所）
       if (a.selfDormantOnAttack || a.selfDormant) a.dormant = 1;
       // 沉默攻击者（教团）
-      if (a.silenceAttacker) { const tu=this.cardInstance(target.instanceId); if(tu){tu.keywords=[];tu.holyShield=0;} }
+      if (a.silenceAttacker) { const tu=this.cardInstance(target.instanceId); if(tu)this.silenceInst(tu); }
       // 攻击后分裂（腕足）
       if (a.splitOnAttack) this.trigger('turnEnd',a,{});
       // 攻击后抽牌（利润匕首）

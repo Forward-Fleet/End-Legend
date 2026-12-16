@@ -198,3 +198,16 @@ test('雪人 / 冰龙子嗣 token 存在；瓦雷利亚副本无战吼', () => {
   assert.ok(s.defId && d.hp===5 && d.attack===5);
   assert.ok(!(p.keywords||[]).includes('战吼'));
 });
+
+test('0 费沉默：弹出目标选择，选中后清除词条与嘲讽/圣盾/复生/抗性', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const foe=makeInstance('v_infantry');g._index.set(foe.instanceId,foe);g.enterBattle(o,foe,'placed');
+  foe.keywords=['嘲讽','圣盾'];foe.taunt=true;foe.holyShield=1;foe.reborn=true;foe.resist=2;
+  const c=makeInstance('v_silence');g._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.crystal=0;
+  const r=g.preparePlay(p.id,c.instanceId);
+  assert.equal(r.needsChoice,true);
+  assert.ok(g.choice.targets.some(t=>t.instanceId===foe.instanceId));
+  g.confirmPlay(p.id,{type:'unit',instanceId:foe.instanceId});
+  assert.deepEqual(foe.keywords,[]);
+  assert.equal(foe.taunt,false);assert.equal(foe.holyShield,0);assert.equal(foe.reborn,false);assert.equal(foe.resist,0);
+});
