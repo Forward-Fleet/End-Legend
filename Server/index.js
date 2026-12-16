@@ -200,6 +200,7 @@ wss.on('connection', (ws) => {
       if (spectator) return send(ws, { type: 'Error', message: '观战者无需准备' });
       const me = room.players.get(playerId);
       if (me) me.ready = !!msg.ready;
+      console.log(`[准备] ${me?.name || playerId} ${msg.ready ? '已准备' : '取消准备'}（房间 ${room.id}）`);
       broadcastLobby(room);
       return;
     }
@@ -210,7 +211,17 @@ wss.on('connection', (ws) => {
       const members = [...room.players.entries()].filter(([, m]) => !m.spectator);
       if (members.length < 2) return send(ws, { type: 'Error', message: '至少需要2名玩家' });
       if (!members.every(([, m]) => m.ready)) return send(ws, { type: 'Error', message: '需要所有玩家准备后才能开始' });
+      console.log(`[开局] 房间 ${room.id} 开始对局，玩家：${members.map(([, m]) => m.name).join('、')}`);
       room.game = new GameV({ config: room.config, players: members.map(([id, m]) => ({ id, name: m.name })) });
+      // 关键事件回显到终端（玩家出局 / 对局结束）
+      room.game.onEvent = (type, data) => {
+        if (type === 'playerOut') console.log(`[出局] ${data.name} 已出局（房间 ${room.id}）`);
+        else if (type === 'gameOver') {
+          const wid = data.winnerId;
+          const wname = room.game?.players.find(x => x.id === wid)?.name || (wid ? wid : '无');
+          console.log(`[对局结束] 房间 ${room.id} 获胜者：${wname}${wid ? '' : '（平局/无人存活）'}`);
+        }
+      };
       room.game.beginEvents();
       room.game.start();
       room.started = true;
@@ -294,7 +305,10 @@ wss.on('connection', (ws) => {
   }
 
   ws.on('close', () => {
-    if (playerId && room) console.log(`[离房] ${room.players.get(playerId)?.name || playerId} 断开（房间 ${room.id}）`);
+    if (playerId && room) {
+      const m = room.players.get(playerId);
+      console.log(`[离房] ${m?.name || '未知玩家'} (${playerId}) 断开（房间 ${room.id}）`);
+    }
     handleLeave();
   });
 });

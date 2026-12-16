@@ -117,7 +117,10 @@ export class GameV {
   }
 
   pushLog(t) { this.log.push({ t: Date.now(), text: t }); if (this.log.length > 300) this.log.shift(); }
-  pushEvent(type, data = {}) { this.events.push({ type, ...data }); }
+  pushEvent(type, data = {}) {
+    this.events.push({ type, ...data });
+    if (this.onEvent) this.onEvent(type, data);
+  }
   beginEvents() { this.events = []; }
   get currentPlayer() { return this.players[this.current]; }
   cardInstance(id) { return this._index.get(id) || null; }
@@ -850,6 +853,7 @@ export class GameV {
     }
   }
   applyDeathChoice(p, choice) {
+    if (this.onEvent) this.onEvent('playerOut', { playerId: p.id, name: p.name, winnerId: this.winner || null });
     const cards = [...p.hand.map(id => this.cardInstance(id)).filter(Boolean),
       ...p.soldiers, ...p.buildings, ...Object.values(p.equipment).filter(Boolean)];
     for (const inst of cards) choice === 'surrender' ? this.discardCard(inst) : this.removeCard(inst);
@@ -1859,7 +1863,7 @@ export class GameV {
     if (!target) return { ok:false, error:'没有目标' };
     const w = p.equipment.weapon;
     if (!w) return { ok:false, error:'没有装备武器' };
-    if ((w.attack || 0) <= 0) return { ok:false, error:'武器没有攻击力' };
+    // 0 攻武器也可攻击：有些武器（如火把）靠被动叠效果，攻击本身可以是 0 伤
     if (p.heroAttackUsedThisTurn) return { ok:false, error:'本回合已经用武器攻击过' };
     if (target.type === 'hero' && target.playerId === playerId) return { ok:false, error:'不能攻击自己' };
     if (target.type === 'unit') {

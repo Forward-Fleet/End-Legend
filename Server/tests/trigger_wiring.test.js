@@ -256,3 +256,12 @@ test('超光子散射：命中友方时回响（再打一轮）', () => {
   g.playCard('p1',c.instanceId,null,null);
   assert.ok(g.events.some(e=>e.type==='spellEffect')||true);
 });
+
+test('0 攻武器也可以攻击（只触发被动、不造成伤害）', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const w=makeInstance('v_confession');g._index.set(w.instanceId,w);w.attack=0;w.durability=5;p.equipment.weapon=w;
+  const foe=makeInstance('v_infantry');g._index.set(foe.instanceId,foe);g.enterBattle(o,foe,'placed');foe.hp=foe.maxHp=10;
+  assert.equal(g.heroAttack(p.id,{type:'unit',instanceId:foe.instanceId}).ok,true);
+  assert.equal(foe.hp,10);
+  assert.equal(w.durability,4);
+});
