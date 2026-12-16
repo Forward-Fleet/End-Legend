@@ -484,6 +484,16 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
       <div class="field"><label>服务器地址</label><input id="host" placeholder="例如 192.168.1.10:25565" autocomplete="off"></div>
       <div class="field"><label>房间号（服主需先用 start 命令创建）</label><input id="roomInput" placeholder="例如 1" autocomplete="off"></div>
       <div id="loginError" style="display:none;color:#ff5c5c;font-size:12px;margin:6px 0;line-height:1.6;font-family:var(--mono)"></div>
+      <!-- 在线账号（正版认证服务器需要） -->
+      <div id="onlineBox" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--faint);margin-bottom:6px">在线账号 / ONLINE ACCOUNT</div>
+        <div id="onlineState" style="font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.7">未登录</div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button onclick="onlineSignIn()" style="flex:1;font-size:11px;padding:7px">官网账号登录</button>
+          <button onclick="onlineSignOut()" style="flex:0 0 auto;font-size:11px;padding:7px">退出</button>
+        </div>
+        <div style="font-size:10px;color:var(--faint);margin-top:6px;line-height:1.6">仅在服务器开启「正版认证」时需要。点击后在官网登录，自动返回。</div>
+      </div>
       <button id="loginBtn" class="primary" onclick="connect()" style="width:100%;margin-top:8px">进入终末传说</button>
       <p class="epigraph">—— 你正在回看一件尚未发生的事。所有结局都已写就，只是还没有抵达。</p>
     </div>
@@ -595,6 +605,7 @@ let lastLogText='',logTimer=null;
     box.appendChild(s);
   }
 })();
+refreshOnlineState();
 
 /* 进场序列 */
 setTimeout(()=>$('introEn').classList.add('show'),260);
@@ -625,6 +636,45 @@ function setLoginBusy(busy){
   btn.style.cursor=busy?'wait':'pointer';
 }
 
+/* ── 在线账号：打开官网登录页 → 登录成功后 postMessage 回传 token ── */
+const AUTH_ORIGIN = 'https://end-legend.celestivast.com';
+function refreshOnlineState(){
+  const el=$('onlineState'); if(!el) return;
+  let t=null; try{ t=localStorage.getItem('el_access_token'); }catch{}
+  if(t){
+    let em=''; try{ em=localStorage.getItem('el_account_email')||''; }catch{}
+    el.textContent = '已登录' + (em ? '：' + em : '');
+    el.style.color = '#9fd8ae';
+  } else {
+    el.textContent = '未登录（开启正版认证的服务器需要）';
+    el.style.color = 'var(--dim)';
+  }
+}
+let onlineWin=null;
+function onlineSignIn(){
+  const url = AUTH_ORIGIN + '/login.html?return=game&origin=' + encodeURIComponent(location.origin);
+  onlineWin = window.open(url, 'el-online-login', 'width=520,height=700');
+  if(!onlineWin) alert('请允许弹出窗口，或直接打开 ' + AUTH_ORIGIN + '/login.html 登录。');
+}
+function onlineSignOut(){
+  try{ localStorage.removeItem('el_access_token'); localStorage.removeItem('el_account_email'); }catch{}
+  refreshOnlineState();
+}
+window.addEventListener('message', e=>{
+  if(e.origin !== AUTH_ORIGIN) return;
+  const d=e.data||{};
+  if(d.type !== 'EL_AUTH' || !d.access_token) return;
+  try{
+    localStorage.setItem('el_access_token', d.access_token);
+    if(d.user?.email) localStorage.setItem('el_account_email', d.user.email);
+  }catch{}
+  refreshOnlineState();
+  try{ onlineWin && onlineWin.close(); }catch{}
+  // 如果已经填好了服务器地址和昵称，可以自动再连一次（只在登录页）
+  if($('login') && $('login').style.display !== 'none' && $('host').value.trim() && $('name').value.trim()) {
+    connect();
+  }
+});
 function connect(){
   clearLoginError();
   const nick=$('name').value.trim();
@@ -672,7 +722,10 @@ function connect(){
     sock.__opened=true;
     setLoginBusy(false);
     clearLoginError();
-    send({type:'ClientHello',protocolVersion:'27.0.0-beta',gameVersion:'27.0-beta'});
+    // 在线认证：如果本地存有官网账号 token，就带上（离线服务器会忽略）
+    let accessToken=null;
+    try{ accessToken=localStorage.getItem('el_access_token')||null; }catch{}
+    send({type:'ClientHello',protocolVersion:'27.0.0-beta',gameVersion:'27.0-beta',accessToken});
   };
   sock.onmessage=e=>handle(JSON.parse(e.data));
   sock.onerror=()=>{

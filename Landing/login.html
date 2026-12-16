@@ -217,8 +217,30 @@ footer a:hover{color:#fff}
 import { supabase, getCurrentUser } from './assets/supabase.js';
 const $ = id => document.getElementById(id);
 const msg = (t, ok=false) => { const e=$('msg'); e.textContent=t; e.className='auth-msg'+(ok?' ok':''); };
-// 已登录直接跳「我的」
-getCurrentUser().then(u=>{ if(u) location.href='profile.html'; });
+const params = new URLSearchParams(location.search);
+const returnGame = params.get('return') === 'game';
+const targetOrigin = params.get('origin') || '*';
+// 把官网会话回传给游戏客户端窗口（游戏页监听 message）
+async function passSessionToGame() {
+  const { data } = await supabase.auth.getSession();
+  const s = data?.session;
+  if (!s) return false;
+  try {
+    window.opener && window.opener.postMessage({
+      type: 'EL_AUTH', access_token: s.access_token, refresh_token: s.refresh_token,
+      expires_at: s.expires_at, user: { id: s.user.id, email: s.user.email }
+    }, targetOrigin);
+  } catch (e) {}
+  document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;color:#fff;font-family:monospace;letter-spacing:.2em;font-size:13px">已登录，正在返回游戏…</div>';
+  setTimeout(() => { try { window.close(); } catch (e) {} }, 600);
+  return true;
+}
+// 已登录：若是从游戏客户端来的，直接回传并关闭；否则跳「我的」
+getCurrentUser().then(u=>{
+  if(!u) return;
+  if(returnGame){ passSessionToGame(); return; }
+  location.href='profile.html';
+});
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const btn=$('submitBtn'); btn.disabled=true; btn.textContent='登录中…'; msg('');
@@ -228,6 +250,7 @@ $('loginForm').addEventListener('submit', async e=>{
   btn.disabled=false; btn.textContent='登 录';
   if(error){ msg('登录失败：'+error.message); return; }
   msg('登录成功，正在跳转…', true);
+  if(returnGame){ await passSessionToGame(); return; }
   setTimeout(()=>location.href='profile.html', 600);
 });
 // 星空

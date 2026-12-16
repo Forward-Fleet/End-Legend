@@ -782,11 +782,9 @@ export class GameV {
     for (const p of this.players) {
       for (const inst of [...p.soldiers]) {
         if (typeof inst.hp === 'number' && inst.hp <= 0 && inst.undyingTurns <= 0) {
-          // 复生：满血复活，词条作废（含复生自身，除非保留）
+          // 复生：1 血复活，词条保留（含复生自身 → 可无限复生）
           if (inst.reborn) {
-            this.silenceInst(inst);
-            inst.hp = inst.maxHp;
-            inst.keywords = [];
+            inst.hp = 1;
             this.pushEvent('reborn', { instanceId: inst.instanceId });
             continue;
           }
@@ -2080,6 +2078,8 @@ export class GameV {
     if (p.skillCostDownTurns > 0) { p.skillCostDownTurns -= 1; if (p.skillCostDownTurns === 0) p.skillCostDown = 0; }
     p.spellsPoison = false;
     if (p.heroDispelTurns > 0) p.heroDispelTurns -= 1;
+    // 回响：本回合内无限使用（使用次数本回合累积，回合结束清零）
+    for (const pl of this.players) for (const s of pl.soldiers) s.resonanceUses = 0;
     // 冻结：自己回合结束才递减（3 轮次无法行动）
     for (const s of [...p.soldiers]) if (s.frozen > 0) {
       s.frozen -= 1;

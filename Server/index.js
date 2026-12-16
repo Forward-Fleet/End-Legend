@@ -23,6 +23,48 @@ if (process.env.INITIAL_HP) config.initialHp = Number(process.env.INITIAL_HP);
 if (process.env.PORT) config.port = Number(process.env.PORT);
 const PORT = Number(process.env.PORT || 25565);
 
+// ── 白名单（本地 whitelist.json） ──────────────────────────
+const WHITELIST_FILE = path.join(__dirname, 'whitelist.json');
+let whitelist = { names: [], uuids: [] };
+try {
+  if (fs.existsSync(WHITELIST_FILE)) {
+    const w = JSON.parse(fs.readFileSync(WHITELIST_FILE, 'utf8'));
+    whitelist = { names: Array.isArray(w.names) ? w.names : [], uuids: Array.isArray(w.uuids) ? w.uuids : [] };
+  }
+} catch (e) { console.log('[白名单] 读取失败：', e.message); }
+function saveWhitelist() {
+  try { fs.writeFileSync(WHITELIST_FILE, JSON.stringify(whitelist, null, 2)); }
+  catch (e) { console.log('[白名单] 写入失败：', e.message); }
+}
+// 在线/离线模式开关（可被 set 命令与 online/whitelist 命令改）
+const serverMode = { online: false, whitelist: false };
+
+// ── 在线认证（Supabase）：拿客户端 token 去 Supabase /auth/v1/user 验，返回 user ──
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://fgnanypxfxbspnsvusst.supabase.co';
+const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_NYo5sk0mAkgFT_z8CKerBA_LSNWio4U';
+async function verifySupabaseToken(token) {
+  if (!token) return { ok: false, error: '缺少登录凭证' };
+  try {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token },
+    });
+    if (!r.ok) return { ok: false, error: '在线认证失败（token 无效或已过期）' };
+    const user = await r.json();
+    if (!user || !user.id) return { ok: false, error: '在线认证失败（无法解析用户）' };
+    return { ok: true, user };
+  } catch (e) {
+    return { ok: false, error: '在线认证服务不可达：' + e.message };
+  }
+}
+// 白名单判定：在线模式按 uuid，离线模式按名字（用户要求「名字判断」为主，uuid 也支持）
+function isWhitelisted({ name, uuid }) {
+  if (!serverMode.whitelist) return true;
+  const n = String(name || '').toLowerCase();
+  const u = String(uuid || '').toLowerCase();
+  return whitelist.names.some(x => String(x).toLowerCase() === n)
+      || (u && whitelist.uuids.some(x => String(x).toLowerCase() === u));
+}
+
 const rooms = new Map();
 function getRoom(id) { return rooms.get(String(id)); }
 function createRoom(id) {
@@ -166,9 +208,30 @@ wss.on('connection', (ws) => {
         return;
       }
       hello = true;
+      // 在线模式：必须提供 Supabase access token 并验证通过
+      if (serverMode.online) {
+        const tok = msg.accessToken || null;
+        verifySupabaseToken(tok).then(r => {
+          if (!r.ok) {
+            send(ws, { type: 'Error', code: 'AUTH_REQUIRED', message: '此服务器已开启在线认证：' + r.error + '。请先登录官网账号再进入。' });
+            try { ws.close(4001, 'auth required'); } catch {}
+            return;
+          }
+          ws._authUser = r.user;
+          ws._authUuid = r.user.id;
+          ws._authEmail = r.user.email || '';
+          send(ws, {
+            type: 'ServerHello', protocolVersion: PROTOCOL_VERSION, gameVersion: GAME_VERSION,
+            brewData: CARDS, initialHp: config.initialHp, config: { ...config },
+            online: true, uuid: r.user.id,
+          });
+        });
+        return;
+      }
       return send(ws, {
         type: 'ServerHello', protocolVersion: PROTOCOL_VERSION, gameVersion: GAME_VERSION,
         brewData: CARDS, initialHp: config.initialHp, config: { ...config },
+        online: false,
       });
     }
 
@@ -178,8 +241,19 @@ wss.on('connection', (ws) => {
       const joinName = String(msg.name || (msg.spectator ? '观战者' : '玩家')).slice(0, 24);
       console.log(`[入房] 名字=${joinName} 房间=${msg.roomId || '1'} 来源=${peer} 结果=${room ? '成功' : '房间不存在'}`);
       if (!room) return send(ws, { type: 'Error', message: `房间 ${msg.roomId || '1'} 不存在，请让服主先用 start 命令创建` });
-      // 断线重连：同名且处于宽限期内的席位直接接管
-      const resume = [...room.players.entries()].find(([id, m]) => m.disconnectedAt && m.name === joinName);
+      // 在线模式：身份用官方 UUID；离线模式：用昵称
+      const onlineUuid = serverMode.online ? (ws._authUuid || null) : null;
+      if (serverMode.online && !onlineUuid) {
+        return send(ws, { type: 'Error', code: 'AUTH_REQUIRED', message: '此服务器已开启在线认证，请先登录官网账号。' });
+      }
+      // 白名单校验（在线按 UUID 或名字，离线按名字）
+      if (!isWhitelisted({ name: joinName, uuid: onlineUuid })) {
+        console.log(`[白名单] 拒绝 ${joinName}${onlineUuid ? ' (' + onlineUuid + ')' : ''} 入房（房间 ${room.id}）`);
+        return send(ws, { type: 'Error', code: 'NOT_WHITELISTED', message: '你不在本服务器的白名单中，无法进入。' });
+      }
+      // 断线重连：在线模式按 UUID 匹配，离线模式按名字匹配（宽限期内）
+      const resume = [...room.players.entries()].find(([id, m]) =>
+        m.disconnectedAt && (onlineUuid ? m.uuid === onlineUuid : m.name === joinName));
       if (resume) {
         playerId = resume[0]; spectator = resume[1].spectator;
         ws._playerName = resume[1].name;
@@ -194,9 +268,13 @@ wss.on('connection', (ws) => {
       if (room.players.size >= 4 && !room.started) return send(ws, { type: 'Error', message: '房间已满（最多4人）' });
       const isSpec = room.started || !!msg.spectator;
       spectator = isSpec;
-      playerId = `${isSpec ? 'spec_' : 'p'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+      // 在线模式：玩家身份 = 官方 UUID（同一个人重连/换名字都能对上）；离线模式：随机 id
+      playerId = onlineUuid ? `u_${onlineUuid}` : `${isSpec ? 'spec_' : 'p'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
       ws._playerName = joinName;   // 缓存名字到连接：close 时房间表可能已清空，仍能正确回显
-      room.players.set(playerId, { ws, name: joinName, spectator: isSpec, ready: false });
+      if (onlineUuid && room.players.has(playerId)) {
+        return send(ws, { type: 'Error', message: '该账号已在房间中。' });
+      }
+      room.players.set(playerId, { ws, name: joinName, spectator: isSpec, ready: false, uuid: onlineUuid || null });
       send(ws, { type: 'RoomJoined', roomId: room.id, playerId, spectator: isSpec, players: roomPlayerList(room), started: room.started });
       if (room.started && room.game) send(ws, { type: 'State', state: room.game.viewFor(playerId, true) });
       else broadcastLobby(room);
@@ -392,6 +470,12 @@ function printConsoleHelp() {
   console.log('  stop <房间号>            终止指定房间的对局（不关服务器）');
   console.log('  stopall                  终止所有房间的对局');
   console.log('  close <房间号>           关闭房间并踢出所有玩家，如 close 1');
+  console.log('  online [on|off]          开启/关闭正版认证（在线模式，用官网账号 UUID 识别身份）');
+  console.log('  whitelist [on|off]       开启/关闭白名单');
+  console.log('  whitelist add <名字|UUID>  加白名单（离线按名字，在线按 UUID 或名字）');
+  console.log('  whitelist remove <名字|UUID>');
+  console.log('  whitelist list           查看白名单');
+  console.log('  whitelist clear          清空白名单');
   console.log('  quit                     关闭服务器');
   console.log(`  可设置项: ${Object.keys(DEFAULT_CONFIG).join(', ')}`);
   console.log('===========================\n');
@@ -415,6 +499,41 @@ process.stdin.on('data', chunk => {
       case 'stop': stopRoom(a); break;
       case 'stopall': for (const r of rooms.values()) stopRoom(r.id); break;
       case 'close': closeRoom(a); break;
+      case 'online': {
+        const v = (a || '').toLowerCase();
+        if (v === 'on') { serverMode.online = true; console.log('[控制台] 正版认证：已开启（在线模式，身份使用官网账号 UUID）'); }
+        else if (v === 'off') { serverMode.online = false; console.log('[控制台] 正版认证：已关闭（离线模式，身份使用昵称）'); }
+        else console.log(`[控制台] 正版认证：${serverMode.online ? '开启' : '关闭'}。用法：online on | online off`);
+        break;
+      }
+      case 'whitelist': {
+        const sub = (a || '').toLowerCase();
+        const val = line.trim().split(/\s+/).slice(2).join(' ');
+        if (sub === 'on') { serverMode.whitelist = true; console.log('[控制台] 白名单：已开启'); }
+        else if (sub === 'off') { serverMode.whitelist = false; console.log('[控制台] 白名单：已关闭'); }
+        else if (sub === 'add' && val) {
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+          const list = isUuid ? whitelist.uuids : whitelist.names;
+          if (!list.includes(val)) list.push(val);
+          saveWhitelist();
+          console.log(`[控制台] 已加入白名单（${isUuid ? 'UUID' : '名字'}）：${val}，当前共 ${whitelist.names.length + whitelist.uuids.length} 条`);
+        }
+        else if (sub === 'remove' && val) {
+          const n0 = whitelist.names.length, u0 = whitelist.uuids.length;
+          whitelist.names = whitelist.names.filter(x => x !== val);
+          whitelist.uuids = whitelist.uuids.filter(x => x !== val);
+          saveWhitelist();
+          console.log((whitelist.names.length + whitelist.uuids.length < n0 + u0) ? `[控制台] 已从白名单移除：${val}` : `[控制台] 白名单中没有：${val}`);
+        }
+        else if (sub === 'list') {
+          console.log(`[控制台] 白名单（${serverMode.whitelist ? '已开启' : '已关闭'}）：名字 ${whitelist.names.length} 条，UUID ${whitelist.uuids.length} 条`);
+          for (const n of whitelist.names) console.log('  名字: ' + n);
+          for (const u of whitelist.uuids) console.log('  UUID: ' + u);
+        }
+        else if (sub === 'clear') { whitelist.names = []; whitelist.uuids = []; saveWhitelist(); console.log('[控制台] 白名单已清空'); }
+        else console.log('[控制台] 用法：whitelist on|off|add <名字|UUID>|remove <名字|UUID>|list|clear');
+        break;
+      }
       case 'quit': console.log('服务器关闭中...'); server.close(() => process.exit(0)); break;
       default: console.log(`[控制台] 未知命令: ${op}（输入 help 查看命令）`);
     }

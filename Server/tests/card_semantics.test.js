@@ -167,9 +167,9 @@ test('灰烬使徒的永久禁摸牌不会在后续回合被清除',()=>{
   for(let i=0;i<6;i++)g.endTurn(g.currentPlayer.id);
   assert.equal(p.hand.length,n);assert.equal(g.draw(p,1),0);
 });
-test('复生后失去嘲讽、吸血等所有词条状态',()=>{
+test('复生：1 血复活且保留词条（可无限复生）',()=>{
   const g=scenario(),s=put(g,'v_add_boneraptor');g.destroyUnit(s);
-  assert.equal(s.hp,s.maxHp);assert.equal(s.taunt,false);assert.equal(s.reborn,false);assert.deepEqual(s.keywords,[]);
+  assert.equal(s.hp,1);assert.equal(s.taunt,true);assert.equal(s.reborn,true);assert.ok(s.keywords.includes('嘲讽'));
 });
 for(const [id,field] of [['v_ninja','stealth'],['v_rusted_seed','dormant']]) test(`不可攻击潜行/休眠目标：${id}`,()=>{
   const g=scenario(),a=g.players[0].soldiers[0],t=put(g,id,g.players[1]);a.canAttackTurn=g.round;
