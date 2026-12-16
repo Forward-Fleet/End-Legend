@@ -10,6 +10,14 @@
 // fx = { kind, ...params }，执行器见 effects.js
 
 export const CARD_DEFS = {
+  'v_star_egg': {passive:{windfury:true}}, // 八轮倒计时由 game_v.starEggCountdown 处理
+  'v_snowman': {},
+  'v_ice_dragon': {},
+  'v_dragon_six_six': {},
+  'v_cursed_spider': {triggers:{deathrattle:[{kind:'destroyAdjacentFriendly'}]}},
+  'v_tentacle_small': {triggers:{turnEnd:[{kind:'splitTentacle',tokenId:'v_tentacle_tiny'}]}},
+  'v_tentacle_tiny': {},
+  'v_zombie_token': {passive:{taunt:true,untargetableBySoldiers:true}},
   // ============ 第 1 批（冰元素 ~ 飓风）============
   'v_ice_elemental': {
     triggers: { battlecry: [{ kind:'freeze', target:'enemy', count:1 }] },
@@ -50,7 +58,7 @@ export const CARD_DEFS = {
     effect: [{ kind:'draw', amount:2 }],
   },
   'v_arcane_nova': {
-    effect: [{ kind:'aoeDamage', amount:1, scope:'enemyAll' }],
+    effect: [{ kind:'aoeDamage', amount:1, scope:'enemyAll', includeHeroes:true }],
   },
   'v_infantry': {},
   'v_shock_cart': {
@@ -91,7 +99,7 @@ export const CARD_DEFS = {
   },
   'v_acid_collector': {
     passive: { taunt:true },
-    triggers: { deathrattle: [{ kind:'aoeDamage', amount:2, scope:'enemyAll' }] },
+    triggers: { deathrattle: [{ kind:'aoeDamage', amount:2, scope:'enemyAll', includeHeroes:true }] },
   },
   'v_death': {
     effect: [{ kind:'destroyAll', filter:'hp<3' }],
@@ -110,7 +118,7 @@ export const CARD_DEFS = {
   },
   'v_eden': {}, // 白板token
   'v_hurricane': {
-    effect: [{ kind:'delayedAoeEveryTurn', amount:1, scope:'enemyAll', turns:3 }],
+    effect: [{ kind:'delayedAoeEveryTurn', amount:1, scope:'enemyAll', turns:3, includeHeroes:true }],
   },
 
   // ============ 第 2 批（生命火花 ~ 献身者短匕）============
@@ -174,7 +182,7 @@ export const CARD_DEFS = {
     triggers: { battlecry: [{ kind:'burnHandsAndSoldiers' },{ kind:'opponentNoDrawForever' }] },
   },
   'v_jungle_mark': {
-    effect: [{ kind:'gainArmorEqualChosenAttack' }],
+    effect: [{ kind:'gainArmorEqualChosenAttack',target:'friendly_unit' }],
   },
   'v_web_guard': {
     passive: { taunt:true },
@@ -423,7 +431,7 @@ export const CARD_DEFS = {
     triggers: { turnEnd:[{kind:'wakeHighestDamage'}] },
   },
   'v_shadow_step': {
-    effect: [{ kind:'returnToHandReduceCost', amount:2 }],
+    effect: [{ kind:'returnToHandReduceCost', amount:2,target:'friendly_unit' }],
   },
   'v_cursed_blade': {
     slot:'weapon', passive:{ dieOnHit:true },
@@ -493,7 +501,7 @@ export const CARD_DEFS = {
   },
   'v_recruit': { passive:{ taunt:true } },
   'v_heaven_fist': {
-    effect: [{ kind:'peekDrawDamageEqualCost' }],
+    effect: [{ kind:'peekDrawDamageEqualCost',target:'enemy_unit_or_hero' }],
   },
   'v_ancient_tree': {
     triggers: { battlecry:[{kind:'choice',options:[
@@ -502,7 +510,7 @@ export const CARD_DEFS = {
     ]}] },
   },
   'v_night_blade': {
-    triggers: { battlecry:[{kind:'randomDamage',amount:3,target:'enemy'}] },
+    triggers: { battlecry:[{kind:'randomDamage',amount:3,scope:'enemy',includeHeroes:true}] },
   },
   'v_crush_wall': {
     effect: [{ kind:'destroyHighestAttack' },{kind:'destroyLast'}],
@@ -650,11 +658,11 @@ export const CARD_DEFS = {
   },
   'v_b22_5': {
     // 令一个友方士兵攻击+2、获得嘲讽与亡语：召唤一条 6/6 的龙（白板）
-    effect: [{ kind:'buff',target:'unit',attack:2,taunt:true },{kind:'grantTauntDeathrattle',token:'v_dragon_six_six'}],
+    effect: [{ kind:'buff',target:'friendly_unit',attack:2,taunt:true },{kind:'grantTauntDeathrattle',token:'v_dragon_six_six'}],
   },
   'v_b22_6': {
     // 选择一个友方士兵，令其生命+2、攻击+1
-    effect: [{ kind:'buff',target:'unit',hp:2,attack:1 }],
+    effect: [{ kind:'buff',target:'friendly_unit',hp:2,attack:1 }],
   },
   'v_b22_7': {
     passive: { lifesteal:true },
@@ -664,15 +672,15 @@ export const CARD_DEFS = {
     effect: [{ kind:'aoeDamage',amountEqualHandSize:true,scope:'all' }],
   },
   'v_b22_9': {
-    triggers: { battlecry:[{kind:'choice',options:[
+    triggers: { battlecry:[{kind:'choice',condition:'spellLastTurn',options:[
       {label:'风之新咒',effects:[{kind:'damage',amount:8,target:'enemy'}]},
-      {label:'火之新咒',effects:[{kind:'aoeDamage',amount:4,scope:'enemyAll'}]},
+      {label:'火之新咒',effects:[{kind:'aoeDamage',amount:4,scope:'enemyAll',includeHeroes:true}]},
       {label:'水之新咒',effects:[{kind:'heal',amount:10,target:'unit_or_self'}]},
       {label:'土之新咒',effects:[{kind:'draw',amount:1}]},
     ]}] },
   },
   'v_b22_10': {
-    triggers: { onKill:[{kind:'grantComboToDeckAndHandSoldiers'},{kind:'draw',amount:1}] },
+    triggers: { onKill:[{kind:'grantComboToDeckAndHandSoldiers',once:true},{kind:'draw',amount:1,once:true}] },
   },
   'v_b23_1': { passive:{ lifesteal:true } },
   'v_b23_2': {
@@ -750,7 +758,7 @@ export const CARD_DEFS = {
   'v_b27_2': { triggers:{ onAttack:[{kind:'damage',amount:4,target:'enemy'}] } },
   'v_b27_3': { effect:[{ kind:'playerDispelTurns',turns:3 }] },
   'v_b27_4': { effect:[{ kind:'selfDamage',amount:5 },{kind:'draw',amount:2}] },
-  'v_b27_5': { passive:{ echo:true }, triggers:{ battlecry:[{kind:'randomDamage',amount:7}] } },
+  'v_b27_5': { passive:{ echo:true }, triggers:{ battlecry:[{kind:'randomDamage',amount:7,scope:'enemy',includeHeroes:true}] } },
   'v_b27_6': { passive:{ rewind:true }, triggers:{ deathrattle:[{kind:'shuffleDeck'}] } },
   'v_b27_7': { passive:{ rewindInfinite:true } },
   'v_b27_8': { effect:[{ kind:'delayedDamage',amount:4,target:'unit',turns:1 }] },
@@ -764,10 +772,10 @@ export const CARD_DEFS = {
   'v_b27_10': { triggers:{ turnStart:[{kind:'lockAttack',value:33550337}] } },
   'v_b28_1': { passive:{ rush:true, chargeIfLowHp:15 } },
   'v_b28_2': { passive:{ skipAttackForBuff:2 } },
-  'v_b28_3': { triggers:{ turnStart:[{kind:'buffSelf',steadfast:1}] } },
+  'v_b28_3': { passive:{holyShield:0}, triggers:{ turnStart:[{kind:'buffSelf',steadfast:1}] } },
   'v_b28_4': { passive:{ silenceAttacker:true } },
   'v_b28_5': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'gainArmor',amount:3,target:'hero'}] } },
-  'v_b28_6': { effect:[{ kind:'aoeDamage',amount:2,scope:'enemyAll' },{kind:'draw',amount:2}] },
+  'v_b28_6': { effect:[{ kind:'aoeDamage',amount:2,scope:'enemyAll',includeHeroes:true },{kind:'draw',amount:2}] },
   'v_b28_7': { effect:[{ kind:'freezeAndBurst',target:'unit' }] },
   'v_b28_8': { slot:'weapon', passive:{ sweep:2 } },
   'v_b28_9': { passive:{ rush:true, attackerTakeDamage:5 } },
@@ -793,7 +801,7 @@ export const CARD_DEFS = {
     slot:'weapon',
     passive:{ igniteOnFirstAttack:true, ignitedHpBuff:3, ignitedDamage:6 },
   },
-  'v_b30_4': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'selfDamage',amount:10}] } },
+  'v_b30_4': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'damageSelfUnit',amount:10}] } },
   'v_b30_5': { passive:{ adjacentAttackBuff:3 } },
   'v_b30_6': { effect:[{ kind:'freezeAllEnemies' },{kind:'summon',tokenId:'v_ice_dragon',count:1}] },
   'v_b30_7': { passive:{ costDownPerFriendly:1 } },
@@ -806,11 +814,11 @@ export const CARD_DEFS = {
   'v_b31_4': { triggers:{ battlecry:[{kind:'buff',target:'unit',taunt:true,windfuryFlag:true}] } },
   'v_b31_5': { effect:[{ kind:'choice',options:[
     {label:'混乱矩阵',effects:[{kind:'damage',amount:2,target:'enemy',true:true},{kind:'sweepDamage',amount:2,radius:1}]},
-    {label:'染血之冠',effects:[{kind:'damageFriendly',amount:2},{kind:'draw',amount:2}]},
+    {label:'染血之冠',effects:[{kind:'damageFriendly',amount:2,target:'friendly_unit'},{kind:'draw',amount:2}]},
   ]}] },
   'v_b31_6': {
     passive:{ secret:true },
-    triggers:{ secret:[{kind:'aoeDamage',amount:8,scope:'enemyAll'}] },
+    triggers:{ secret:[{kind:'aoeDamage',amount:8,scope:'enemyAll',includeHeroes:true}] },
   },
   'v_b31_7': { triggers:{ onPlay:[{kind:'silenceTaunt'}] } },
   'v_b31_8': { effect:[{ kind:'buff',target:'unit',steadfast:1,taunt:true,hp:4,undying:1 }] },
@@ -836,7 +844,7 @@ export const CARD_DEFS = {
   },
   'v_b33_1': { triggers:{ battlecry:[{kind:'randomDamage',amount:2}] } },
   'v_b33_2': { effect:[{ kind:'skillCostDown',amount:1,turns:2 }] },
-  'v_b33_3': { effect:[{ kind:'aoeDamage',amount:3,scope:'all' }] },
+  'v_b33_3': { effect:[{ kind:'aoeDamage',amount:3,scope:'all',includeHeroes:true }] },
   'v_b33_4': { slot:'equipment', passive:{ skillCostDown:2, skillCostDownPerUse:1 } },
   'v_b33_5': { passive:{ charge:true, windfury:true, cannotAttackHero:true } },
   'v_b33_6': {
@@ -856,7 +864,7 @@ export const CARD_DEFS = {
   ]}] } },
   'v_b34_2': { passive:{ dispelMagic:true, enchant:2 } },
   'v_b34_3': { triggers:{ battlecry:[{kind:'buff',target:'unit',hp:2}] } },
-  'v_b34_4': { passive:{ taunt:true }, triggers:{ deathrattle:[{kind:'drawBoth',amount:2}] } },
+  'v_b34_4': { passive:{ taunt:true }, triggers:{ deathrattle:[{kind:'drawOpponent',amount:2}] } },
   'v_b34_5': { triggers:{ battlecry:[{kind:'selfDamage',amount:4},{kind:'bottomPick'},{kind:'draw',amount:2}] } },
   'v_b34_6': { passive:{ lifesteal:true, attackBonusIfLowHp:1 } },
   'v_b34_7': { effect:[{ kind:'damage',amount:2,target:'unit',extraIfFriendly:5 }] },
@@ -874,7 +882,7 @@ export const CARD_DEFS = {
   // ============ 第 12 批（Necro-感染者 ~ 冰霜术士）============
   'v_b35_6': { triggers:{ onKill:[{kind:'assimilateKilled'}] } },
   'v_b35_7': { effect:[{ kind:'giveAllDeathrattle',damage:1 }] },
-  'v_b35_8': { triggers:{ turnStart:[{kind:'enemySoldiersDamage',amount:1}], turnEnd:[{kind:'enemySoldiersDamage',amount:1}] } },
+  'v_b35_8': { passive:{enemyTurnLifeLoss:1} },
   'v_b35_9': { triggers:{ deathrattle:[{kind:'buffSelfInDeck',hp:1,attack:2},{kind:'shuffleToEnemyDeck'}] } },
   'v_b35_10': { passive:{ vanishOnTurnStart:true }, triggers:{ onAttack:[{kind:'discardEnemy',amount:1}] } },
   'v_b36_1': { effect:[{ kind:'destroyRandom' }] },
@@ -924,7 +932,7 @@ export const CARD_DEFS = {
   'v_add_biographer': { triggers:{ deathrattle:[{kind:'drawTwoOnNextSoldier'}] } },
   'v_add_bloodflood': { passive:{ summonDouble:true } },
   'v_add_boar': { passive:{ charge:true } },
-  'v_add_bedlam': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'selfDamage',amount:4}] } },
+  'v_add_bedlam': { passive:{ taunt:true }, triggers:{ battlecry:[{kind:'damageSelfUnit',amount:4}] } },
   'v_add_bloodcliff': { effect:[{ kind:'aoeDamage',amountEqualFriendlyCount:true,scope:'enemyAll' }] },
   'v_add_borderguard': { triggers:{ deathrattle:[{kind:'gainArmor',amount:5,target:'hero'}] } },
   'v_add_blitz': { effect:[{ kind:'grantRushAll' },{kind:'overload',amount:2}] },

@@ -231,6 +231,7 @@ wss.on('connection', (ws) => {
       case 'PlayCard': result = room.game.playCard(playerId, msg.instanceId, msg.target || null, msg.choice ?? null); break;
       case 'Attack': result = room.game.attack(playerId, msg.attackerId, msg.target); break;
       case 'HeroAttack': result = room.game.heroAttack(playerId, msg.target); break;
+      case 'Rewind': result = room.game.rewindUnit(playerId, msg.instanceId); break;
       case 'ParticleBlade': result = room.game.particleBlade(playerId, msg.instanceId, msg.target); break;
       case 'UseBuilding': result = room.game.useBuilding(playerId, msg.instanceId, msg.target || null); break;
       case 'UseSkill': result = room.game.useSkill(playerId, msg.instanceId, msg.target || null); break;

@@ -858,8 +858,8 @@ function render(){
   if(pendingChoice){
     selectMode=null;
     $('choicePanel').style.display='block';
-    if(pendingChoice.kind==='bottomPick' || pendingChoice.kind==='handPick'){
-      const sub=pendingChoice.kind==='handPick'?'点击一张从对手手牌中移出对战：':'点击一张加入手牌，其余留在牌库底部：';
+    if(pendingChoice.kind==='bottomPick' || pendingChoice.kind==='handPick' || pendingChoice.kind==='handTarget'){
+      const sub=pendingChoice.kind==='handTarget'?'选择一张手牌士兵赋予战吼：':pendingChoice.kind==='handPick'?'点击一张从对手手牌中移出对战：':'点击一张加入手牌，其余留在牌库底部：';
       $('choicePanel').innerHTML=`<b>【${pendingChoice.cardName||'探底'}】</b> ${sub}<div class="pick-cards">${(pendingChoice.cards||[]).map((c,i)=>cardHtml(c,`<button onclick="resolvePendingChoice(${i})">选择</button>`)).join('')}</div>`;
     }else if(pendingChoice.kind==='opponentDiscardPick'){
       const n=pendingChoice.count||0;
@@ -884,7 +884,7 @@ function render(){
 function stripHtml(p,isMe){
   const heroTargetable=selectMode?.heroIds?.includes(p.id)?' targetable':'';
   const canAct=isMe&&!spectator&&state.current===myId;
-  const sActions=inst=>canAct&&!inst.secretHidden?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`+(inst.skill?`<button onclick="beginSkill('${inst.instanceId}',event)">技能 ${inst.skill.cost||0}</button>`:''):'';
+  const sActions=inst=>canAct&&!inst.secretHidden?`<button onclick="beginAttack('${inst.instanceId}',event)">攻击</button>`+(inst.skill?`<button onclick="beginSkill('${inst.instanceId}',event)">${inst.skill.name||'技能'} ${inst.skill.cost||0}</button>`:'')+(inst.rewind?`<button onclick="doRewind('${inst.instanceId}',event)">回溯</button>`:''):'';
   const bActions=inst=>canAct&&!inst.secretHidden?`<button onclick="beginUse('${inst.instanceId}',event)">使用</button>`:'';
   const zoneCard=(inst,actions)=>{
     const ownSecret=isMe&&(inst.keywords||[]).includes('奥秘')&&!inst.secretRevealed;
@@ -1318,9 +1318,12 @@ function beginParticleBlade(id){
   $('choicePanel').innerHTML='<b>粒子束战刃</b> 选择目标造成 2 点伤害。<button onclick="cancelSelect()">取消</button>';
   applyTargetable();
 }
+function doRewind(id,ev){ ev&&ev.stopPropagation(); send({type:'Rewind',instanceId:id}); }
 function beginSkill(id,ev){
   ev&&ev.stopPropagation();
   if(!state||state.current!==myId||state.choice||state.pending||state.pendingChoice)return;
+  const me=state.players.find(p=>p.id===myId);const inst=[...(me?.soldiers||[]),...(me?.buildings||[]),...Object.values(me?.equipment||{})].find(c=>c?.instanceId===id);
+  if(inst?.skill?.noTarget){send({type:'UseSkill',instanceId:id});return;}
   const unitIds=[],heroIds=[];
   for(const p of state.players){if(p.id===myId||!p.alive)continue;heroIds.push(p.id);for(const s of p.soldiers)unitIds.push(s.instanceId)}
   selectMode={action:{type:'UseSkill',instanceId:id},unitIds,heroIds};

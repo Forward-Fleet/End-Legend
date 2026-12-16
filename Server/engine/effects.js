@@ -31,35 +31,40 @@ export const EFFECT_HANDLERS = {
   damage(ctx, e) {
     const { game, player, target, isSpell } = ctx;
     if (!target) return;
-    const amt = (e.amount||0) + (isSpell ? (ctx.bonus||0) : 0);
+    const victim=game.cardInstance(target.instanceId);
+    const neighbors=e.sweep&&victim ? (()=>{const owner=game.ownerOf(victim);const i=owner?.soldiers.indexOf(victim);return owner?.soldiers.filter((_,j)=>j!==i&&Math.abs(j-i)<=e.sweep)||[];})() : [];
+    const amt = (e.amount||0) + (isSpell ? (ctx.bonus||0) : 0) + (victim&&game.ownerOf(victim)?.id===player.id ? e.extraIfFriendly||0 : 0);
     game.dealDamage({
       amount:amt,
       source: isSpell ? {type:'spell',playerId:player.id} : {type:'unit',instanceId:ctx.source?.instanceId},
       target: toTarget(target),
-      tags:{ trueDamage:!!e.true, absoluteTrue:!!e.absolute },
+      tags:{ trueDamage:!!e.true, absoluteTrue:!!e.absolute, counter:!isSpell },
       fromSpell:!!isSpell,
     });
+    for(const s of neighbors)game.dealDamage({amount:amt,source:{type:'spell',playerId:player.id},target:toTarget(s),tags:{trueDamage:!!e.true,counter:true},fromSpell:!!isSpell});
+    if(e.thenGrantPoison&&victim&&game.ownerOf(victim)&&!victim.keywords.includes('剧毒'))victim.keywords.push('剧毒');
+    if(e.selfDamageIfKill&&victim&&!game.ownerOf(victim)&&game.discard.includes(victim))EFFECT_HANDLERS.selfDamage(ctx,{amount:e.selfDamageIfKill});
   },
   heal(ctx, e) {
     const { game, target } = ctx;
     if (!target) return;
     const amt = (e.amount||0)+(ctx.bonus||0);
-    if (target.hp !== undefined) { const i = game.cardInstance(target.instanceId); if(i) i.hp=Math.min(i.maxHp,i.hp+amt); }
-    else { target.hp = Math.min(game.initialHp, target.hp+amt); }
+    const i = target.instanceId ? game.cardInstance(target.instanceId) : game.players.find(p => p.id === (target.playerId || target.id));
+    if (i) i.hp = Math.min(i.maxHp ?? game.initialHp, i.hp + amt);
   },
   draw(ctx, e) {
-    const {game,player}=ctx; const n=(e.amount||1)+(ctx.bonus||0);
-    if(!e.type){game.draw(player,n);return;}
-    for(let k=0;k<n;k++){
-      const idx=game.deck.findIndex(x=>game.getDef(x).type===e.type);
-      if(idx>=0){const c=game.deck.splice(idx,1)[0];player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);game._index.set(c.instanceId,c);}
-      else break;
-    }
+    const {game,player}=ctx;
+    const n=(e.amount ?? (e.amountEqual==='openCount' ? ctx.source?.openCount ?? 0 : 1))+(ctx.bonus||0);
+    game.draw(player,n,e.type ? c=>game.getDef(c).type===e.type : null);
   },
   drawBoth(ctx, e) {
     ctx.game.draw(ctx.player, e.amount||1);
     const o=ctx.game.players.find(x=>x.id!==ctx.player.id&&x.alive);
     if(o) ctx.game.draw(o, e.amount||1);
+  },
+  drawOpponent(ctx,e) {
+    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
+    if(o)ctx.game.draw(o,e.amount||1);
   },
   gainCrystal(ctx, e) { ctx.player.crystal=Math.min(ctx.player.crystalBox, ctx.player.crystal+(e.amount||1)); },
   gainCrystalBox(ctx, e) { ctx.game.changeCrystalBox(ctx.player, e.amount||1); },
@@ -82,13 +87,15 @@ export const EFFECT_HANDLERS = {
     const victims=[];
     for(const pl of game.players){
       if(!pl.alive)continue;
-      if(e.scope==='enemy'&&pl.id===player.id)continue;
+      if((e.scope==='enemy'||e.scope==='enemyAll')&&pl.id===player.id)continue;
       if(e.scope==='friendly'&&pl.id!==player.id)continue;
       victims.push(...pl.soldiers);
+      if (e.includeHeroes) victims.push(pl);
     }
     for(const v of [...victims]){
       if(e.onlyWounded && v.hp>=v.maxHp) continue;
-      game.dealDamage({amount:amt,source:{type:'spell',playerId:player.id},target:{type:'unit',instanceId:v.instanceId},tags:{},fromSpell:true});
+      if (e.freezeAll && v.instanceId && !(ctx.isSpell && v.dispelMagic)) v.frozen = 3;
+      game.dealDamage({amount:amt,source:ctx.isSpell ? {type:'spell',playerId:player.id} : {type:'unit',instanceId:ctx.source?.instanceId},target:toTarget(v),tags:{counter:!ctx.isSpell},fromSpell:!!ctx.isSpell});
     }
   },
 
@@ -104,7 +111,8 @@ export const EFFECT_HANDLERS = {
   buff(ctx, e) {
     // target:'self' → 用效果来源自身（神庙守护者/南十字星等）
     const i=ctx.game.cardInstance(e.target==='self' ? ctx.source?.instanceId : ctx.target?.instanceId);
-    if(i){ i.hp+=(e.hp||0);i.maxHp+=(e.hp||0);i.attack+=(e.attack||0);i.baseAttack+=(e.attack||0);
+    const scale = i?.buffDouble ? 2 : 1;
+    if(i){ i.hp+=(e.hp||0)*scale;i.maxHp+=(e.hp||0)*scale;i.attack+=(e.attack||0)*scale;i.baseAttack+=(e.attack||0)*scale;
       if(e.taunt)i.taunt=true; if(e.steadfast)i.holyShield=(i.holyShield||0)+(e.steadfast||1);
       if(e.resist)i.resist=(i.resist||0)+(e.resist||1);
       if(e.undying)i.undyingTurns=(i.undyingTurns||0)+(e.undying||1);
@@ -112,7 +120,7 @@ export const EFFECT_HANDLERS = {
   },
   buffSelf(ctx, e) {
     const i=ctx.game.cardInstance(ctx.source?.instanceId);
-    if(i){ i.hp+=(e.hp||0);i.maxHp+=(e.hp||0);i.attack+=(e.attack||0);i.baseAttack+=(e.attack||0); }
+    if(i){ i.hp+=(e.hp||0);i.maxHp+=(e.hp||0);i.attack+=(e.attack||0);i.baseAttack+=(e.attack||0); if(e.steadfast)i.holyShield+=(e.steadfast||1); }
   },
   setHpAttack(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
@@ -147,23 +155,13 @@ export const EFFECT_HANDLERS = {
   // —— 检索 ——
   drawByType(ctx, e) {
     const {game,player}=ctx;
-    for(let k=0;k<(e.amount||1);k++){
-      const idx=game.deck.findIndex(x=>{
-        const d=game.getDef(x);
-        if(e.type&&d.type!==e.type)return false;
-        if(e.rarity&&!e.rarity.includes(d.rarity))return false;
-        if(e.cost!==undefined&&(d.cost??0)!==e.cost)return false;
-        return true;
-      });
-      if(idx>=0){const c=game.deck.splice(idx,1)[0];player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);game._index.set(c.instanceId,c);}
-    }
+    game.draw(player,e.amount??1,c=>{
+      const d=game.getDef(c);
+      return (!e.type||d.type===e.type)&&(!e.rarity||e.rarity.includes(d.rarity))&&(e.cost===undefined||d.cost===e.cost);
+    });
   },
   drawByCosts(ctx, e) {
-    const {game,player}=ctx;
-    for(const c of (e.costs||[])){
-      const idx=game.deck.findIndex(x=>(game.getDef(x).cost??0)===c);
-      if(idx>=0){const card=game.deck.splice(idx,1)[0];player.hand.push(card.instanceId);player.handOrder.push(card.instanceId);game._index.set(card.instanceId,card);}
-    }
+    for(const cost of e.costs||[]) ctx.game.draw(ctx.player,1,c=>ctx.game.getDef(c).cost===cost);
   },
   drawUntil(ctx, e) {
     const n=Math.max(0,(e.count||3)-ctx.player.hand.length);
@@ -215,7 +213,9 @@ export const EFFECT_HANDLERS = {
   // —— 控制 / 特殊 ——
   mindControl(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
-    const i=ctx.game.cardInstance(ctx.target?.instanceId)||foes[0];
+    if(e.condition==='enemySoldiers>4' && foes.length<=4)return;
+    if(ctx.player.soldiers.length >= (ctx.player.maxSoldiers ?? ctx.game.config.maxSoldiers))return;
+    const i=ctx.game.cardInstance(ctx.target?.instanceId)||foes[Math.floor(ctx.game.rng()*foes.length)];
     if(i&&foes.includes(i)){
       const old=ctx.game.ownerOf(i);old.soldiers=old.soldiers.filter(s=>s!==i);
       ctx.player.soldiers.push(i);
@@ -231,6 +231,9 @@ export const EFFECT_HANDLERS = {
   },
   selfDamage(ctx, e) {
     ctx.player.hp-=(e.amount||1);ctx.game.checkDeaths();
+  },
+  damageSelfUnit(ctx,e) {
+    if(ctx.source)ctx.game.dealDamage({amount:e.amount,source:{type:'unit',instanceId:ctx.source.instanceId},target:toTarget(ctx.source),tags:{counter:true},fromSpell:false});
   },
   enchantNext(ctx, e) { ctx.player.enchantment+=(e.amount||1); },
   battlecryDouble(ctx, e) { ctx.player.battlecryDouble=true; },
@@ -265,8 +268,10 @@ export const EFFECT_HANDLERS = {
   silenceAll(ctx, e) {
     // 沉默：移除全部词条；若带 duration，则记录"本轮次内不得恢复词条"的持续状态。
     for (const pl of ctx.game.players) for (const s of pl.soldiers) {
+      const keys=new Set([...Object.keys(ctx.game.getDef(s).passive||{}),'keywords','taunt','holyShield','resist','reborn','dispelMagic','stealth','immune','absoluteImmune','undyingTurns','extraActions','copiedDeathrattleEffects','extraDeathrattle','grantedBattlecry','silenced']);
+      const state=Object.fromEntries([...keys].map(k=>[k,structuredClone(s[k])]));
       ctx.game.silenceInst(s);
-      if (e.duration) s.silencedUntilRound = ctx.game.round + e.duration;
+      if (e.duration) {s.silencedUntilRound = ctx.game.round + e.duration;s.silenceRestore={round:s.silencedUntilRound,state};}
     }
   },
   battlecryDouble(ctx, e) { ctx.player.battlecryDouble = true; },
@@ -277,16 +282,11 @@ export const EFFECT_HANDLERS = {
   },
   // —— 检索（与 game_v.js 旧 switch 一致）——
   discover(ctx, e) {
-    // 从牌堆顶往底遍历，取对应张数的满足条件的牌（非三选一）
-    const {game,player}=ctx;
-    for(let k=0;k<(e.count||e.amount||1);k++){
-      const idx=game.deck.findIndex(x=>!e.type||game.getDef(x).type===e.type);
-      if(idx>=0){const c=game.deck.splice(idx,1)[0];player.hand.push(c.instanceId);player.handOrder.push(c.instanceId);game._index.set(c.instanceId,c);}
-      else break;
-    }
+    ctx.game.draw(ctx.player,e.count||e.amount||1,c=>!e.type||ctx.game.getDef(c).type===e.type);
   },
   // —— 第2批新增 ——
   choice(ctx, e) {
+    if (e.condition === 'spellLastTurn' && !((ctx.player.spellsPlayedLastTurn || 0) > 0)) { ctx.game.pushLog('上回合没有用过法术，未触发选择。'); return; }
     // 抉择必须等待玩家选定；若 ctx.choice 未提供则暂停当前结算。
     if (ctx.choice === undefined || ctx.choice === null) {
       ctx.game.queueChoice({
@@ -465,7 +465,13 @@ export const EFFECT_HANDLERS = {
   },
   duelReveal(ctx, e) {
     const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
-    if(o&&ctx.game.deck.length&&o.deck.length){const a=ctx.game.deck.pop(),b=o.deck.pop();ctx.game.pushEvent('duel',{a:a.instanceId,b:b.instanceId});}
+    // 所有人共用同一牌库；揭示不会将卡移出牌库。
+    if(o && ctx.game.deck.length >= 2){
+      const [b,a] = ctx.game.deck.slice(-2);
+      ctx.game.pushEvent('duel',{a:a.instanceId,b:b.instanceId});
+      const ca=ctx.game.getDef(a).cost, cb=ctx.game.getDef(b).cost;
+      if(ca!==cb) ctx.game.draw(ca>cb?ctx.player:o,1);
+    }
   },
   playEnemyCardFromHand(ctx, e) {
     const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
@@ -492,7 +498,17 @@ export const EFFECT_HANDLERS = {
   },
   spiderWeb(ctx, e) { const t=ctx.game.makeInstance('v_skeleton');ctx.game._index.set(t.instanceId,t);
     const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);if(o)ctx.game.enterBattle(o,t,'summoned'); },
-  eliminate3ThenReturn(ctx, e) { ctx.game.pushEvent('eliminateReturn',{count:3}); },
+  eliminate3ThenReturn(ctx, e) {
+    const {game}=ctx;
+    const pool=game.players.filter(p=>p.alive).flatMap(p=>[...p.soldiers,...p.buildings].map(card=>({card,owner:p})));
+    const chosen=game.shuffle(pool).slice(0,3), counts=new Map();
+    for(const {card,owner} of chosen){
+      counts.set(owner,(counts.get(owner)||0)+1);
+      game.removeCard(card);game.stripFromZones(card);
+      game.pushEvent('remove',{instanceId:card.instanceId});
+    }
+    for(const [owner,count] of counts)game.draw(owner,count);
+  },
   selfDormant(ctx, e) { if(ctx.source)ctx.source.dormant=(e.rounds||1); },
   // 被动语义标记（由引擎相应系统读取）
   forceAttack(ctx, e) { if(ctx.source)ctx.source.forceAttack=true; }, rage(ctx, e) { if(ctx.source)ctx.source.rage=true; }, buffDouble(ctx, e) { // 受增益×2：由buff handler读取标记
@@ -509,8 +525,10 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
     if(all.length){all.sort((a,b)=>(b.baseAttack||b.attack||0)-(a.baseAttack||a.attack||0));all[0].dormant=0;}
   },
   returnToHandReduceCost(ctx, e) {
-    const i=ctx.game.cardInstance(ctx.target?.instanceId);
-    if(i){const o=ctx.game.ownerOf(i);if(o){o.soldiers=o.soldiers.filter(s=>s!==i);o.hand.push(i.instanceId);o.handOrder.push(i.instanceId);i.costOverride=Math.max(0,(ctx.game.getDef(i).cost||0)-(e.amount||0));}}
+    const i=ctx.game.cardInstance(ctx.target?.instanceId)||ctx.source;
+    if(i){const o=ctx.game.ownerOf(i);if(o){o.soldiers=o.soldiers.filter(s=>s!==i);o.hand.push(i.instanceId);o.handOrder.push(i.instanceId);
+      i.tempCostPrev = i.costOverride; i.tempCostOverride = true;   // 只持续本回合
+      i.costOverride=Math.max(0,(ctx.game.getDef(i).cost||0)-(e.amount||0));}}
   },
   mutualAttackAll(ctx, e) {
     // 末日战役：双方士兵互相攻击（只配对不同玩家的士兵；没有己方士兵就什么都不发生）
@@ -534,16 +552,16 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
     if(mine.length){const i=mine[Math.floor(ctx.game.rng()*mine.length)];const opts=ctx.game.players.flatMap(p=>p.soldiers).filter(s=>s!==i);if(opts.length){const src=opts[Math.floor(ctx.game.rng()*opts.length)];i.defId=src.defId;i.hp=i.maxHp=src.maxHp||1;i.attack=i.baseAttack=src.baseAttack||0;i.keywords=[...(ctx.game.getDef(src).keywords||[])];}}
   },
   randomDamage(ctx, e) {
-    const all=ctx.game.players.flatMap(p=>p.soldiers);
+    const all=ctx.game.players.filter(p=>e.scope!=='enemy'||p.id!==ctx.player.id).flatMap(p=>e.includeHeroes?[...p.soldiers,p]:p.soldiers);
     const times=Math.min(e.countTarget||1,all.length);
     for(let k=0;k<times;k++){
-      const t=all[Math.floor(ctx.game.rng()*all.length)];
-      ctx.game.dealDamage({amount:e.amount||1,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{},fromSpell:true});
+      const [t]=all.splice(Math.floor(ctx.game.rng()*all.length),1);
+      ctx.game.dealDamage({amount:e.amount||1,source:ctx.isSpell?{type:'spell',playerId:ctx.player.id}:{type:'unit',instanceId:ctx.source?.instanceId},target:toTarget(t),tags:{counter:!ctx.isSpell},fromSpell:!!ctx.isSpell});
     }
   },
   peekDrawDamageEqualCost(ctx, e) {
     const idx=ctx.game.deck.length-1;if(idx<0)return;
-    const c=ctx.game.deck.pop();ctx.player.hand.push(c.instanceId);ctx.player.handOrder.push(c.instanceId);ctx.game._index.set(c.instanceId,c);
+    const c=ctx.game.deck[idx];if(!ctx.game.draw(ctx.player,1))return;
     const cost=ctx.game.getDef(c).cost||0;
     if(ctx.target)ctx.game.dealDamage({amount:cost,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
   },
@@ -652,7 +670,7 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
     ctx.game.checkDeaths();
   },
   setAllOtherSoldiers(ctx, e) {
-    for(const s of ctx.player.soldiers){if(s===ctx.source)continue;s.hp=s.maxHp=e.hp||3;s.attack=s.baseAttack=e.attack||3;}
+    for(const pl of ctx.game.players) for(const s of pl.soldiers){if(s===ctx.source)continue;s.hp=s.maxHp=e.hp||3;s.attack=s.baseAttack=e.attack||3;}
   },
   repeatDamage(ctx, e) {
     for(let k=0;k<(e.times||1);k++){
@@ -674,6 +692,11 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
     if(mine.length){const s=mine[Math.floor(ctx.game.rng()*mine.length)];s.hp+=(e.hp||0);s.maxHp+=(e.hp||0);s.attack+=(e.attack||0);s.baseAttack+=(e.attack||0);}
   },
   buffFaction(ctx, e) {
+    if (ctx.target && ctx.target.instanceId) {
+      const t=ctx.game.cardInstance(ctx.target.instanceId);
+      if (t) { t.hp+=(e.hp||0); t.maxHp+=(e.hp||0); t.attack+=(e.attack||0); t.baseAttack+=(e.attack||0); }
+      return;
+    }
     for(const s of ctx.player.soldiers){
       if((e.factions||[]).includes(ctx.game.getDef(s).faction)){s.hp+=(e.hp||0);s.maxHp+=(e.hp||0);s.attack+=(e.attack||0);s.baseAttack+=(e.attack||0);}
     }
@@ -700,7 +723,7 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
   },
   attackThatUnit(ctx, e) { if(ctx.source)ctx.source.attackOnEnemyPlay=true; },
   // 被动语义
-  freeIfDamagedThisTurn(ctx, e) { if(ctx.source)ctx.source.freeIfDamagedThisTurn=true; }, costReduceIfFactionInHand(ctx, e) { if(ctx.source)ctx.source.costReduceIfFaction={faction:e.faction||'野兽',amount:e.amount||2}; }, noDrawOnTurnStart(ctx, e) { ctx.player.noDrawOnTurnStart=true; },
+  freeIfDamagedThisTurn(ctx, e) { if(ctx.source)ctx.source.freeIfDamagedThisTurn=true; }, costReduceIfFactionInHand(ctx, e) { if(ctx.source)ctx.source.costReduceIfFaction={faction:e.faction||'野兽',factions:e.factions||['野兽','龙'],amount:e.amount||2}; }, noDrawOnTurnStart(ctx, e) { ctx.player.noDrawOnTurnStart=true; },
   handLimitBonus(ctx, e) { ctx.player.handLimitBonus=(ctx.player.handLimitBonus||0)+(e.amount||3); }, deckTopManipulate(ctx, e) { if(ctx.source)ctx.source.deckTopManipulate=e.count||3; }, preferLowCost(ctx, e) { // 优先抽低费：由draw handler读取e.preferLowCost
 ctx.player.preferLowCostDraws=true; },
   // —— 第8批新增 ——
@@ -715,7 +738,11 @@ ctx.player.preferLowCostDraws=true; },
   addSoldierSlot(ctx, e) { ctx.player.maxSoldiers=(ctx.player.maxSoldiers||ctx.game.config.maxSoldiers)+1; },
   freezeCount(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
-    for(let k=0;k<Math.min(e.count||2,foes.length);k++)foes[k].frozen=3;
+    const pool=[...foes];
+    for(let k=0;k<Math.min(e.count||2,pool.length);k++){
+      const j=Math.floor(ctx.game.rng()*pool.length);
+      pool.splice(j,1)[0].frozen=3;
+    }
     if(ctx.target)ctx.game.dealDamage({amount:e.amount||3,source:{type:'spell',playerId:ctx.player.id},target:toTarget(ctx.target),tags:{},fromSpell:true});
   },
   summonCostSum(ctx, e) {
@@ -761,7 +788,7 @@ ctx.player.preferLowCostDraws=true; },
   returnAllSoldiersAndHand(ctx, e) {
     for(const pl of ctx.game.players)for(const s of [...pl.soldiers]){pl.soldiers=pl.soldiers.filter(x=>x!==s);pl.hand.push(s.instanceId);pl.handOrder.push(s.instanceId);}
   },
-  selfRemove(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){ctx.game.destroyUnit(i);} },
+  selfRemove(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i){ctx.game.removeCard(i);ctx.game.stripFromZones(i);} },
   rewindDeckTop(ctx, e) { ctx.game.deck=ctx.game.shuffle(ctx.game.deck); },
   randomDamageTarget3(ctx, e) {
     const all=ctx.game.players.flatMap(p=>p.soldiers);
@@ -787,33 +814,44 @@ ctx.player.preferLowCostDraws=true; },
   costDownPerRound(ctx, e) { if(ctx.source)ctx.source.costDownPerRound=e.amount||1; }, noDraw(ctx, e) { ctx.player.noDrawFlag=true; },
   // —— 第9批新增 ——
   drawLastUsed(ctx, e) {
-    const id=ctx.player.lastSpellPlayed;
-    if(id&&!ctx.player.hand.includes(id)){const c=ctx.game.cardInstance(id);if(c){ctx.player.hand.push(id);ctx.player.handOrder.push(id);}}
-    else ctx.game.draw(ctx.player,1);
+    // 闪回：抽 1 张你上个轮次中使用过的牌（找不到则摸1张）
+    const p=ctx.player, g=ctx.game;
+    const ledger=(p.spellLedger||[]).filter(x=>x.round<g.round);
+    if(ledger.length){
+      const latest=Math.max(...ledger.map(x=>x.round));
+      const cands=ledger.filter(x=>x.round===latest&&!p.hand.includes(x.id)).map(x=>g.cardInstance(x.id)).filter(c=>c&&g.discard.includes(c));
+      if(cands.length){const c=cands[Math.floor(g.rng()*cands.length)];g.discard=g.discard.filter(x=>x!==c);p.hand.push(c.instanceId);p.handOrder.push(c.instanceId);g.pushEvent('draw',{playerId:p.id,cards:[c.instanceId]});return;}
+    }
+    g.draw(p,1);
   },
-  fastForwardRound(ctx, e) { ctx.game.round+=1; },
+  fastForwardRound(ctx, e) {
+    // 快进 1 个轮次：推进到下个轮次，并按轮次刷新所有玩家的结晶
+    ctx.game.round += 1;
+    for (const pl of ctx.game.players) { pl.crystal = Math.min(pl.crystalBox, Math.min(10, 3 + (ctx.game.round - 1))); pl.crystalQuota = pl.crystal; }
+    ctx.game.pushEvent('fastForward', { round: ctx.game.round });
+  },
   conditionalDamageBuff(ctx, e) {
     const wounded=ctx.player.soldiers.some(s=>s.hp<s.maxHp);
     if(wounded&&ctx.source){ctx.source.attack+=(e.amount||0);ctx.source.baseAttack=(ctx.source.baseAttack||0)+(e.amount||0);}
   },
-  sendSoldiersToFuture(ctx, e) { for(const s of ctx.player.soldiers)if(s!==ctx.source)s.dormant=(e.rounds||3); },
+  sendSoldiersToFuture(ctx, e) { for(const p of ctx.game.players)for(const s of p.soldiers)if(s!==ctx.source)s.dormant=(e.rounds||3); },
   setGlobalTurnTimer(ctx, e) { ctx.game.turnSeconds=e.seconds||12; },
   heroDispel(ctx, e) { ctx.player.heroDispel=(e.turns||3); },
   delayedDamage(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
-    if(i){i.pendingDamage=(i.pendingDamage||0)+(e.amount||0);}
+    if(i){i.pendingDamage=(i.pendingDamage||0)+(e.amount||0);i.pendingDamagePlayerId=ctx.player.id;}
   },
   discoverWithDamage(ctx, e) {
     ctx.game.pushEvent('discoverDamage',{count:e.amount||2,damage:e.damageEach||0});
   },
   shuriken(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
-    for(let k=0;k<(e.count||2);k++){const t=foes[Math.floor(ctx.game.rng()*foes.length)];if(t)ctx.game.dealDamage({amount:e.amount||20,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{true:true},fromSpell:true});}
+    for(let k=0;k<(e.count||2);k++){const t=foes[Math.floor(ctx.game.rng()*foes.length)];if(t)ctx.game.dealDamage({amount:e.amount||20,source:{type:'unit',instanceId:ctx.source?.instanceId},target:{type:'unit',instanceId:t.instanceId},tags:{trueDamage:!!e.true,noBlock:true,counter:true},fromSpell:false});}
   },
   lockAttack(ctx, e) { const i=ctx.game.cardInstance(ctx.source?.instanceId);if(i)i.attack=e.value||33550337; },
   freezeAndBurst(ctx, e) {
     const i=ctx.game.cardInstance(ctx.target?.instanceId);
-    if(i){i.frozen=3;i.burstOnThaw=(i.maxHp-i.hp);}
+    if(i){i.frozen=3;i.burstOnThaw=3;i.burstPlayerId=ctx.player.id;}
   },
   destroyOneEnemy(ctx, e) {
     const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id).flatMap(p=>p.soldiers);
@@ -870,7 +908,8 @@ ctx.player.preferLowCostDraws=true; },
     }
   },
   damageFriendly(ctx, e) {
-    const mine=ctx.player.soldiers;
+    const chosen=ctx.game.cardInstance(ctx.target?.instanceId);
+    const mine=chosen && ctx.player.soldiers.includes(chosen) ? [chosen] : ctx.player.soldiers;
     if(mine.length){const t=mine[Math.floor(ctx.game.rng()*mine.length)];ctx.game.dealDamage({amount:e.amount||2,source:{type:'spell',playerId:ctx.player.id},target:{type:'unit',instanceId:t.instanceId},tags:{},fromSpell:true});}
   },
   silenceTaunt(ctx, e) {
@@ -889,8 +928,8 @@ ctx.player.preferLowCostDraws=true; },
     if(mine.length){const t=mine[Math.floor(ctx.game.rng()*mine.length)];if(!t.keywords.includes('风怒'))t.keywords.push('风怒');}
   },
   silenceIfManySoldiers(ctx, e) {
-    const mine=ctx.player.soldiers.filter(s=>s.hp!==undefined);
-    if(mine.length>=(e.threshold||4))for(const s of mine)ctx.game.silenceInst(s);
+    const s=ctx.game.cardInstance(ctx.target?.instanceId),owner=ctx.game.ownerOf(s);
+    if(owner?.soldiers.length>=(e.threshold||4))ctx.game.silenceInst(s);
   },
   sonicBarrage(ctx, e) {
     const idx=ctx.game.deck.findIndex(c=>ctx.game.getDef(c).type==='soldier');
@@ -906,7 +945,7 @@ ctx.player.preferLowCostDraws=true; },
   undying(ctx,e){ if(ctx.source)ctx.source.undyingTurns=(e.undying||1); },
   spellCostDown(ctx, e) { ctx.player.spellCostDown=(ctx.player.spellCostDown||0)+(e.amount||1); },
   // —— 第11批新增 ——
-  skillCostDown(ctx, e) { ctx.player.skillCostDown=(ctx.player.skillCostDown||0)+(e.amount||1); },
+  skillCostDown(ctx, e) { ctx.player.skillCostDown=(ctx.player.skillCostDown||0)+(e.amount||1); ctx.player.skillCostDownTurns=(e.turns||2); },
   summonOrionAgents(ctx, e) {
     for(let k=0;k<(e.count||3);k++){
       const t=ctx.game.makeInstance('v_b33_7');ctx.game._index.set(t.instanceId,t);
@@ -922,8 +961,8 @@ ctx.player.preferLowCostDraws=true; },
     const src=ctx.game.cardInstance(ctx.source?.instanceId);
     const owner=src?ctx.game.ownerOf(src):ctx.player;
     if(owner){
-      for(let k=0;k<2;k++){const t=ctx.game.makeInstance('v_tentacle_small');ctx.game._index.set(t.instanceId,t);t.hp=t.maxHp=2;t.attack=t.baseAttack=2;ctx.game.enterBattle(owner,t,'summoned');}
       if(src){owner.soldiers=owner.soldiers.filter(s=>s!==src);}
+      for(let k=0;k<2;k++){const t=ctx.game.makeInstance(e.tokenId||'v_tentacle_small');ctx.game._index.set(t.instanceId,t);ctx.game.enterBattle(owner,t,'summoned');}
     }
   },
   secretFormIfLowHp(ctx, e) { if(ctx.source&&ctx.player.hp<=15)ctx.source.passiveSecretForm=true; },
@@ -949,7 +988,20 @@ ctx.player.preferLowCostDraws=true; },
     ctx.game.checkDeaths();
   },
   buffSelfInDeck(ctx, e) { if(ctx.source){ctx.source.buffInDeck={hp:e.hp||0,attack:e.attack||0};} },
-  shuffleToEnemyDeck(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o&&ctx.source){o.deck.push(ctx.source);o.deck=ctx.game.shuffle(o.deck);} },
+  shuffleToEnemyDeck(ctx, e) {
+    // 公共牌库没有归属；保留该实例的增益，避免同时留在弃牌堆。
+    const s=ctx.source;
+    if(s){
+      s.maxHp += s.buffInDeck?.hp || 0;
+      s.hp = s.maxHp;
+      s.attack += s.buffInDeck?.attack || 0;
+      s.baseAttack = s.attack;
+      delete s.buffInDeck;
+      ctx.game.stripFromZones(s);
+      ctx.game.deck.push(s);
+      ctx.game.deck=ctx.game.shuffle(ctx.game.deck);
+    }
+  },
   discardEnemy(ctx, e) {
     const o=ctx.game.players.find(p=>p.id!==ctx.player.id);
     if(!o||!o.hand.length)return;
@@ -971,12 +1023,10 @@ ctx.player.preferLowCostDraws=true; },
     ctx.game.checkDeaths();
   },
   discardForArmor(ctx, e) {
-    let n=0;
-    for(const id of [...ctx.player.hand]){
-      const c=ctx.game.cardInstance(id);const t=ctx.game.getDef(c).type;
-      if(t==='equipment'||t==='spell'){ctx.player.hand=ctx.player.hand.filter(x=>x!==id);ctx.game.discardCard(c);n++;}
-    }
-    const eq=ctx.player.equipment.armor;if(eq)eq.armor=(eq.armor||0)+3*n;
+    const cards=ctx.player.hand.map(id=>ctx.game.cardInstance(id)).filter(c=>ctx.game.getDef(c).type==='spell'||ctx.game.getDef(c).slot==='weapon');
+    if(!cards.length)return;
+    ctx.game.queueChoice({playerId:ctx.player.id,kind:'armorDiscard',cardName:'抽调援护',options:[{label:'完成（不再弃牌）'},...cards.map(c=>({label:`弃置 ${ctx.game.getDef(c).name}，获得3点护甲`,cardId:c.instanceId}))]});
+    return {paused:true};
   },
   discardDrawSpell(ctx, e) {
     if(!ctx.player.hand.length)return;
@@ -991,7 +1041,10 @@ ctx.player.preferLowCostDraws=true; },
     if(o&&o.hand.length>ctx.player.hand.length){ctx.game.draw(ctx.player,e.amount||2);ctx.player.crystal=Math.min(ctx.player.crystalBox,ctx.player.crystal+(e.crystal||2));}
   },
   grantBattlecryToHandSoldier(ctx, e) {
-    for(const id of ctx.player.hand){const c=ctx.game.cardInstance(id);if(c&&ctx.game.getDef(c).type==='soldier')c.grantedBattlecry={damage:e.damage,draw:e.draw,expiresRound:ctx.game.round+(e.turns||1)};}
+    const cards=ctx.player.hand.filter(id=>ctx.game.getDef(ctx.game.cardInstance(id)).type==='soldier');
+    if(!cards.length)return;
+    ctx.game.queueChoice({playerId:ctx.player.id,kind:'handTarget',cardName:'聚能压缩',cards,damage:e.damage,draw:e.draw});
+    return {paused:true};
   },
   heroRewind(ctx, e) { ctx.player.hp=ctx.player.lastTurnHp??ctx.player.hp; },
   // 被动语义
@@ -1002,7 +1055,7 @@ ctx.player.preferLowCostDraws=true; },
   // —— 第13批新增 ——
   balanceWeapon(ctx, e) {
     const w=ctx.player.equipment.weapon;if(!w)return;
-    const all=ctx.game.players.flatMap(p=>Object.values(p.equipment).filter(x=>x&&x!==w));
+    const all=ctx.game.players.map(p=>p.equipment.weapon).filter(Boolean);
     if(all.length){
       w.durability=Math.max(...all.map(x=>x.durability||0));
       w.attack=Math.max(...all.map(x=>x.attack||0));
@@ -1098,15 +1151,16 @@ ctx.player.preferLowCostDraws=true; },
     const top = game.discard[game.discard.length - 1];
     if (!top) return;
     const topDef = game.getDef(top);
-    if (topDef.type === 'soldier') {
+    if (['soldier','building','landmark','equipment'].includes(topDef.type)) {
       // 视为士兵：按被视牌打出（放置到场上）
       const t = game.makeInstance(top.defId);
       game._index.set(t.instanceId, t);
       game.enterBattle(player, t, 'placed');
+      if(game.ownerOf(t))game.trigger('battlecry',t,{});
     } else if (topDef.type === 'spell') {
       // 视为法术：重放其效果
-      const eff = topDef.effect || (topDef.triggers ? null : null) || [];
-      if (eff?.length) applyEffects(game, player, eff, { target: ctx.target, isSpell: true });
+      const eff = topDef.effect || game.inferEffect(top);
+      if (eff) applyEffects(game, player, eff, { target: ctx.target, isSpell: true, source:ctx.source });
     } else {
       // 视为其他类型：交给引擎按该牌类型处理
       game.pushEvent('mirrorCopy', { defId: top.defId });
@@ -1121,7 +1175,7 @@ ctx.player.preferLowCostDraws=true; },
   delayedAoeEveryTurn(ctx, e) {
     // 飓风：每名玩家回合开始时对所有敌人造成 1 点伤害，共 N 个回合
     ctx.game.scheduledEffects = ctx.game.scheduledEffects || [];
-    ctx.game.scheduledEffects.push({ kind:'turnStartAoe', amount:e.amount||1, scope:e.scope||'enemyAll', turns:e.turns||3, playerId:ctx.player.id });
+    ctx.game.scheduledEffects.push({ kind:'turnStartAoe', amount:e.amount||1, scope:e.scope||'enemyAll', turns:e.turns||3, playerId:ctx.player.id, includeHeroes:!!e.includeHeroes });
   },
   friendlyStealthOneTurn(ctx, e) {
     for (const s of ctx.player.soldiers) s.hiddenOneTurn = 1;
@@ -1151,7 +1205,7 @@ ctx.player.preferLowCostDraws=true; },
     ctx.game.checkDeaths();
   },
   opponentNoDrawForever(ctx, e) {
-    for (const pl of ctx.game.players) if (pl.id !== ctx.player.id) pl.noDrawFlag = true;
+    for (const pl of ctx.game.players) if (pl.id !== ctx.player.id) { pl.noDrawFlag = true; pl.noDrawForever = true; }
   },
   gainArmorEqualChosenAttack(ctx, e) {
     const target = ctx.target ? ctx.game.cardInstance(ctx.target.instanceId) : null;
@@ -1205,6 +1259,11 @@ ctx.player.preferLowCostDraws=true; },
     ctx.game._index.set(s.instanceId, s);
     ctx.game.enterBattle(o, s, 'summoned');
   },
+  destroyAdjacentFriendly(ctx, e) {
+    const owner=ctx.game.ownerOf(ctx.source);if(!owner)return;
+    const idx=owner.soldiers.indexOf(ctx.source);
+    for(const s of [owner.soldiers[idx-1],owner.soldiers[idx+1]].filter(Boolean))ctx.game.destroyUnit(s);
+  },
   pacemakerDeathrattle(ctx, e) {
     if (ctx.player.crystal >= 10) {
       ctx.player.crystal -= 10;
@@ -1217,10 +1276,13 @@ ctx.player.preferLowCostDraws=true; },
   attackRandomEnemy(ctx, e) {
     const src = ctx.game.cardInstance(ctx.source?.instanceId);
     if (!src) return;
-    const foes = ctx.game.players.filter(p => p.id !== ctx.player.id).flatMap(p => p.soldiers);
+    ctx.player.fateRewritePermanent = true;
+    const foes = ctx.game.players.filter(p => p.alive&&p.id !== ctx.player.id).flatMap(p => [p,...p.soldiers.filter(s=>!s.stealth&&!s.dormant)]);
     if (foes.length) {
       const t = foes[Math.floor(ctx.game.rng()*foes.length)];
-      ctx.game.dealDamage({ amount:src.attack||0, source:{type:'unit',instanceId:src.instanceId}, target:{type:'unit',instanceId:t.instanceId}, tags:{} });
+      ctx.game.dealDamage({ amount:src.attack||0, source:{type:'hero',playerId:ctx.player.id}, target:toTarget(t), tags:{} });
+      src.durability -= 1;
+      if(src.durability<=0){ctx.game.stripFromZones(src);ctx.game.discardCard(src);}
     }
   },
   sweepDamage(ctx, e) {
@@ -1324,6 +1386,7 @@ ctx.player.preferLowCostDraws=true; },
     }
     player.hand = [];
     player.handOrder = [];
+    for (const c of game.deck) c.costOverride = Math.max(0, (game.getDef(c).cost || 0) - (e.amount || 0));
     game.deck = game.shuffle(game.deck);
   },
   // —— 占位（明确标注未实现）——
@@ -1341,9 +1404,28 @@ function toTarget(t){
 // 选择型效果返回 { paused:true } 时立刻停止；剩余效果写入
 // pendingChoice.continuation，resolveChoice 选完后从下一项继续。
 export function applyEffects(game, player, effects, opts={}){
+  opts={...opts,target:toTarget(opts.target)};
   const list = Array.isArray(effects) ? effects : (effects ? [effects] : []);
   for(let i=0;i<list.length;i++){
     const e=list[i];
+    const kind=e.kind==='removeDeckTop' ? null : game.normalizeTargetKind(e.target, opts.source ? game.getDef(opts.source).text : '');
+    if (kind) {
+      const targets=game.validTargets(player,kind).filter(t=>{
+        const s=game.cardInstance(t.instanceId);
+        if(opts.isSpell && s?.dispelMagic)return false;
+        if(e.onlyTaunt&&!s?.taunt)return false;
+        if(e.onlyWounded&&(!s||s.hp>=s.maxHp))return false;
+        return true;
+      });
+      const valid=targets.some(t=>t.type===opts.target?.type && (t.type==='unit'?t.instanceId===opts.target.instanceId:t.playerId===opts.target.playerId));
+      if(!valid){
+        if(!targets.length)continue;
+        game.choice={playerId:player.id,kind:'target',targets,
+          cardName:opts.source?game.getDef(opts.source).name:'选择效果目标',
+          pendingOption:{effects:list.slice(i),source:opts.source||null,isSpell:!!opts.isSpell,bonus:opts.bonus||0}};
+        return {paused:true};
+      }
+    }
     const handler=EFFECT_HANDLERS[e.kind];
     let result;
     if (handler) {
@@ -1359,7 +1441,7 @@ export function applyEffects(game, player, effects, opts={}){
       result=EFFECT_HANDLERS._todo({game,player,source:opts.source||null,target:opts.target||null,isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice},e);
     }
     if(result?.paused){
-      const pending=game.pendingChoices?.find(c=>c.playerId===player.id && c.kind===(e.kind==='choice'?'option':'bottomPick'));
+      const pending=game.pendingChoices?.findLast(c=>c.playerId===player.id && !c.continuation);
       if(pending){
         pending.continuation={
           playerId: player.id,

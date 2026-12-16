@@ -1440,9 +1440,9 @@
       "type": "landmark",
       "rarity": "legendary",
       "keywords": [
-        "开局"
+        "开启"
       ],
-      "text": "开局：淘汰3名士兵，剩余在本回合结束后重回对战。"
+      "text": "开启：随机将场上3个士兵或建筑移出对战（不含装备）；每位玩家按自己被移出的单位数量摸等量的牌。"
     },
     {
       "id": "v_frost_ward",
@@ -3970,7 +3970,7 @@
       "type": "spell",
       "rarity": "epic",
       "faction": "冰霜",
-      "text": "冻结1个士兵，它解冻时对其身边士兵造成剩余生命的伤害",
+      "text": "冻结1个士兵，解冻时对其两侧的士兵各造成3点伤害。",
       "keywords": [
         "冻结"
       ],
@@ -4239,7 +4239,7 @@
       "type": "soldier",
       "rarity": "rare",
       "faction": "矮人",
-      "text": "战吼：受到10点伤害，嘲讽",
+      "text": "嘲讽。战吼：此士兵自身受到10点伤害。",
       "keywords": [
         "嘲讽",
         "战吼"
@@ -4870,7 +4870,7 @@
       "type": "soldier",
       "rarity": "legendary",
       "faction": "人类",
-      "text": "战吼：亡语：将你牌库补至8张",
+      "text": "战吼与亡语：将你的手牌补至8张。",
       "keywords": [
         "战吼",
         "亡语"
@@ -5963,7 +5963,7 @@
         "战吼",
         "嘲讽"
       ],
-      "text": "战吼：受到4点伤害，嘲讽。"
+      "text": "嘲讽。战吼：此士兵自身受到4点伤害。"
     },
     {
       "id": "v_add_bloodcliff",
@@ -6123,6 +6123,70 @@
         "圣盾"
       ],
       "text": "圣盾。"
+    },
+    {
+      "id": "v_dragon_six_six",
+      "name": "驯龙骑术的龙",
+      "cost": -1,
+      "type": "token",
+      "rarity": "common",
+      "faction": "龙",
+      "hp": 6,
+      "attack": 6,
+      "keywords": [],
+      "text": "6生命6攻击的白板龙，仅由驯龙骑术召唤。"
+    },
+    {
+      "id": "v_cursed_spider",
+      "name": "被诅咒的蜘蛛",
+      "cost": -1,
+      "type": "token",
+      "rarity": "common",
+      "faction": "节肢",
+      "hp": 1,
+      "attack": 1,
+      "keywords": [
+        "亡语"
+      ],
+      "text": "亡语：消灭两侧的友方士兵。"
+    },
+    {
+      "id": "v_tentacle_small",
+      "name": "2/2腕足",
+      "cost": -1,
+      "type": "token",
+      "rarity": "common",
+      "faction": "野兽",
+      "hp": 2,
+      "attack": 2,
+      "keywords": [],
+      "text": "回合结束时分裂成两个1/1腕足。"
+    },
+    {
+      "id": "v_tentacle_tiny",
+      "name": "1/1腕足",
+      "cost": -1,
+      "type": "token",
+      "rarity": "common",
+      "faction": "野兽",
+      "hp": 1,
+      "attack": 1,
+      "keywords": [],
+      "text": "无。"
+    },
+    {
+      "id": "v_zombie_token",
+      "name": "尸鬼",
+      "cost": -1,
+      "type": "token",
+      "rarity": "common",
+      "faction": "亡灵",
+      "hp": 3,
+      "attack": 3,
+      "keywords": [
+        "嘲讽"
+      ],
+      "text": "嘲讽，无法被士兵选中。"
     }
   ]
 }

@@ -27,8 +27,9 @@ test('第10批-纳诺克重骑士：自伤10+嘲讽', () => {
   const g=g2(),p=g.players[0];
   const t=makeInstance('v_b30_4');g._index.set(t.instanceId,t);g.enterBattle(p,t,'placed');
   assert.ok(t.taunt);
-  const hp=p.hp;g.trigger('battlecry',t,{});
-  assert.equal(p.hp,hp-10);
+  const hp=p.hp,unitHp=t.hp;g.trigger('battlecry',t,{});
+  assert.equal(p.hp,hp);
+  assert.equal(t.hp,unitHp-10);
 });
 
 test('第10批-无垢者：圣盾+回响', () => {

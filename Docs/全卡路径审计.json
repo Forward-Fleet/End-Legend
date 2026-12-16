@@ -1,0 +1,7928 @@
+{
+  "cardCount": 391,
+  "runs": 14856,
+  "failedCards": 0,
+  "deferredScenarios": 12,
+  "note": "路径测试不等于卡面语义通过。语义回归见 card_semantics.test.js；遗留问题见全卡审计说明.md。",
+  "remainingChecks": [
+    {
+      "id": "v_b34_9",
+      "description": "渊环：本回合的法术应拥有剧毒",
+      "status": "passed"
+    },
+    {
+      "id": "v_add_bloodflood",
+      "description": "铁血洪流：在场时我方召唤量翻倍",
+      "status": "passed"
+    },
+    {
+      "id": "v_b27_7",
+      "description": "时间机器：主动回溯所需的上回合快照",
+      "status": "unresolved",
+      "actual": "未记录单体回溯快照，也没有对应的主动操作"
+    },
+    {
+      "id": "v_b23_5",
+      "description": "猿猴眼线：每回合可查看并排列牌库顶3张",
+      "status": "passed"
+    },
+    {
+      "id": "v_b37_8",
+      "description": "聚能压缩：指定一张手牌士兵，并实际触发获得的战吼",
+      "status": "passed"
+    },
+    {
+      "id": "v_b37_3",
+      "description": "抽调援护：可选择不弃牌，而不是强制弃尽武器/法术",
+      "status": "passed"
+    }
+  ],
+  "rows": [
+    {
+      "id": "v_ice_elemental",
+      "name": "冰元素",
+      "text": "战吼：冻结1个敌人。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_fire_elemental",
+      "name": "火元素",
+      "text": "战吼：造成6点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_healing_potion",
+      "name": "恢复药水",
+      "text": "使生命+10，摸2张牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_lock",
+      "name": "锁定",
+      "text": "将1个敌方士兵的生命上限变为1。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_ascetic",
+      "name": "苦行僧",
+      "text": "其被攻击时，其主人摸一张卡。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onDamaged",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_skull_balloon",
+      "name": "骷髅气球",
+      "text": "亡语：召唤2个骷髅兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_chaos_mediator",
+      "name": "混乱调停者",
+      "text": "亡语：弃置对手1张牌，双方各摸1张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_qi_master",
+      "name": "气宗",
+      "text": "名言：接下最后一击！百倍奉还！（无效果）",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_hell_lava_hound",
+      "name": "地狱熔岩犬",
+      "text": "伤害为2^n，n为造成伤害的次数（初始1）；主动改变攻击目标会将n重置为1。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_mirror_self",
+      "name": "镜中故我",
+      "text": "视为你使用的上一张法术（含消耗）。每用一个法术即把其消耗记给本牌；打出时先按记录消耗判蓝，再视为该法术。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_common_spoils",
+      "name": "普通战利品",
+      "text": "抽2张牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_arcane_nova",
+      "name": "奥术新星",
+      "text": "对所有敌人造成1点伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_infantry",
+      "name": "步兵团",
+      "text": "无。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_shock_cart",
+      "name": "电击车",
+      "text": "横扫I，过载2，圣盾。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_ice_shape",
+      "name": "冰雪化形",
+      "text": "变成1个X血X攻的雪人（X为你手牌数）。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_iaigiri",
+      "name": "居合斩",
+      "text": "每个你的回合限1次，消耗3个结晶，对一个士兵造成5点伤害。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [
+        {
+          "path": "主动技能",
+          "seed": 1,
+          "branch": 0,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 1,
+          "branch": 1,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 1,
+          "branch": 2,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 1,
+          "branch": 3,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 9,
+          "branch": 0,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 9,
+          "branch": 1,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 9,
+          "branch": 2,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 9,
+          "branch": 3,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 42,
+          "branch": 0,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 42,
+          "branch": 1,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 42,
+          "branch": 2,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        },
+        {
+          "path": "主动技能",
+          "seed": 42,
+          "branch": 3,
+          "error": "不是你的单位",
+          "reason": "2026-12-16用户裁定：居合斩暂且保留现状，法术/装备技能数据矛盾尚未修正。"
+        }
+      ],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "主动技能"
+      ]
+    },
+    {
+      "id": "v_sandworm",
+      "name": "沙虫",
+      "text": "杀敌再行动：一次性打死敌方单位后，可再次选择目标攻击；每次攻击都是普通攻击、都会被反击。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_southern_cross",
+      "name": "南十字星",
+      "text": "连击。本回合你每打出一张除本牌外的牌，本牌生命+2攻击+2。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAnyCardPlayed",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_faceless_arbitrator",
+      "name": "无面仲裁官",
+      "text": "冲锋；战吼：沉默所有带嘲讽的单位。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_arcane_activation",
+      "name": "奥术激活",
+      "text": "抽2张法术牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_wolf_rider",
+      "name": "狼骑兵",
+      "text": "冲锋。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_frenzy",
+      "name": "狂暴",
+      "text": "你的下一个战吼会触发2次。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_mind_control_tech",
+      "name": "精神控制技师",
+      "text": "战吼：若对方士兵>4，则随机控制1个。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_acid_collector",
+      "name": "酸液收集器",
+      "text": "嘲讽，亡语：对所有敌人造成2点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_death",
+      "name": "死亡",
+      "text": "消灭所有生命<3的士兵。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_vengeance",
+      "name": "复仇",
+      "text": "奥秘：在下一个士兵即将攻击时，对其造成 335503373355033733550337 点真伤。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_frostmourne",
+      "name": "霜之哀伤",
+      "text": "吞噬并控制被它杀死的士兵。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_apocalypse",
+      "name": "启示录·罗默路斯",
+      "text": "战吼：召唤伊甸号（4/5特殊士兵，不在牌库）。技能：消耗5结晶，重新召唤伊甸号（仅当老的伊甸号已不在场）。",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "主动技能",
+        "开启建筑"
+      ]
+    },
+    {
+      "id": "v_eden",
+      "name": "伊甸号",
+      "text": "白板特殊士兵，不在牌库，仅由启示录召唤。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_hurricane",
+      "name": "飓风",
+      "text": "每名玩家回合开始时对所有敌人造成 1 点伤害，持续 3 个回合。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_life_spark",
+      "name": "生命火花",
+      "text": "抽1张法术牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_linden_knight",
+      "name": "苦楝骑士",
+      "text": "亡语（被击杀致死时）：抉择——棘间秘事：发现2张士兵；漠上新花：发现2张法术。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_ninja",
+      "name": "忍者",
+      "text": "奥秘：潜行。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_deja_vu",
+      "name": "似曾相识",
+      "text": "从牌库顶抽1张牌，若为士兵牌，则消耗-1。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_pulse",
+      "name": "脉冲",
+      "text": "造成3点伤害，若本回合已用3张法术牌则无消耗。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_dark_moon_jester",
+      "name": "暗月小丑",
+      "text": "战吼/亡语：所有友方士兵隐匿一回合。",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_evasion_device",
+      "name": "紧急回避装置",
+      "text": "奥秘：吸收1次>5的伤害。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_full_moon",
+      "name": "月圆之夜",
+      "text": "本回合内所有士兵获得吸血；本回合内对所有法术注能 2 并赋予超级吸血。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_titan",
+      "name": "颁赐者·万军首·「纷争」天谴之矛",
+      "text": "出牌时触发三效果之一：点燃高山的坟堆——对1个士兵(可选)造成20伤害；千军荡尽万邦成灰——解除出牌人过载；天降遣皆吊首奠锋芒——对牌库内所有士兵造成3点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onPlay",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_lucky_coin",
+      "name": "幸运币",
+      "text": "获得1点结晶。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_front_commander",
+      "name": "前线指挥官",
+      "text": "身边的友方士兵攻击+1。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_priest",
+      "name": "牧师",
+      "text": "战吼：为1个单位恢复2点生命。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_temple_guardian",
+      "name": "神庙守护者",
+      "text": "进攻：生命+2，伤害+2。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_recruit_station",
+      "name": "征兵站",
+      "text": "使用一次：摸 1 张牌，若摸到的是士兵，则该士兵消耗 -1。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onPlay",
+        "开启建筑"
+      ]
+    },
+    {
+      "id": "v_stand_fast",
+      "name": "坚守不退",
+      "text": "获得15点护甲，过载4。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_hell_is_others",
+      "name": "他人即地狱",
+      "text": "消灭1个友方士兵，然后消灭1个敌方士兵。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_ash_apostle",
+      "name": "灰烬使徒塔纳鲁斯",
+      "text": "战吼：把你的手牌、你的士兵牌融为灰烬，并使对手此局内永远无法摸牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_jungle_mark",
+      "name": "丛林印记",
+      "text": "获得等于一个友方士兵攻击力的护甲（自选）。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_web_guard",
+      "name": "蛛魔集群守卫",
+      "text": "嘲讽，战吼：克隆2次。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_animated_monument",
+      "name": "活化纪念碑",
+      "text": "圣盾，复生。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_dragon_bow",
+      "name": "贝龙努弓",
+      "text": "造成2点伤害，回响。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_fireball",
+      "name": "火球术",
+      "text": "造成6点伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_forest_druid",
+      "name": "林地德鲁伊",
+      "text": "抉择其一：狼形 攻击+3 突袭；其二：熊形 生命+5。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_doom_sayer",
+      "name": "末日预言者",
+      "text": "回合开始时，消灭所有士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_anti_organic",
+      "name": "反有机化学家",
+      "text": "战吼抉择：计数——摸2张牌；煽动——造成4点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_crowned_usurper",
+      "name": "燃冕代冠的夺权君",
+      "text": "连击；若此士兵在场时敌方玩家生命 ≤10，将其直接处决。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_front_soldier",
+      "name": "前线战士",
+      "text": "无。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_royal_guard",
+      "name": "皇家卫队",
+      "text": "为你的英雄承担伤害。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_unite",
+      "name": "我们联合！",
+      "text": "对一个敌方士兵造成等于友方士兵数量的伤害。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_servant_dagger",
+      "name": "献身者短匕",
+      "text": "嘲讽。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_mandala_dart",
+      "name": "曼陀罗飞镖",
+      "text": "对1个士兵造成2点伤害并使其获得剧毒。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_windstone",
+      "name": "聚风石",
+      "text": "战吼：抽1张法术牌，注能1。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_echo_agent",
+      "name": "回声公司专员",
+      "text": "进攻，探底，交由其触发并施放（无消耗）。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_abyss_soul",
+      "name": "渊灵",
+      "text": "由它击杀的士兵会在死亡时对身边士兵造成2点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onKill",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_stone_ancesor",
+      "name": "石械·岩祖",
+      "text": "回合结束时，对一个士兵造成等同于自身护甲的伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_equivalent_exchange",
+      "name": "等价代换",
+      "text": "调整1名友方手牌士兵与1名敌方场上士兵，过载1。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_skeleton",
+      "name": "骷髅兵",
+      "text": "复生。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_glowfungus",
+      "name": "幽光菌簇",
+      "text": "造成2次2点伤害，抽2张牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_auto_guard",
+      "name": "自动机兵·守卫",
+      "text": "嘲讽，圣盾。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_twisted_spider",
+      "name": "扭曲的织网蛛",
+      "text": "当你打出1张牌后，摸1张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAnyCardPlayed",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_fire_raider",
+      "name": "火铣客",
+      "text": "攻击后对1个士兵造成1点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_cry_for_letting_go",
+      "name": "莫因舍弃而哭泣",
+      "text": "对所有敌方士兵造成3点伤害，你有1个士兵则消耗+1。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_counter_firebomb",
+      "name": "反触发燃烧弹",
+      "text": "奥秘：若你在一回合内未受伤害，对所有敌方士兵造成4点伤害。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_atst",
+      "name": "AT-ST",
+      "text": "突袭，圣盾，吸血，风怒。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_krosh_son",
+      "name": "克罗什之子",
+      "text": "4个轮次后，召唤暴龙克罗什。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_harpy",
+      "name": "鹰身人",
+      "text": "风怒。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_temple_knight",
+      "name": "圣殿骑士",
+      "text": "圣盾，嘲讽。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_flame_storm",
+      "name": "烈焰风暴",
+      "text": "对所有敌方士兵造成5点伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_death_shot",
+      "name": "死亡射击",
+      "text": "对1个士兵造成5点伤害，若成功击杀，令你生命-3。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_spear_naru",
+      "name": "滑矛纳如",
+      "text": "冲锋；攻击敌方士兵后，将被攻击单位移回对方手牌（保留已扣血量）并将其沉默。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_pacemaker",
+      "name": "心脏起搏器",
+      "text": "亡语：消耗10个终末结晶，为你恢复生命；回合开始时自毁。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_doom_cycle",
+      "name": "厄运轮回",
+      "text": "选择一个友方士兵的亡语，转移至你手牌中所有士兵。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_soul skull",
+      "name": "魂火头骨",
+      "text": "回合开始时造成1点伤害，亡语造成1点伤害。",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_dk_valeria",
+      "name": "天启·死亡骑士瓦雷利亚",
+      "text": "圣盾，战吼：将另外3个天启骑士放入你牌库顶。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_midas",
+      "name": "金王米达斯",
+      "text": "从此时起，你的结晶载荷、获得的终末结晶、消耗的终末结晶翻倍。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_activate",
+      "name": "激活",
+      "text": "获得1个终末结晶。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_tar_elemental",
+      "name": "焦油元素",
+      "text": "嘲讽，在对手回合伤害+2。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_knight_paragon",
+      "name": "骑士楷模",
+      "text": "令所有其他友方士兵攻击+1，生命+1。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_profit_dagger",
+      "name": "利润匕首",
+      "text": "攻击后抽1张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_twist",
+      "name": "转！",
+      "text": "弃掉所有手牌，抽等量的牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_confession",
+      "name": "忏悔",
+      "text": "给敌人装备，强制攻击。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_man_in_sleeve",
+      "name": "被装在套子中的人",
+      "text": "亡语：令双方无法正常使用手牌——从此任意一张牌打出时，出牌者需弃置一张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_mirror_flower",
+      "name": "镜花水月",
+      "text": "视为弃牌堆最顶部的牌（无论什么卡都可以视为），消耗同步为被视牌+1。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_fiction_historian",
+      "name": "虚构史学家",
+      "text": "战吼：抽3张传说级或稀有级的士兵牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_dragon_soul_mentor",
+      "name": "龙魂导师",
+      "text": "战吼：令你所有消耗≥7的牌的消耗变为5。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_walls_have_eyes",
+      "name": "隔墙有眼",
+      "text": "奥秘：有其他玩家下次摸牌时，你摸等量的牌。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_execute",
+      "name": "斩杀",
+      "text": "消灭1个士兵。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_piglin_brute",
+      "name": "猪灵蛮兵",
+      "text": "嘲讽；吸血；所有敌方区域每有 1 个士兵，此卡消耗 -1。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_force_lightning",
+      "name": "原力闪电",
+      "text": "造成4点伤害，可再消耗2点生命以额外造成2×2点伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_zealot",
+      "name": "狂热炼金师",
+      "text": "战吼：随机1个士兵的生命与攻击互换。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_grave_gargoyle",
+      "name": "守墓石雕",
+      "text": "休眠直至场上已有2个士兵。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_zealot2",
+      "name": "狂信者",
+      "text": "受增益×2。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_spider_web",
+      "name": "蛛连九族",
+      "text": "为一个指定的对手召唤一只被诅咒的蜘蛛（1/1，亡语：消灭两侧的友方士兵）。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_iron_crown_usurper",
+      "name": "铁王冠篡权者",
+      "text": "注能VI。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_void_rift",
+      "name": "虚空折跃门",
+      "text": "开启：随机将场上3个士兵或建筑移出对战（不含装备）；每位玩家按自己被移出的单位数量摸等量的牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onPlay",
+        "开启建筑"
+      ]
+    },
+    {
+      "id": "v_frost_ward",
+      "name": "寒冰护体",
+      "text": "奥秘：在你的英雄即将受击时，获得8点护甲。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_rusted_seed",
+      "name": "锈蚀魔种",
+      "text": "休眠3个轮次。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_rage_barbarian",
+      "name": "狂怒野蛮人",
+      "text": "怒吼，横扫II。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_storm_beast",
+      "name": "强能雷象",
+      "text": "亡语：造成等于当前攻击力的伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_duel_master",
+      "name": "决斗大师",
+      "text": "嘲讽：双方从牌库各揭示1张牌，消耗较高者获得1张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_power_word",
+      "name": "真言术：破",
+      "text": "消灭1个受伤士兵。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_mob_boss",
+      "name": "屑分帮主",
+      "text": "嘲讽，战吼：从对手手中打出1张牌（无消耗）。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_defile",
+      "name": "亵渎",
+      "text": "对所有敌方士兵造成1点伤害，每有1个士兵死亡，重复一次。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_star_swarm",
+      "name": "群星之怒·碎星裂役·繁育者",
+      "text": "击杀敌人后获得1个结晶载荷，可将2个载荷转化为2个群星之卵。",
+      "runs": 72,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onKill",
+        "隔离触发/onCrystalConvert",
+        "主动技能",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_active_sanctuary",
+      "name": "激活的庇护所",
+      "text": "攻击后进入休眠。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_auto_charge",
+      "name": "自动机兵·充能",
+      "text": "注能1。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_pure_spirit",
+      "name": "至纯之灵",
+      "text": "无。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_echo_form",
+      "name": "回声之形",
+      "text": "回响技能会触发2次。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_undermine",
+      "name": "落井下石",
+      "text": "对所有受伤的敌方士兵造成3点伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_life_totem",
+      "name": "生机图腾",
+      "text": "回合结束时获得 2 点护甲。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_silence",
+      "name": "沉默",
+      "text": "沉默1个士兵。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_hell_beast",
+      "name": "地狱自兽",
+      "text": "休眠5个轮次，回合结束时唤醒当前伤害最高的1个士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_shadow_step",
+      "name": "暗影步",
+      "text": "使1个友方士兵返回手牌且本回合消耗-2。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_cursed_blade",
+      "name": "诅咒之刃",
+      "text": "被击中即死。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_hydra",
+      "name": "海德拉",
+      "text": "战吼伤害+2。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_gather",
+      "name": "聚戎",
+      "text": "获得2个结晶载荷。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_demon_lord",
+      "name": "恶魔领主",
+      "text": "回合开始时，对所有敌方士兵造成1点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_shield_guard",
+      "name": "持盾卫兵",
+      "text": "嘲讽。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_doomsday_battle",
+      "name": "末日战役",
+      "text": "令双方士兵互相攻击。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_rock_rager",
+      "name": "岩石暴怒者",
+      "text": "嘲讽。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_magic_counter",
+      "name": "魔术反制",
+      "text": "奥秘：反制下1个法术。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_death_match",
+      "name": "绝命死斗",
+      "text": "所有士兵进行决斗！只留下1个士兵（随机）。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_soul_out",
+      "name": "魂魄出窍",
+      "text": "控制1个士兵。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_deathwing",
+      "name": "死亡之翼贝萨得",
+      "text": "战吼：弃置所有手牌，消灭所有士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_demon_child",
+      "name": "恶魔之子",
+      "text": "战吼：对你造成3点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_hell_hound",
+      "name": "地狱犬",
+      "text": "冲锋，战吼：弃2张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_centaur_totem",
+      "name": "半人马图腾",
+      "text": "亡语抉择：魂——恢复8点生命；怒——造成3点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_frost_bloom",
+      "name": "霜绽放",
+      "text": "获得2个终末结晶，过载2。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_desert_scorpion",
+      "name": "沙漠巨蝎",
+      "text": "剧毒。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_gnome_magician",
+      "name": "侏儒魔术师",
+      "text": "战吼：将1个友方士兵变形！",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_pure_land",
+      "name": "离垢净土",
+      "text": "所有士兵被沉默，持续3个轮次。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_nuke",
+      "name": "核平",
+      "text": "奥秘：当你的英雄受到攻击后，或 3 个轮次后，对所有单位造成 10 点伤害。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_electrocannon",
+      "name": "电磁炮",
+      "text": "出牌时休眠 2 回合；无视反击且无法反击。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_salt_croc",
+      "name": "咸水鳄",
+      "text": "无。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_inventor",
+      "name": "发明家",
+      "text": "战吼：摸1张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_recruit",
+      "name": "新兵",
+      "text": "嘲讽。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_heaven_fist",
+      "name": "天堂之拳",
+      "text": "预1张牌，造成等同于其消耗的伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_ancient_tree",
+      "name": "古树长老",
+      "text": "战吼抉择：巨木凝视——沉默一个士兵(可选含己方)；荆棘斥责——造成3点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_night_blade",
+      "name": "夜刃刺客",
+      "text": "战吼：对敌方随机造成3点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_crush_wall",
+      "name": "碾压墙",
+      "text": "消灭敌方攻击最高和最后的士兵。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_assassin_master",
+      "name": "刺客宗师",
+      "text": "潜行：消灭受击士兵。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_echo_meme",
+      "name": "忆域迷因·何物朝向死亡",
+      "text": "战吼：消灭一个敌方士兵，回合结束时收回手牌，消耗-1。",
+      "runs": 60,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_protoplast",
+      "name": "太初塑形者",
+      "text": "你的所有士兵的种族视为随机一种种族。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_expand",
+      "name": "扩张",
+      "text": "本回合内，每有 1 个敌方士兵死亡，你摸 1 张牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_electro_judge",
+      "name": "电棍帝国判官",
+      "text": "抗性II。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_war_drum",
+      "name": "战争鼓动",
+      "text": "奥秘：对方施放法术后，所有友方士兵攻击+2。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_particle_blade",
+      "name": "粒子束战刃",
+      "text": "在手中时对目标造成2点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/inHand",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_fusion",
+      "name": "聚变反应",
+      "text": "摸2张牌，弃2张牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_clean_troop",
+      "name": "清洗兵",
+      "text": "销毁现在牌库顶部的三张牌（移出对战）。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_energy_converter",
+      "name": "质能转换生成器",
+      "text": "锁定过载II：回合开始时释放3次闪电链。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_rust_watcher",
+      "name": "铁锈监视者",
+      "text": "战吼：将牌堆最顶部的三张卡移出对战。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_augusta",
+      "name": "奥古斯塔将军",
+      "text": "你的战吼将触发2次。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_et6",
+      "name": "ET-6型哨兵机器人",
+      "text": "嘲讽，吸血，回合结束时攻击生命最低的敌人。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_field_guard",
+      "name": "战地指挥官侍卫",
+      "text": "你的人类士兵伤害 +2。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_zheng_battle",
+      "name": "奸臣战役",
+      "text": "选择1个敌方士兵，让1个友方士兵攻击它，若成功击杀造成额外伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_mech_force",
+      "name": "机械《罗中》",
+      "text": "强制。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_chain_worker",
+      "name": "电链工人",
+      "text": "进攻：施放1次闪电链。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_electro_judge2",
+      "name": "电杖帝国判官",
+      "text": "抗魔，抗性I，圣盾。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_for_empire",
+      "name": "为了帝国！",
+      "text": "令1个士兵变成8血8攻并获得冲锋 (For the Empire!!)",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_hammer_judge",
+      "name": "电锤帝国判官",
+      "text": "抗性I，对英雄伤害+2。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_nova_lord",
+      "name": "诺瓦加戎尊主",
+      "text": "超杀：将溢出伤害附加于下次攻击，冲锋，获得吸血。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_chain_lightning",
+      "name": "闪电链",
+      "text": "造成2点伤害，连锁其身边的1个随机敌人。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_empire_assault",
+      "name": "帝国突击队员",
+      "text": "突袭，风怒。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_4th_guard",
+      "name": "帝国第四护国军",
+      "text": "吸血。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_jade_break",
+      "name": "玉碎",
+      "text": "令1个友方士兵生命+4攻击+4，并在回合结束时死亡。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd"
+      ]
+    },
+    {
+      "id": "v_heavy_assault",
+      "name": "重火力突击步兵",
+      "text": "战吼：令对方下2张技能牌消耗+2。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_rail_sniper",
+      "name": "镭粒子狙击兵",
+      "text": "消灭所有刚刚受到1点伤害的士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAnyDamaged",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_101st",
+      "name": "\"牢军行动\"第一〇一重装师",
+      "text": "战吼：攻击所有可攻击的敌人，每次攻击1次，攻击+1。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_heat_death",
+      "name": "热寂",
+      "text": "消灭所有士兵，重置所有手牌，获得1个额外回合。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_predator_rex",
+      "name": "掠食暴龙",
+      "text": "战吼：吃掉你手牌中的一个士兵并获得其攻击。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_raptor_totem",
+      "name": "迅龙图腾",
+      "text": "你在回合开始时无法摸牌，但手牌上限+3。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_haka_claw",
+      "name": "\"掠食者\"哈卡的爪牙",
+      "text": "战吼：吞噬所有受伤的士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_meteor",
+      "name": "陨石术",
+      "text": "对1个士兵造成5点伤害，并对其两侧士兵造成3点伤害。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_rex_krosh",
+      "name": "暴龙王克罗什",
+      "text": "攻击敌方打出的士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onEnemyPlay",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_hearthstone_hunter",
+      "name": "丛林猎人赫米特",
+      "text": "战吼：抽 6 张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b21_1",
+      "name": "血瓣花",
+      "text": "若你本回合受过伤害，则消耗变为0。吸血",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b21_2",
+      "name": "野性狂怒",
+      "text": "令一个士兵生命+3，攻击+2，并获得嘲讽",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b21_3",
+      "name": "藤蔓陷阱",
+      "text": "奥秘：下个回合开始时，对所有敌方士兵造成2点伤害",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_b21_4",
+      "name": "武装探险者",
+      "text": "进攻，圣盾，攻击+1",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b21_5",
+      "name": "骨化魔暴龙",
+      "text": "突袭，吸血，嘲讽",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b21_6",
+      "name": "丛林猎龙师",
+      "text": "战吼：令1个友方野兽/节肢/龙生命+3，攻击+3，过载1",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b21_7",
+      "name": "恐龙学家",
+      "text": "战吼：发现1张牌，注能 II，若手中有野兽或龙牌，消耗-2",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b21_8",
+      "name": "熔岩喷涌",
+      "text": "对生命最低的单位造成2点伤害，重发4次，过载1",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b21_9",
+      "name": "宇宙者塔林姆",
+      "text": "嘲讽，战吼：将其他士兵的属性改为3血3攻",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b21_10",
+      "name": "起源之树的极枝",
+      "text": "亡语：获得10个结晶",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b22_1",
+      "name": "骨元素",
+      "text": "亡语：造成1点伤害，重置3次",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b22_2",
+      "name": "饥饿的翼手龙",
+      "text": "突袭，击杀后抽1张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onKill",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b22_3",
+      "name": "稚龙",
+      "text": "战吼：抽1张牌；亡语：将其弃置",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b22_4",
+      "name": "变种兽族",
+      "text": "战吼：进化",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b22_5",
+      "name": "驯龙骑术",
+      "text": "令一个友方士兵攻击 +2，并使其获得嘲讽和亡语：召唤一条 6 血 6 攻的龙。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b22_6",
+      "name": "进化",
+      "text": "选择一个友方士兵，令其生命 +2、攻击 +1。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b22_7",
+      "name": "血色荆棘",
+      "text": "本牌消耗生命，吸血，回合开始时生命+3",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b22_8",
+      "name": "践踏",
+      "text": "对场上所有非玩家单位造成等于你当前手牌数的伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b22_9",
+      "name": "上古元素使",
+      "text": "战吼：若你上回合用过法术，选择元素研究：风之新咒(造成8点伤害) / 火之新咒(对所有敌人造成4点伤害) / 水之新咒(为一个目标恢复10点生命) / 土之新咒(抽1张牌)",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b22_10",
+      "name": "迅猛龙巢主",
+      "text": "击杀首个敌人后，使你牌库与手牌中的士兵获得连击，摸1张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onKill",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b23_1",
+      "name": "奔行暴龙骑士",
+      "text": "吸血",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b23_2",
+      "name": "翼手龙之形",
+      "text": "亡语：召唤1个消耗≤4的士兵",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b23_3",
+      "name": "超导电流",
+      "text": "对1个友方士兵造成4点伤害，并再造成4点伤害",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b23_4",
+      "name": "壁画镌刻师",
+      "text": "回合结束时，令一个友方士兵生命+1，攻击+1",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b23_5",
+      "name": "猿猴眼线",
+      "text": "每回合可查看并排列你牌库顶的3张牌",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b23_6",
+      "name": "龙巢护工",
+      "text": "召唤该士兵的士兵拥有抗性 I",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b23_7",
+      "name": "原始之灾祸",
+      "text": "发现并召唤一个消耗≥8的士兵",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b23_8",
+      "name": "探索安戈洛",
+      "text": "当你即将被伤害时，改为从牌库中\"发现\"1张牌",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b23_9",
+      "name": "远眺者阿纳鲁斯",
+      "text": "在你的士兵攻击前，将其生命变为阿纳鲁斯的当前生命。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/beforeAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b23_10",
+      "name": "安戈洛主宰",
+      "text": "冲锋",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b24_1",
+      "name": "凝时者",
+      "text": "你无法抽牌",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b24_2",
+      "name": "乱序龙守护者",
+      "text": "战吼：此卡攻击翻倍。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b24_3",
+      "name": "时光流具象",
+      "text": "回响：抽1张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b24_4",
+      "name": "超光子散射",
+      "text": "随机对3个士兵造成3点伤害，若有命中友方士兵，则回响",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b24_5",
+      "name": "时空潜行者",
+      "text": "剧毒，复生",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b24_6",
+      "name": "无限金币",
+      "text": "将幸运币补满手牌",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b24_7",
+      "name": "时光流束缚者",
+      "text": "战吼：选一个士兵休眠 33550337 轮次；亡语：将其解除休眠。",
+      "runs": 60,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b24_8",
+      "name": "弦论",
+      "text": "士兵位+1",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b24_9",
+      "name": "悖论",
+      "text": "战吼：随机攻击一个敌方（装上即自动攻击一次，然后因耐久耗尽进弃牌堆）；从此时起，若你死亡则你胜利。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b24_10",
+      "name": "时间畸体",
+      "text": "回溯；亡语：所有玩家抽 4 张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b25_1",
+      "name": "弃石流遗者",
+      "text": "战吼：将手牌补至3张",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b25_2",
+      "name": "时光流记载者",
+      "text": "注能 II，圣盾",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b25_3",
+      "name": "溯时幼龙",
+      "text": "进攻：生命变为6",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b25_4",
+      "name": "生物悖论",
+      "text": "嘲讽；扰魔；潜行。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b25_5",
+      "name": "时序",
+      "text": "回溯：随机冻结2个敌方士兵并造成3点伤害",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b25_6",
+      "name": "时光流汇",
+      "text": "开局：无；亡语：抽等同于开启次数的牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "开启建筑"
+      ]
+    },
+    {
+      "id": "v_b25_7",
+      "name": "\"钟表匠\"",
+      "text": "你的本回合结束时：将场上所有被打出的士兵（不含召唤/token）返回来源（收回出牌人手牌），并将钟表匠本体移出对战。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b25_8",
+      "name": "瞬时时空交错",
+      "text": "回响：召唤两个消耗和为12的士兵，过载2",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b25_9",
+      "name": "钟楼巨像",
+      "text": "每经过1个轮次，消耗-1",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b25_10",
+      "name": "裂隙间隙",
+      "text": "获得1个额外回合：打出后结束回合，立即刷新结晶、抽2张并再次开始你的回合。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b26_1",
+      "name": "时空追猎者",
+      "text": "杀敌后你的英雄生命-2",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onKill",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b26_2",
+      "name": "溯时龙守护者",
+      "text": "战吼：生命翻倍",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b26_3",
+      "name": "调频工匠",
+      "text": "战吼：调换牌库顶部两张牌的顺序。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b26_4",
+      "name": "封锁时光流汇",
+      "text": "奥秘：将对方下一个不是从手中打出的士兵移出对战",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_b26_5",
+      "name": "跃迁者",
+      "text": "战吼：抽1张牌，冲锋",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b26_6",
+      "name": "闪回",
+      "text": "抽1张你上个轮次中使用过的牌",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b26_7",
+      "name": "时空提速",
+      "text": "快进1个轮次，过载3",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b26_8",
+      "name": "时间流扭曲者",
+      "text": "战吼：拥有1个受伤士兵，伤害+2",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b26_9",
+      "name": "明日巨匠",
+      "text": "战吼：将除它以外的士兵送至3个轮次后的未来",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b26_10",
+      "name": "欧洛尼斯·时波之乱",
+      "text": "战吼：从此以后，每个回合将限时12秒",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b27_1",
+      "name": "钟楼机器人",
+      "text": "战吼：攻击敌方生命最低者，圣盾",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b27_2",
+      "name": "乱序幼龙",
+      "text": "进攻：造成4点伤害",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b27_3",
+      "name": "时间屏障",
+      "text": "打出此牌的玩家获得 3 个回合的扰魔。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b27_4",
+      "name": "紊乱时波干扰",
+      "text": "你的英雄生命-5，抽2张牌",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b27_5",
+      "name": "时间流扫荡者",
+      "text": "回响，战吼：随机对一个敌人造成7点伤害",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b27_6",
+      "name": "贝德兰乱序者",
+      "text": "回溯，亡语：洗牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b27_7",
+      "name": "时间机器",
+      "text": "回溯(×∞)",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b27_8",
+      "name": "凝滞一击",
+      "text": "选择1个士兵，下个回合开始时对其造成4点伤害",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b27_9",
+      "name": "时波之刃阿斯塔波",
+      "text": "士兵 3/3 带 2 护盾；战吼：发射 2 枚时光手里剑，每枚 4 点真伤；技能·时波压缩：消耗 2 结晶发射 2 枚手里剑（每 2 个轮次限一次）。",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "主动技能",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b27_10",
+      "name": "溯时巨龙庇尔波因特",
+      "text": "你的下个回合开始前，巨龙本身攻击力变成 33550337。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_1",
+      "name": "血盟卫",
+      "text": "突袭，若你生命≤15，改为冲锋",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_2",
+      "name": "守夜人",
+      "text": "可放弃攻击，以使生命+2",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_3",
+      "name": "转化者",
+      "text": "回合开始时获得圣盾",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_4",
+      "name": "教团",
+      "text": "沉默攻击者",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_5",
+      "name": "金袍亲卫",
+      "text": "嘲讽，战吼：使你获得3点护甲",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_6",
+      "name": "严酷寒冬",
+      "text": "对所有敌人造成2点伤害，抽2张牌",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b28_7",
+      "name": "霜寒冰爆",
+      "text": "冻结1个士兵，解冻时对其两侧的士兵各造成3点伤害。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b28_8",
+      "name": "索罗斯·火焰之剑",
+      "text": "横扫 II",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_9",
+      "name": "肃清者布卡坦奎兹",
+      "text": "突袭，攻击它的人会在下回合受到5点伤害",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b28_10",
+      "name": "北境守护",
+      "text": "回合结束时，生命+3，攻击+3",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b29_1",
+      "name": "北国精锐",
+      "text": "横扫 I，风怒",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b29_2",
+      "name": "铁舰队",
+      "text": "可放弃攻击，生命-1，造成1点伤害",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b29_3",
+      "name": "亡者进军",
+      "text": "复活消耗为1、2、3的士兵各1个",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b29_4",
+      "name": "攻城弩炮",
+      "text": "开启：消灭敌方场上1个士兵，移除敌方牌库顶3张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onPlay",
+        "开启建筑"
+      ]
+    },
+    {
+      "id": "v_b29_5",
+      "name": "野火投射炮",
+      "text": "激励：造成5点伤害",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b29_6",
+      "name": "暴风雪",
+      "text": "冻结并对所有敌方士兵造成3点伤害",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b29_7",
+      "name": "异鬼",
+      "text": "无法被士兵选中",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b29_8",
+      "name": "苦寒过境",
+      "text": "两难困境：选项一·饥荒，移除牌库中4张牌；选项二·侵袭，英雄生命-6",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b29_9",
+      "name": "弑君",
+      "text": "亡语：保留一切效果，洗入牌库",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b29_10",
+      "name": "古神在上",
+      "text": "消灭所有士兵，每消灭一个就抽一张牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b30_1",
+      "name": "二次锻造",
+      "text": "令你的武器伤害+2",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b30_2",
+      "name": "冻结药水",
+      "text": "冻结1个单位",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b30_3",
+      "name": "火把",
+      "text": "未点燃：首次攻击后点燃；已点燃：攻击后生命+3，把伤害变为6",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b30_4",
+      "name": "纳诺克重骑士",
+      "text": "嘲讽。战吼：此士兵自身受到10点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b30_5",
+      "name": "巨龙图腾",
+      "text": "身边的士兵伤害+3",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b30_6",
+      "name": "永冬",
+      "text": "冻结所有敌人，召唤1条5血5攻的冰龙子嗣",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b30_7",
+      "name": "霜巨人",
+      "text": "你场上每有1个士兵，消耗-1",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b30_8",
+      "name": "无垢者",
+      "text": "圣盾，回响",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b30_9",
+      "name": "十字弩机",
+      "text": "双方出牌/士兵攻击后，射出两只弩矢，自动攻击，无视反击",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b30_10",
+      "name": "永冬统领",
+      "text": "回合结束时，将本轮次内所有死亡士兵转化为3血3攻带嘲讽的尸鬼，无法被士兵选中",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b31_1",
+      "name": "北境无畏者",
+      "text": "敌方每有1个士兵，攻击+1",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b31_2",
+      "name": "滚木",
+      "text": "造成3点伤害，横扫 I",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b31_3",
+      "name": "冰枪术",
+      "text": "冻结并对1个士兵造成3点伤害",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b31_4",
+      "name": "守夜人总司令",
+      "text": "战吼：令1个士兵获得嘲讽及风怒",
+      "runs": 48,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b31_5",
+      "name": "铁王座余烬",
+      "text": "抉择：其一造成 2 点真伤 + 横扫 1；其二令 1 个友方士兵生命 -2（可指定），你抽 2 张牌。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b31_6",
+      "name": "浓缩野火 (WildFire)",
+      "text": "奥秘：再次使用1个火焰法术后点燃，对所有敌人造成8点伤害",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_b31_7",
+      "name": "绝境长城",
+      "text": "开局：沉默一个嘲讽士兵",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onPlay",
+        "开启建筑"
+      ]
+    },
+    {
+      "id": "v_b31_8",
+      "name": "守夜人誓言",
+      "text": "令一个士兵获得圣盾、嘲讽、1轮次不屈与生命+4",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b31_9",
+      "name": "龙息",
+      "text": "使1个敌方士兵进入焚烧：回合开始时焚烧中的士兵对其身边造成一层焚烧(1回合内仅一次)，焚烧：回合结束时生命-4",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b31_10",
+      "name": "三眼渡鸦",
+      "text": "战吼：翻转为对手的1张手牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b32_1",
+      "name": "夜幕情报官",
+      "text": "亡语：双方抽1张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b32_2",
+      "name": "自动机兵·巡逻",
+      "text": "亡语：令1个士兵获得风怒",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b32_3",
+      "name": "研究助理专员",
+      "text": "法术消耗-1",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b32_4",
+      "name": "声纹陷阱",
+      "text": "奥秘：放下次召唤的士兵，若其当前士兵数≥4，则沉默该士兵",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_b32_5",
+      "name": "次声波弹幕",
+      "text": "移除牌库顶1张士兵牌，然后造成等同于其生命的伤害，超杀，再执行一次",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b32_6",
+      "name": "基因编辑",
+      "text": "抽消耗为1、2、3的牌各1张",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b32_7",
+      "name": "观测者I式无人机",
+      "text": "亡语：在对方牌库探底，然后抽1张牌，注能 I",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b32_8",
+      "name": "化极星IA式歼击机",
+      "text": "超级风怒，突袭",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b32_9",
+      "name": "回声公司效能部长·波塞维纳",
+      "text": "你的所有士兵伤害×2，每回合×2",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b32_10",
+      "name": "超星燃料单元",
+      "text": "奥秘：3个轮次后进入\"完全燃烧\"（解除奥秘，回合结束时造成12点伤害）",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b33_1",
+      "name": "回声公司安全专员",
+      "text": "恐惧：造成2点伤害",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b33_2",
+      "name": "超算激活",
+      "text": "技能消耗-1，持续2回合",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b33_3",
+      "name": "回声共振",
+      "text": "对所有人造成3点伤害",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b33_4",
+      "name": "ECH.O 二级权限卡",
+      "text": "技能消耗-2，每使用1次技能消耗-1",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b33_5",
+      "name": "回声公司执行部",
+      "text": "冲锋，风怒，无法攻击英雄",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b33_6",
+      "name": "超算型侦查眼",
+      "text": "奥秘：回合结束时，对方从手中展示1张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b33_7",
+      "name": "\"猎户座\"特勤行动专员",
+      "text": "突袭，吸血，圣盾，亡语：弃2张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b33_8",
+      "name": "\"猎户座\"特勤行动战车",
+      "text": "免疫，当没有其他友方士兵时消灭自己，亡语：抽1张牌",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onNoOtherFriendly",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b33_9",
+      "name": "幽谷孤星",
+      "text": "召唤3个\"猎户座\"特勤行动专员（4血5攻、突袭、吸血、圣盾、亡语弃2张牌）",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b33_10",
+      "name": "回声公司行政总监",
+      "text": "战吼与亡语：将你的手牌补至8张。",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_1",
+      "name": "深潜者",
+      "text": "战吼，抉择：其一·染血，抽1张牌；其二·下潜，探底",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_2",
+      "name": "掘出骸鳞鱼",
+      "text": "抗魔，注能 II",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_3",
+      "name": "潜水钟",
+      "text": "战吼：让1个士兵生命+2",
+      "runs": 48,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_4",
+      "name": "珍珠贝",
+      "text": "亡语：对方抽2张牌，嘲讽",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_5",
+      "name": "渊灵术士",
+      "text": "战吼：你的生命-4，探底，然后抽2张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_6",
+      "name": "双鳍鲨",
+      "text": "吸血，若你生命<20，伤害+1",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_7",
+      "name": "渊流贯穿",
+      "text": "对1个士兵造成2点伤害，若选择友方士兵，则再造成5点伤害",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b34_8",
+      "name": "克拉肯的腕足",
+      "text": "回合结束时分裂成2个2血2攻腕足，2血2攻腕足会在回合结束时分裂为2个1血1攻腕足，亡语",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b34_9",
+      "name": "渊环",
+      "text": "本回合中，你的所有法术拥有剧毒",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b34_10",
+      "name": "云端城堡·斯提科西亚",
+      "text": "战吼：若生命≤15转为奥秘形态；开启：恢复生命+8，护甲+8，抽2张牌",
+      "runs": 60,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "隔离触发/onPlay",
+        "开启建筑"
+      ]
+    },
+    {
+      "id": "v_b35_1",
+      "name": "自噬宿主",
+      "text": "移除1个友方士兵以使生命+7",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b35_2",
+      "name": "Necro-强袭者",
+      "text": "风怒，复生",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b35_3",
+      "name": "检疫官",
+      "text": "战吼：在任意一个对手手牌中选择一张卡移出对战。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b35_4",
+      "name": "感染",
+      "text": "使所有士兵获得复生，然后消灭所有士兵",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b35_5",
+      "name": "疫病载体",
+      "text": "当此牌被移除时，造成5点伤害",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onRemove"
+      ]
+    },
+    {
+      "id": "v_b35_6",
+      "name": "Necro-感染者",
+      "text": "同化被它击杀的士兵",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onKill",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b35_7",
+      "name": "子囊释放",
+      "text": "所有士兵获得亡语：对所有士兵造成1点伤害",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b35_8",
+      "name": "瘟疫医生",
+      "text": "对方回合开始和结束时，其所有士兵生命-1",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b35_9",
+      "name": "温迪戈",
+      "text": "亡语：生命+1，攻击+2，洗入对方牌库",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b35_10",
+      "name": "Necro-呕吐者 (Spitter)",
+      "text": "攻击后随机弃对手1张牌，它会在回合开始时消失",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b36_1",
+      "name": "陶片放逐",
+      "text": "随机消灭一个士兵",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b36_2",
+      "name": "天谴斗士",
+      "text": "圣盾，圣盾",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b36_3",
+      "name": "斯巴达斗士",
+      "text": "1轮次不屈",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b36_4",
+      "name": "他者戒律",
+      "text": "奥秘",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_b36_5",
+      "name": "欧洛尼斯宝珠",
+      "text": "抗性，抵挡1次致命伤害",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b36_6",
+      "name": "阳雷鸦群",
+      "text": "战吼：发现1张牌，若为法术牌，伤害+1",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b36_7",
+      "name": "阳雷狮鹫",
+      "text": "本牌所受伤害中的3点吸收并转为攻击力",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b36_8",
+      "name": "欧洛尼斯奇迹",
+      "text": "把你的英雄状态回溯至你上个回合的状态",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b36_9",
+      "name": "至黑之剑·盗火行者",
+      "text": "超杀：将溢出伤害作用于它两侧的两个士兵",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b36_10",
+      "name": "再创世 (The Nova)",
+      "text": "将所有手牌洗回牌库，你牌库中所有牌消耗-3",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b37_1",
+      "name": "回声公司研究员",
+      "text": "战吼：为牌库补充5张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b37_2",
+      "name": "峡谷穿梭机",
+      "text": "圣盾，亡语：抽2张牌",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b37_3",
+      "name": "抽调援护",
+      "text": "获得6点护甲，可弃置X张武器/法术牌，再获得3X点护甲",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b37_4",
+      "name": "象牙塔安保卫兵",
+      "text": "扰魔，3连击",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b37_5",
+      "name": "警戒",
+      "text": "奥秘：对方下回合结束时，若对方手牌比你多，你抽2张牌，并获得2个额外的结晶",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/secret"
+      ]
+    },
+    {
+      "id": "v_b37_6",
+      "name": "数据回收",
+      "text": "弃1张牌，抽2张牌，若弃的牌为法术牌，则改为抽2张法术牌",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b37_7",
+      "name": "象牙塔协同防御",
+      "text": "获得6点护甲，冻结1个敌人",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b37_8",
+      "name": "聚能压缩",
+      "text": "让手中1张士兵牌获得战吼：造成1点伤害，抽1张牌；1回合有效",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_b37_9",
+      "name": "回响 I (Echoflux)",
+      "text": "你每在你的回合内进行2次额外抽牌/弃牌，随机施放1个消耗≤6的法术",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_b37_10",
+      "name": "Tempestissimo - Supersonic制导",
+      "text": "无法攻击英雄，无法被士兵选中，必须提前1个轮次选择目标，无视反击",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_1",
+      "name": "自动机兵·治疗",
+      "text": "亡语：为双方英雄恢复2点生命。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_2",
+      "name": "结晶矿脉",
+      "text": "回合开始时，获得2个额外的终末结晶。无法攻击。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_3",
+      "name": "军需官",
+      "text": "战吼：发现1张牌；若你的手牌≤3，改为获得全部3张。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_4",
+      "name": "蠹役",
+      "text": "突袭，亡语：对所有友方单位造成1点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_5",
+      "name": "冰霜术士",
+      "text": "战吼与亡语：冻结1个士兵。攻击会冻结目标。",
+      "runs": 72,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "隔离触发/deathrattle",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_6",
+      "name": "巫毒布偶",
+      "text": "双方英雄生命-5。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_g38_7",
+      "name": "斩首者",
+      "text": "若选中目标的生命<4，则无视反击直接处决。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_8",
+      "name": "黑市商人",
+      "text": "其在场时，你手牌中消耗 ≥6 的牌打出时消耗 -2。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_9",
+      "name": "群星编织者",
+      "text": "你手中的法术均视为拥有\"持续33550337轮次的回响\"。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_g38_10",
+      "name": "厄兆先锋",
+      "text": "战吼·两难困境：选项一·塔罗牌「教皇」：2个轮次内无法在回合开始时抽牌；选项二·塔罗牌「死神」：消灭我方2个士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_balance",
+      "name": "均衡之刃",
+      "text": "每次你的回合开始时，本武器耐久=场上耐久最高武器的耐久，攻击=场上攻击最高武器的攻击（分别判定）。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnStart",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_backstab",
+      "name": "背刺",
+      "text": "对1个受伤的士兵造成2点伤害。",
+      "runs": 24,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_add_bandit",
+      "name": "强盗",
+      "text": "战吼：获得1张幸运币。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_bushscout",
+      "name": "灌木斥候",
+      "text": "战吼：若手牌中有消耗≥6的牌，获得圣盾和复生。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_borderscout",
+      "name": "边境侦查兵",
+      "text": "进攻：克隆2次。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_blackknight",
+      "name": "黑骑士",
+      "text": "战吼：消灭1个嘲讽士兵。",
+      "runs": 48,
+      "blocked": [
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 0,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 1,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 2,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 1,
+          "branch": 3,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 0,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 1,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 2,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 9,
+          "branch": 3,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 0,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 1,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 2,
+          "populated": true,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": false,
+          "reason": "没有合法目标"
+        },
+        {
+          "seed": 42,
+          "branch": 3,
+          "populated": true,
+          "reason": "没有合法目标"
+        }
+      ],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_biographer",
+      "name": "传记作家",
+      "text": "你打出下张士兵牌时抽 2 张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_bloodflood",
+      "name": "铁血洪流·苏热纳特",
+      "text": "我方召唤量翻倍。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_boar",
+      "name": "野猪",
+      "text": "冲锋。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_bedlam",
+      "name": "贝德兰掠夺者",
+      "text": "嘲讽。战吼：此士兵自身受到4点伤害。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/battlecry",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_bloodcliff",
+      "name": "血染红崖",
+      "text": "对所有敌方士兵造成等同于友方士兵数的伤害。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_add_borderguard",
+      "name": "戍边卫兵",
+      "text": "亡语：你获得5点护甲。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_blitz",
+      "name": "闪击战",
+      "text": "本回合内你的士兵获得突袭，过载2。",
+      "runs": 24,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵"
+      ]
+    },
+    {
+      "id": "v_add_bonethrower",
+      "name": "掷骨猎人",
+      "text": "突袭，亡语：发现1张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_boneberserker",
+      "name": "骨刃狂战士",
+      "text": "在1个士兵扣血后，攻击+1。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAnyDamaged",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_boneraptor",
+      "name": "骨化迅猛龙",
+      "text": "复生，嘲讽，吸血。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_add_bonegreatsword",
+      "name": "骨棘巨剑",
+      "text": "攻击后弃对手1张牌。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/onAttack",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_star_egg",
+      "name": "群星之卵",
+      "text": "风怒。在场上存活 8 轮后（未被沉默则不论经由何种方式存活均计数），将自身移出对战，并释放一次「古神在上」。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_snowman",
+      "name": "雪人",
+      "text": "由「冰雪化形」变成的雪人：X 血 X 攻（X 为施放者手牌数）。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_ice_dragon",
+      "name": "冰龙子嗣",
+      "text": "5 血 5 攻的冰龙子嗣。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_dk_valeria_plain",
+      "name": "天启·死亡骑士瓦雷利亚",
+      "text": "圣盾。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_dragon_six_six",
+      "name": "驯龙骑术的龙",
+      "text": "6生命6攻击的白板龙，仅由驯龙骑术召唤。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_cursed_spider",
+      "name": "被诅咒的蜘蛛",
+      "text": "亡语：消灭两侧的友方士兵。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/deathrattle",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_tentacle_small",
+      "name": "2/2腕足",
+      "text": "回合结束时分裂成两个1/1腕足。",
+      "runs": 48,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "隔离触发/turnEnd",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_tentacle_tiny",
+      "name": "1/1腕足",
+      "text": "无。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    },
+    {
+      "id": "v_zombie_token",
+      "name": "尸鬼",
+      "text": "嘲讽，无法被士兵选中。",
+      "runs": 36,
+      "blocked": [],
+      "errors": [],
+      "deferred": [],
+      "paths": [
+        "出牌/空场",
+        "出牌/有兵",
+        "攻击与受击"
+      ]
+    }
+  ]
+}
