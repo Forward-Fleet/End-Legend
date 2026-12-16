@@ -45,6 +45,13 @@ function broadcastLobby(room) {
   for (const [, m] of room.players) send(m.ws, { type: 'Lobby', roomId: room.id, players: roomPlayerList(room), started: room.started });
 }
 
+// 房间内聊天广播（玩家与观战者都收得到）
+function broadcastChat(room, name, text, playerId) {
+  for (const [id, member] of room.players) {
+    send(member.ws, { type: 'Chat', from: playerId, name, text, self: id === playerId });
+  }
+}
+
 function broadcastRoom(room) {
   if (!room.game) return broadcastLobby(room);
   for (const [playerId, member] of room.players) {
@@ -197,6 +204,13 @@ wss.on('connection', (ws) => {
     }
 
     if (!room || !playerId) return send(ws, { type: 'Error', message: '请先进入房间' });
+
+    if (msg.type === 'Chat') {
+      const me = room.players.get(playerId);
+      const text = String(msg.text || '').slice(0, 300).trim();
+      if (text && me) broadcastChat(room, me.name, text, playerId);
+      return;
+    }
 
     if (msg.type === 'Ready') {
       if (spectator) return send(ws, { type: 'Error', message: '观战者无需准备' });

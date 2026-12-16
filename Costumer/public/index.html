@@ -366,17 +366,45 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 .pick-cards .card{cursor:pointer}
 .pick-cards .card:hover{outline:1px solid #fff}
 
-/* 日志 */
-.logbox{
-  position:fixed;right:16px;bottom:44px;width:320px;max-height:160px;overflow:hidden;
-  background:rgba(0,0,0,.9);border:1px solid var(--line);border-left:2px solid rgba(255,255,255,.6);
-  border-radius:2px;padding:10px 12px;font-size:11px;color:#b8c0cc;z-index:210;
-  opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;
-  pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.8);font-family:var(--mono);
+/* 悬浮通知 + 聊天（尖角，半透明） */
+.chatbox{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:176px;
+  width:min(680px,74vw);z-index:210;pointer-events:auto;
+  background:rgba(4,5,9,.62);border:1px solid rgba(255,255,255,.17);
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  backdrop-filter:blur(8px);box-shadow:0 10px 36px rgba(0,0,0,.75);
+  font-family:var(--mono);color:#aab3c1;font-size:11px;
+  opacity:0;transition:opacity .35s;
 }
-.logbox.show{opacity:1;transform:translateY(0)}
-.logbox div{margin:3px 0;line-height:1.5}
-.logbox div:first-child{color:#fff;font-weight:600}
+.chatbox.show{opacity:1}
+.chat-log{
+  max-height:150px;min-height:34px;overflow-y:auto;padding:8px 12px 4px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent;overscroll-behavior:contain;
+}
+.chat-log::-webkit-scrollbar{width:4px}
+.chat-log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:2px}
+.chat-log .evt{margin:2px 0;line-height:1.5;color:#9aa3b1}
+.chat-log .msg{margin:3px 0;line-height:1.5;color:#fff;font-weight:700;letter-spacing:.02em;text-shadow:0 0 8px rgba(255,255,255,.25)}
+.chat-log .msg b{color:#fff;font-weight:700}
+.chat-input-row{
+  display:flex;gap:8px;align-items:center;padding:6px 10px 8px;
+  background:rgba(0,0,0,.22);border-top:1px solid rgba(255,255,255,.1);
+}
+.chat-input-row input{
+  flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);
+  border-radius:2px;padding:7px 10px;color:#fff;font-family:var(--mono);font-size:11px;outline:none;
+}
+.chat-input-row input:focus{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.09)}
+.chat-input-row input::placeholder{color:#5b6472}
+.chat-input-row button{
+  padding:7px 16px;background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.35);
+  color:#fff;border-radius:2px;font-family:var(--mono);font-size:11px;font-weight:700;cursor:pointer;
+}
+.chat-input-row button:hover{background:rgba(255,255,255,.5)}
+/* 移动端：把聊天面板收窄、降低到底部上方 */
+@media (max-width:900px){
+  .chatbox{width:calc(100vw - 16px);bottom:150px}
+}
 
 /* 胜利 */
 #victory{display:none;position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#11131a,#000 72%);z-index:800;flex-direction:column;align-items:center;justify-content:center;gap:24px}
@@ -415,7 +443,6 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
 
   .panels{top:4px;max-width:96vw}
   .panel-box{max-width:94vw;padding:8px 10px;font-size:12px}
-  .logbox{left:8px;right:8px;width:auto;bottom:6px;max-height:90px;font-size:10px}
   .footer{display:none}
 }
 /* 平板横屏：把中央的间距收紧一点 */
@@ -509,7 +536,14 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
         <div id="hand"></div>
       </div>
     </div>
-    <div class="logbox" id="log"></div>
+    <!-- 悬浮通知 + 聊天面板（尖角长方形，半透明） -->
+    <div class="chatbox" id="chatBox">
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chat-input-row">
+        <input id="chatInput" autocomplete="off" maxlength="300" placeholder="按 T 输入消息…">
+        <button id="chatSend" type="button" onclick="sendChat()">发送</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -708,6 +742,7 @@ function handle(m){
       // 等浏览器完成一次布局后再播放特效，否则牌堆/手牌坐标还是 0，动画会飞到左上角
       if(evs.length) requestAnimationFrame(()=>requestAnimationFrame(()=>playEvents(evs)));
       break;
+    case 'Chat': receiveChat(m.name||'玩家',m.text||'');break;
     case 'Left': backToLogin('你已离开房间。');break;
     case 'Error': {
       // 只有在登录页（尚未进房间）时才当作致命错误踢回登录页；
@@ -727,10 +762,8 @@ function handle(m){
           clearTimeout(logTimer);
           logTimer=setTimeout(()=>{el.style.display='none';el.textContent=''},3500);
         }else{
-          const box=$('log');
-          box.innerHTML=`<div style="color:#e07070">${m.message}</div>`;
-          box.classList.add('show');
-          clearTimeout(logTimer); logTimer=setTimeout(()=>box.classList.remove('show'),3000);
+          chatEntries.push({kind:'evt',text:m.message});
+          renderChat();
         }
       }
       break;
@@ -807,17 +840,45 @@ function toggleSecretPreview(ev,id){
 
 /* ============ 主渲染 ============ */
 // 日志 toast：仅当最新日志变化时才弹出，3秒后自动淡出
+function escapeHtml(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let chatEntries=[];
+function renderChat(){
+  const box=$('chatLog'); if(!box) return;
+  box.innerHTML=chatEntries.slice(-40).map(e=> e.kind==='msg'
+    ? `<div class="msg"><b>${escapeHtml(e.name)}：</b>${escapeHtml(e.text)}</div>`
+    : `<div class="evt">${escapeHtml(e.text)}</div>`).join('');
+  const show=$('chatBox'); if(show) show.classList.add('show');
+  box.scrollTop=box.scrollHeight;
+}
 function updateLogToast(log){
   if(!log.length) return;
   const latest=log[log.length-1].text;
   if(latest===lastLogText) return;
   lastLogText=latest;
-  const box=$('log');
-  box.innerHTML=log.slice(-4).reverse().map(x=>`<div>${x.text}</div>`).join('');
-  box.classList.add('show');
-  clearTimeout(logTimer);
-  logTimer=setTimeout(()=>box.classList.remove('show'),3000);
+  chatEntries.push({kind:'evt',text:latest});
+  if(chatEntries.length>80) chatEntries=chatEntries.slice(-80);
+  renderChat();
 }
+function receiveChat(name,text){
+  chatEntries.push({kind:'msg',name,text});
+  if(chatEntries.length>80) chatEntries=chatEntries.slice(-80);
+  renderChat();
+}
+function sendChat(){
+  const inp=$('chatInput'); if(!inp||!ws||ws.readyState!==WebSocket.OPEN) return;
+  const text=inp.value.trim(); if(!text) return;
+  send({type:'Chat',text});
+  inp.value='';
+}
+document.addEventListener('keydown',e=>{
+  if(e.target&&e.target.id==='chatInput'&&e.key==='Enter'){e.preventDefault();sendChat();return;}
+  if(e.key==='t'||e.key==='T'){
+    const tag=(e.target&&e.target.tagName||'').toLowerCase();
+    if(tag!=='input'&&tag!=='textarea'&&$('game').style.display!=='none'){
+      e.preventDefault(); $('chatInput')?.focus();
+    }
+  }
+});
 function render(){
   if(!state)return;
   const __prevRects=captureCardRects();
@@ -1277,10 +1338,8 @@ function playEvents(evs){
           break;
         }
         case 'leave':{
-          const box=$('log');
-          box.innerHTML=`<div>${e.name||'一位玩家'} 离开了对局，其卡牌已移出对战。</div>`;
-          box.classList.add('show');
-          clearTimeout(logTimer);logTimer=setTimeout(()=>box.classList.remove('show'),3000);
+          chatEntries.push({kind:'evt',text:`${e.name||'一位玩家'} 离开了对局，其卡牌已移出对战。`});
+          renderChat();
           break;
         }
       }
