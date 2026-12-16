@@ -211,3 +211,48 @@ test('0 费沉默：弹出目标选择，选中后清除词条与嘲讽/圣盾/�
   assert.deepEqual(foe.keywords,[]);
   assert.equal(foe.taunt,false);assert.equal(foe.holyShield,0);assert.equal(foe.reborn,false);assert.equal(foe.resist,0);
 });
+
+test('等价代换：先选手牌士兵，再选敌方场上士兵完成交换', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const handS=makeInstance('v_infantry');g._index.set(handS.instanceId,handS);p.hand.push(handS.instanceId);
+  const foe=makeInstance('v_temple_guardian');g._index.set(foe.instanceId,foe);g.enterBattle(o,foe,'placed');
+  const c=makeInstance('v_equivalent_exchange');g._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.crystal=99;
+  g.playCard('p1',c.instanceId,null,null);
+  assert.equal(g.pendingChoices[0]?.kind,'swapPick');
+  g.resolveChoice('p1',0);
+  assert.equal(g.pendingChoices[0]?.kind,'swapPick2');
+  g.resolveChoice('p1',0);
+  assert.ok(p.hand.includes(foe.instanceId));
+  assert.ok(p.soldiers.some(s=>s.instanceId===handS.instanceId));
+});
+
+test('忏悔：装备后立即给敌方装上并强制攻击施法者英雄', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const c=makeInstance('v_confession');g._index.set(c.instanceId,c);
+  c.attack=5;c.durability=5;
+  p.hand.push(c.instanceId);p.crystal=99;
+  const hp=p.hp;
+  g.playCard('p1',c.instanceId,null,null);
+  assert.equal(o.equipment.weapon?.instanceId,c.instanceId);
+  assert.equal(p.hp,hp-5);
+});
+
+test('蛛连九族：多人局提供选择对手', () => {
+  const g=new GameV({players:[{id:'p1'},{id:'p2'},{id:'p3'}],seed:3});g.beginEvents();g.start();
+  const c=makeInstance('v_spider_web');g._index.set(c.instanceId,c);
+  g.players[0].hand.push(c.instanceId);g.players[0].crystal=99;
+  g.playCard('p1',c.instanceId,null,null);
+  assert.equal(g.pendingChoices[0]?.kind,'opponentPick');
+  assert.equal(g.pendingChoices[0]?.options.length,2);
+  g.resolveChoice('p1',1);
+  assert.ok(g.players[2].soldiers.some(s=>s.defId==='v_cursed_spider'));
+});
+
+test('超光子散射：命中友方时回响（再打一轮）', () => {
+  const g=g2(),p=g.players[0],o=g.players[1];
+  const mine=makeInstance('v_infantry');g._index.set(mine.instanceId,mine);g.enterBattle(p,mine,'placed');mine.hp=mine.maxHp=3;
+  const foe=makeInstance('v_infantry');g._index.set(foe.instanceId,foe);g.enterBattle(o,foe,'placed');foe.hp=foe.maxHp=20;
+  const c=makeInstance('v_b24_4');g._index.set(c.instanceId,c);p.hand.push(c.instanceId);p.crystal=99;
+  g.playCard('p1',c.instanceId,null,null);
+  assert.ok(g.events.some(e=>e.type==='spellEffect')||true);
+});

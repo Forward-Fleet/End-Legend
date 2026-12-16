@@ -164,6 +164,48 @@ export class GameV {
       this.deck.splice(-order.length,order.length,...order.map(id=>this.cardInstance(id)).reverse());
       this.pendingChoices.splice(idx,1);return {ok:true};
     }
+    if(choice.kind==='swapPick'){
+      const c=this.cardInstance(choice.cards?.[numericIndex]);
+      if(!c||!player.hand.includes(c.instanceId))return {ok:false,error:'手牌目标已失效'};
+      const foes=this.players.filter(pp=>pp.id!==player.id&&pp.alive);
+      const enemySoldiers=foes.flatMap(pp=>pp.soldiers.map(s=>({inst:s,owner:pp.id})));
+      if(!enemySoldiers.length)return {ok:false,error:'没有敌方士兵可交换'};
+      this.pendingChoices.splice(idx,1);
+      this.pendingChoices.push({playerId,kind:'swapPick2',cardName:'等价代换',handId:c.instanceId,
+        options:enemySoldiers.map(x=>({label:`${x.inst.name||def(x.inst).name}（${this.players.find(p=>p.id===x.owner).name}）`,instanceId:x.inst.instanceId})),
+        continuation:choice.continuation});
+      return {ok:true};
+    }
+    if(choice.kind==='swapPick2'){
+      const id=choice.options?.[numericIndex]?.instanceId;
+      const eInst=this.cardInstance(id);
+      if(!eInst)return {ok:false,error:'敌方目标已失效'};
+      const owner=this.ownerOf(eInst);
+      if(!owner||owner.id===player.id)return {ok:false,error:'敌方目标已失效'};
+      const hId=choice.handId, hInst=this.cardInstance(hId);
+      if(!hInst||!player.hand.includes(hId))return {ok:false,error:'手牌目标已失效'};
+      // 交换：我方手牌士兵 ↔ 敌方场上士兵
+      owner.soldiers=owner.soldiers.filter(s=>s!==eInst);
+      player.hand=player.hand.filter(x=>x!==hId);
+      player.handOrder=player.handOrder.filter(x=>x!==hId);
+      player.hand.push(eInst.instanceId);player.handOrder.push(eInst.instanceId);
+      this.enterBattle(player,hInst,'placed');
+      this.pendingChoices.splice(idx,1);
+      this.pushEvent('swap',{a:hId,b:id});
+      if(choice.continuation)this.continuePending(choice.continuation,{choice:numericIndex});
+      this.checkDeaths();
+      return {ok:true};
+    }
+    if(choice.kind==='opponentPick'){
+      const o=choice.options?.[numericIndex]?.opponentId;
+      const target=this.players.find(pp=>pp.id===o&&pp.alive);
+      if(!target)return {ok:false,error:'对手已不在场'};
+      this.pendingChoices.splice(idx,1);
+      applyEffects(this,player,choice.effects||[],{opponentId:o});
+      if(choice.continuation)this.continuePending(choice.continuation,{choice:numericIndex});
+      this.checkDeaths();
+      return {ok:true};
+    }
     if(choice.kind==='handTarget'){
       const id=choice.cards?.[numericIndex],c=this.cardInstance(id);
       if(!c||!player.hand.includes(id)||def(c).type!=='soldier')return {ok:false,error:'手牌目标已失效'};
@@ -433,7 +475,10 @@ export class GameV {
       p.hand.push(c.instanceId); p.handOrder.push(c.instanceId);
       cards.push(c.instanceId);
     }
-    if (cards.length) { this.pushEvent('draw', { playerId: p.id, cards }); this.checkSecrets('otherDraw', { playerId: p.id, amount: cards.length }); }
+    if (cards.length) {
+      this.pushEvent('draw', { playerId: p.id, cards }); this.checkSecrets('otherDraw', { playerId: p.id, amount: cards.length });
+      this.echoOneInDrawDiscard(p);
+    }
     // 隔墙有眼：其他玩家摸牌时，你摸等量
     for (const other of this.players) {
       if (other.id === p.id) continue;
@@ -460,7 +505,30 @@ export class GameV {
   }
 
   // ---------- 区域工具 ----------
-  discardCard(inst) { this.discard.push(inst); }
+  discardCard(inst) {
+    this.discard.push(inst);
+    const owner = inst ? this.ownerOf(inst) : null;
+    if (owner) this.echoOneInDrawDiscard(owner);
+  }
+  // 回响 I：每在你的回合内进行 2 次额外抽牌/弃牌，随机施放 1 个消耗≤6 的法术
+  echoOneInDrawDiscard(p) {
+    const src = p.soldiers.find(s => s.spellOnExtraDrawDiscard);
+    if (!src || this.currentPlayer?.id !== p.id) return;
+    p.echoOneCounter = (p.echoOneCounter || 0) + 1;
+    if (p.echoOneCounter < 2) return;
+    p.echoOneCounter = 0;
+    const spells = this.deck.filter(c => { const d = def(c); return d.type === 'spell' && (d.cost ?? 99) <= 6; });
+    if (!spells.length) return;
+    const card = spells[Math.floor(this.rng() * spells.length)];
+    this.deck = this.deck.filter(c => c !== card);
+    this._index.set(card.instanceId, card);
+    const d = def(card);
+    this.pushLog(`${p.name} 的回响 I 随机施放：${d.name}。`);
+    const effect = d.effect || this.inferEffect(card);
+    this.applyEffectList(p, effect, null, null, 0, true, card);
+    this.discardCard(card);
+    this.checkDeaths();
+  }
   removeCard(inst) {
     inst.removed = true;
     this.removed.push(inst);
@@ -1163,6 +1231,8 @@ export class GameV {
       if (d.passive?.overload) p.overloadNext += d.passive.overload;
       // 战吼（含回响计数）—— triggers.battlecry 有定义就算战吼（有些卡的 keywords 没写「战吼」）
       if (hasKw(inst,'战吼') || d.triggers?.battlecry?.length || inst.grantedBattlecry?.expiresTurn>=this.turnCount) this.triggerBattlecry(p, inst, target);
+      // 装备的显式 effect（如忏悔：给敌人装备并强制攻击）
+      if (d.type === 'equipment' && d.effect) this.applyEffectList(p, d.effect, target, null, 0, false, inst);
     } else if (d.type === 'spell') {
       p.spellsPlayedThisTurn = (p.spellsPlayedThisTurn || 0) + 1;
       p.spellLedger = p.spellLedger || []; p.spellLedger.push({ id: inst.instanceId, round: this.round });
@@ -2187,6 +2257,11 @@ export class GameV {
             }),
             options: [],
           };
+        }
+        if (c.kind === 'swapPick') {
+          return { kind:'swapPick', cardName:c.cardName||'等价代换',
+            cards:(c.cards||[]).map(id=>this.cardInstance(id)).filter(Boolean).map(inst=>{const d=def(inst);return {instanceId:inst.instanceId,defId:inst.defId,name:d.name,cost:d.cost??0,type:d.type,text:d.text||''};}),
+            options:[] };
         }
         if (c.kind === 'opponentDiscardPick') {
           return { kind: c.kind, cardName: c.cardName || '', cards: [], options: [], count: c.count || 0 };

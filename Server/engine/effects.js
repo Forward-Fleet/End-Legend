@@ -417,7 +417,13 @@ export const EFFECT_HANDLERS = {
   thenGrantPoison(ctx,e){ if(ctx.source)ctx.source.poisonOnHit=true; },
   extraCostIfFriendlySoldier(ctx, e) { if(ctx.player.soldiers.length){ctx.player.soldiers.forEach(s=>{s.costExtra=(s.costExtra||0)+(e.amount||2)});} },
   selfDamageIfKill(ctx, e) { if(ctx.source)ctx.source.selfDamageOnKill=e.amount||3; },
-  swapHandSoldierWithEnemySoldier(ctx, e) { const o=ctx.game.players.find(p=>p.id!==ctx.player.id);if(o){const hi=ctx.player.hand.findIndex(id=>{const c=ctx.game.cardInstance(id);return c&&ctx.game.getDef(c).type==='soldier'});const ei=o.hand.findIndex(id=>{const c=ctx.game.cardInstance(id);return c&&ctx.game.getDef(c).type==='soldier'});if(hi>=0&&ei>=0){const a=ctx.player.hand[hi],b=o.hand[ei];ctx.player.hand[hi]=b;o.hand[ei]=a;}}ctx.player.overloadNext+=(e.amount||1); },
+  swapHandSoldierWithEnemySoldier(ctx, e) {
+    // 等价代换：先选我方 1 张手牌士兵，再选敌方 1 名场上士兵（过载由卡表后续效果处理）
+    const cards=ctx.player.hand.map(id=>ctx.game.cardInstance(id)).filter(c=>c&&ctx.game.getDef(c).type==='soldier').map(c=>c.instanceId);
+    if(!cards.length)return;
+    ctx.game.queueChoice({playerId:ctx.player.id,kind:'swapPick',cardName:'等价代换',cards});
+    return {paused:true};
+  },
   bottomPick(ctx, e) {
     // 探底：查看牌库底部3张，玩家选1张加入手牌，其余留在底部原位。
     const count = Math.max(1, e.count || 3);
@@ -442,8 +448,21 @@ export const EFFECT_HANDLERS = {
   costCrystals(ctx, e) { ctx.player.crystal=Math.max(0,ctx.player.crystal-(e.amount||1)); },
   // —— 第4批新增 ——
   giveEnemyWeapon(ctx, e) {
-    const o=ctx.game.players.find(p=>p.id!==ctx.player.id&&p.alive);
-    if(o&&ctx.source){const i=ctx.game.cardInstance(ctx.source.instanceId);if(i)o.equipment.weapon=i;}
+    // 忏悔：给敌人装上此武器，并立刻强制其用武器攻击（攻击施法者的英雄）
+    const o=ctx.game.players.find(p=>p.id===(ctx.opponentId||(p.id!==ctx.player.id&&p.alive?p.id:null)));
+    if(!o||!ctx.source)return;
+    const i=ctx.game.cardInstance(ctx.source.instanceId);
+    if(!i)return;
+    o.equipment.weapon=i;
+    ctx.game.pushLog(`${o.name} 被强制装备「忏悔」，立即攻击！`);
+    // 强制攻击：无视回合/休眠，用武器攻击施法者英雄
+    const w=i;
+    const dmg=w.attack||0;
+    if(dmg>0){
+      ctx.game.dealDamage({amount:dmg,source:{type:'hero',playerId:o.id},target:{type:'hero',playerId:ctx.player.id},tags:{}});
+      ctx.game.pushEvent('attack',{attackerId:w.instanceId,target:{type:'hero',playerId:ctx.player.id}});
+    }
+    if(typeof w.durability==='number'){w.durability-=1;if(w.durability<=0){delete o.equipment.weapon;ctx.game.discardCard(w);}}
   },
   globalHandLock(ctx, e) { ctx.game.handLocked=true; },
   reduceCostInHand(ctx, e) {
@@ -554,9 +573,18 @@ if(ctx.source)ctx.source.buffDouble=true; }, echoDouble(ctx, e) { if(ctx.source)
   randomDamage(ctx, e) {
     const all=ctx.game.players.filter(p=>e.scope!=='enemy'||p.id!==ctx.player.id).flatMap(p=>e.includeHeroes?[...p.soldiers,p]:p.soldiers);
     const times=Math.min(e.countTarget||1,all.length);
+    let hitFriendly=false;
     for(let k=0;k<times;k++){
+      if(!all.length)break;
       const [t]=all.splice(Math.floor(ctx.game.rng()*all.length),1);
+      const owner=ctx.game.ownerOf(t);
+      if(owner&&owner.id===ctx.player.id)hitFriendly=true;
       ctx.game.dealDamage({amount:e.amount||1,source:ctx.isSpell?{type:'spell',playerId:ctx.player.id}:{type:'unit',instanceId:ctx.source?.instanceId},target:toTarget(t),tags:{counter:!ctx.isSpell},fromSpell:!!ctx.isSpell});
+    }
+    // 超光子散射：若有命中友方士兵，则回响（重复一次）
+    if(hitFriendly&&ctx.source?.echoIfHitFriendly){
+      ctx.game.pushLog('超光子散射命中友方，回响一次。');
+      EFFECT_HANDLERS.randomDamage({...ctx,source:{...ctx.source,echoIfHitFriendly:false}},e);
     }
   },
   peekDrawDamageEqualCost(ctx, e) {
@@ -1251,7 +1279,13 @@ ctx.player.preferLowCostDraws=true; },
     ctx.player.heroDispelTurns = e.turns || 3;
   },
   summonCursedSpider(ctx, e) {
-    const o = ctx.game.players.find(p => p.id !== ctx.player.id && p.alive);
+    // 蛛连九族：多人局需指定对手
+    if (!ctx.opponentId) {
+      const foes=ctx.game.players.filter(p=>p.id!==ctx.player.id&&p.alive);
+      if(foes.length>1){ ctx.game.queueChoice({playerId:ctx.player.id,kind:'opponentPick',cardName:'蛛连九族',
+        options:foes.map(p=>({label:p.name,opponentId:p.id})),effects:[{kind:'summonCursedSpider'}]}); return {paused:true}; }
+    }
+    const o = ctx.game.players.find(p => p.id === (ctx.opponentId || (p.id !== ctx.player.id && p.alive ? p.id : null)));
     if (!o) return;
     const s = ctx.game.makeInstance('v_cursed_spider');
     s.hp = s.maxHp = 1; s.attack = s.baseAttack = 1;
@@ -1430,7 +1464,7 @@ export function applyEffects(game, player, effects, opts={}){
     let result;
     if (handler) {
       result=handler({game,player,source:opts.source||null,target:opts.target||null,
-        isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice,damage:opts.damage},e);
+        isSpell:!!opts.isSpell,bonus:opts.bonus||0,choice:opts.choice,damage:opts.damage,opponentId:opts.opponentId},e);
     } else if (typeof game.resolveEffect === 'function') {
       // 旧 kind 没有新 handler 时走引擎旧 switch；它不是占位实现。
       // 已选分支通过 opts.choice 明确传入，避免旧路径再次当作未选择。
