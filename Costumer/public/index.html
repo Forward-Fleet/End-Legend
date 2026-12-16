@@ -750,6 +750,7 @@ function handle(m){
       if(evs.length) requestAnimationFrame(()=>requestAnimationFrame(()=>playEvents(evs)));
       break;
     case 'Chat': receiveChat(m.name||'玩家',m.text||'');break;
+    case 'RoomClosed': backToLogin(m.reason||'房间已被服主关闭。');break;
     case 'Left': backToLogin('你已离开房间。');break;
     case 'Error': {
       // 只有在登录页（尚未进房间）时才当作致命错误踢回登录页；

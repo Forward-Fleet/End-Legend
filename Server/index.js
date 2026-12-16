@@ -359,6 +359,19 @@ function stopRoom(roomId) {
   console.log(`[控制台] 房间 ${roomId} 的对局已终止，所有玩家已回到大厅。`);
 }
 
+function closeRoom(roomId) {
+  const room = rooms.get(String(roomId));
+  if (!room) { console.log(`[控制台] 房间 ${roomId} 不存在。`); return; }
+  const ids = [...room.players.keys()];
+  // 通知所有房内玩家：房间被服主关闭，回到连接页
+  for (const [id, m] of room.players) {
+    if (m.disconnectTimer) clearTimeout(m.disconnectTimer);
+    send(m.ws, { type: 'RoomClosed', roomId: room.id, reason: '房间已被服主关闭' });
+  }
+  rooms.delete(String(roomId));
+  console.log(`[控制台] 房间 ${roomId} 已关闭（${ids.length} 名玩家已收到通知）。`);
+}
+
 function setConfig(key, raw) {
   const v = Number(raw);
   if (!(key in DEFAULT_CONFIG) || !Number.isFinite(v) || v <= 0) {
@@ -378,6 +391,7 @@ function printConsoleHelp() {
   console.log('  start <房间号>           创建房间，如 start 1');
   console.log('  stop <房间号>            终止指定房间的对局（不关服务器）');
   console.log('  stopall                  终止所有房间的对局');
+  console.log('  close <房间号>           关闭房间并踢出所有玩家，如 close 1');
   console.log('  quit                     关闭服务器');
   console.log(`  可设置项: ${Object.keys(DEFAULT_CONFIG).join(', ')}`);
   console.log('===========================\n');
@@ -400,6 +414,7 @@ process.stdin.on('data', chunk => {
       case 'start': startRoom(a); break;
       case 'stop': stopRoom(a); break;
       case 'stopall': for (const r of rooms.values()) stopRoom(r.id); break;
+      case 'close': closeRoom(a); break;
       case 'quit': console.log('服务器关闭中...'); server.close(() => process.exit(0)); break;
       default: console.log(`[控制台] 未知命令: ${op}（输入 help 查看命令）`);
     }
