@@ -25,11 +25,18 @@ const PORT = Number(process.env.PORT || 25565);
 
 // ── 白名单（本地 whitelist.json） ──────────────────────────
 const WHITELIST_FILE = path.join(__dirname, 'whitelist.json');
-let whitelist = { names: [], uuids: [] };
+let whitelist = { names: [], uuids: [], blacklist: { names: [], uuids: [] } };
 try {
   if (fs.existsSync(WHITELIST_FILE)) {
     const w = JSON.parse(fs.readFileSync(WHITELIST_FILE, 'utf8'));
-    whitelist = { names: Array.isArray(w.names) ? w.names : [], uuids: Array.isArray(w.uuids) ? w.uuids : [] };
+    whitelist = {
+      names: Array.isArray(w.names) ? w.names : [],
+      uuids: Array.isArray(w.uuids) ? w.uuids : [],
+      blacklist: {
+        names: Array.isArray(w.blacklist?.names) ? w.blacklist.names : [],
+        uuids: Array.isArray(w.blacklist?.uuids) ? w.blacklist.uuids : [],
+      },
+    };
   }
 } catch (e) { console.log('[白名单] 读取失败：', e.message); }
 function saveWhitelist() {
@@ -63,6 +70,13 @@ function isWhitelisted({ name, uuid }) {
   const u = String(uuid || '').toLowerCase();
   return whitelist.names.some(x => String(x).toLowerCase() === n)
       || (u && whitelist.uuids.some(x => String(x).toLowerCase() === u));
+}
+
+// 黑名单（只在在线模式生效，统一按 UUID 识别）
+function isBlacklisted({ uuid }) {
+  if (!serverMode.online) return false;
+  const u = String(uuid || '').toLowerCase();
+  return !!u && whitelist.blacklist.uuids.some(x => String(x).toLowerCase() === u);
 }
 
 const rooms = new Map();
@@ -245,6 +259,20 @@ wss.on('connection', (ws) => {
       const onlineUuid = serverMode.online ? (ws._authUuid || null) : null;
       if (serverMode.online && !onlineUuid) {
         return send(ws, { type: 'Error', code: 'AUTH_REQUIRED', message: '此服务器已开启在线认证，请先登录官网账号。' });
+      }
+      // 黑名单校验（在线模式，按 UUID）
+      if (isBlacklisted({ uuid: onlineUuid })) {
+        console.log(`[黑名单] 拒绝 ${joinName} (${onlineUuid}) 入房（房间 ${room.id}）`);
+        return send(ws, { type: 'Error', code: 'BANNED', message: '你的账号已被本服务器封禁（UUID 在黑名单中），无法进入。' });
+      }
+      // 若黑名单里只有名字（ban 时该玩家 UUID 未知）：登录后按名字匹配 → 自动补记 UUID 并拦截
+      if (serverMode.online && onlineUuid && whitelist.blacklist.names.some(x => String(x).toLowerCase() === joinName.toLowerCase())) {
+        if (!whitelist.blacklist.uuids.includes(onlineUuid)) {
+          whitelist.blacklist.uuids.push(onlineUuid);
+          saveWhitelist();
+        }
+        console.log(`[黑名单] 按名字匹配并补记 UUID：${joinName} (${onlineUuid})`);
+        return send(ws, { type: 'Error', code: 'BANNED', message: '你的账号已被本服务器封禁（UUID 在黑名单中），无法进入。' });
       }
       // 白名单校验（在线按 UUID 或名字，离线按名字）
       if (!isWhitelisted({ name: joinName, uuid: onlineUuid })) {
@@ -476,6 +504,9 @@ function printConsoleHelp() {
   console.log('  whitelist remove <名字|UUID>');
   console.log('  whitelist list           查看白名单');
   console.log('  whitelist clear          清空白名单');
+  console.log('  ban <名字|UUID>          黑名单（在线模式生效，按 UUID 识别）');
+  console.log('  pardon <名字|UUID>       解除黑名单（名字/UUID 都行）');
+  console.log('  banlist                  查看黑名单');
   console.log('  quit                     关闭服务器');
   console.log(`  可设置项: ${Object.keys(DEFAULT_CONFIG).join(', ')}`);
   console.log('===========================\n');
@@ -501,7 +532,7 @@ process.stdin.on('data', chunk => {
       case 'close': closeRoom(a); break;
       case 'online': {
         const v = (a || '').toLowerCase();
-        if (v === 'on') { serverMode.online = true; console.log('[控制台] 正版认证：已开启（在线模式，身份使用官网账号 UUID）'); }
+        if (v === 'on') { serverMode.online = true; console.log('[控制台] 正版认证：已开启（在线模式，身份使用官网账号 UUID）；黑名单已自动启用'); }
         else if (v === 'off') { serverMode.online = false; console.log('[控制台] 正版认证：已关闭（离线模式，身份使用昵称）'); }
         else console.log(`[控制台] 正版认证：${serverMode.online ? '开启' : '关闭'}。用法：online on | online off`);
         break;
@@ -534,6 +565,40 @@ process.stdin.on('data', chunk => {
         else console.log('[控制台] 用法：whitelist on|off|add <名字|UUID>|remove <名字|UUID>|list|clear');
         break;
       }
+      case 'ban': {
+        const val = line.trim().split(/\s+/).slice(1).join(' ').trim();
+        if (!val) { console.log('[控制台] 用法：ban <名字|UUID>'); break; }
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+        // 从当前房间玩家中尝试找到名字/UUID 对应关系（用于同时记录两者）
+        let name = isUuid ? null : val;
+        let uuid = isUuid ? val : null;
+        for (const r of rooms.values()) {
+          for (const m of r.players.values()) {
+            if (isUuid ? m.uuid === val : m.name === val) { if (m.uuid) uuid = m.uuid; if (m.name) name = m.name; }
+          }
+        }
+        if (uuid && !whitelist.blacklist.uuids.includes(uuid)) whitelist.blacklist.uuids.push(uuid);
+        if (name && !whitelist.blacklist.names.includes(name)) whitelist.blacklist.names.push(name);
+        saveWhitelist();
+        console.log(`[控制台] 已加入黑名单：名字=${name || '—'} UUID=${uuid || '—'}（在线模式下按 UUID 拦截）`);
+        break;
+      }
+      case 'pardon': {
+        const val = line.trim().split(/\s+/).slice(1).join(' ').trim();
+        if (!val) { console.log('[控制台] 用法：pardon <名字|UUID>'); break; }
+        const n0 = whitelist.blacklist.names.length + whitelist.blacklist.uuids.length;
+        whitelist.blacklist.names = whitelist.blacklist.names.filter(x => x !== val);
+        whitelist.blacklist.uuids = whitelist.blacklist.uuids.filter(x => x !== val);
+        saveWhitelist();
+        const n1 = whitelist.blacklist.names.length + whitelist.blacklist.uuids.length;
+        console.log(n1 < n0 ? `[控制台] 已从黑名单解除：${val}` : `[控制台] 黑名单中没有：${val}`);
+        break;
+      }
+      case 'banlist':
+        console.log(`[控制台] 黑名单（${serverMode.online ? '在线模式生效中' : '仅在线模式生效'}）：名字 ${whitelist.blacklist.names.length} 条，UUID ${whitelist.blacklist.uuids.length} 条`);
+        for (const n of whitelist.blacklist.names) console.log('  名字: ' + n);
+        for (const u of whitelist.blacklist.uuids) console.log('  UUID: ' + u);
+        break;
       case 'quit': console.log('服务器关闭中...'); server.close(() => process.exit(0)); break;
       default: console.log(`[控制台] 未知命令: ${op}（输入 help 查看命令）`);
     }

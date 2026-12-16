@@ -488,10 +488,7 @@ input:focus{border-color:#fff;background:rgba(255,255,255,.05)}
       <div id="onlineBox" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
         <div style="font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--faint);margin-bottom:6px">在线账号 / ONLINE ACCOUNT</div>
         <div id="onlineState" style="font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.7">未登录</div>
-        <div style="display:flex;gap:6px;margin-top:6px">
-          <button onclick="onlineSignIn()" style="flex:1;font-size:11px;padding:7px">官网账号登录</button>
-          <button onclick="onlineSignOut()" style="flex:0 0 auto;font-size:11px;padding:7px">退出</button>
-        </div>
+        <div id="onlineBtns" style="display:flex;gap:6px;margin-top:6px"></div>
         <div style="font-size:10px;color:var(--faint);margin-top:6px;line-height:1.6">仅在服务器开启「正版认证」时需要。点击后在官网登录，自动返回。</div>
       </div>
       <button id="loginBtn" class="primary" onclick="connect()" style="width:100%;margin-top:8px">进入终末传说</button>
@@ -640,15 +637,23 @@ function setLoginBusy(busy){
 const AUTH_ORIGIN = 'https://end-legend.celestivast.com';
 function refreshOnlineState(){
   const el=$('onlineState'); if(!el) return;
+  const btns=$('onlineBtns'); if(!btns) return;
   let t=null; try{ t=localStorage.getItem('el_access_token'); }catch{}
   if(t){
     let em=''; try{ em=localStorage.getItem('el_account_email')||''; }catch{}
     el.textContent = '已登录' + (em ? '：' + em : '');
     el.style.color = '#9fd8ae';
+    // 已登录：只显示「前往个人中心」（打开官网 profile）；不显示官网登录按钮
+    btns.innerHTML = '<button onclick="openAccountCenter()" style="flex:1;font-size:11px;padding:7px">前往个人中心</button>';
   } else {
     el.textContent = '未登录（开启正版认证的服务器需要）';
     el.style.color = 'var(--dim)';
+    // 未登录：只显示官网账号登录；不显示退出按钮
+    btns.innerHTML = '<button onclick="onlineSignIn()" style="flex:1;font-size:11px;padding:7px">官网账号登录</button>';
   }
+}
+function openAccountCenter(){
+  window.open(AUTH_ORIGIN + '/profile.html', 'el-account-center');
 }
 let onlineWin=null;
 function onlineSignIn(){

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>我的 — 终末传说 Online</title>
+<title>个人中心 — 终末传说 Online</title>
 <link rel="icon" type="image/png" href="assets/icon.png">
 <style>
 /* ═══════════════════════════════════════════════
@@ -191,67 +191,187 @@ footer a:hover{color:#fff}
 .auth-back{position:fixed;left:22px;top:22px;z-index:5;color:var(--dim);text-decoration:none;
   font-family:var(--mono);font-size:11px;letter-spacing:.12em}
 .auth-back:hover{color:#fff}
+
+/* ═══════════ 个人中心（铺满布局 + 左侧导航） ═══════════ */
+.dash{display:flex;min-height:100vh;position:relative;z-index:1}
+.dash-side{width:240px;flex:none;border-right:1px solid var(--line);
+  background:rgba(4,5,9,.72);backdrop-filter:blur(10px);padding:22px 0;display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh}
+.dash-brand{display:flex;align-items:center;gap:10px;padding:0 20px 20px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.dash-brand img{width:30px;height:30px;object-fit:contain}
+.dash-brand span{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:#fff}
+.dash-brand small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--faint);margin-top:3px}
+.dash-nav{padding:0 10px;display:flex;flex-direction:column;gap:2px}
+.dash-nav a{display:block;padding:11px 14px;color:var(--dim);text-decoration:none;font-size:12px;
+  letter-spacing:.08em;border-left:2px solid transparent;transition:.18s}
+.dash-nav a:hover{color:#fff;background:rgba(255,255,255,.04)}
+.dash-nav a.active{color:#fff;border-left-color:#fff;background:rgba(255,255,255,.07)}
+.dash-side-foot{margin-top:auto;padding:14px 20px 0;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px}
+.dash-side-foot a{color:var(--dim);text-decoration:none}
+.dash-side-foot a:hover{color:#fff}
+.dash-main{flex:1;min-width:0;padding:42px 48px 60px}
+.dash-main h1{font-family:var(--serif);font-weight:300;font-size:28px;letter-spacing:.18em;margin:0 0 6px}
+.dash-main .sub{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--faint);margin-bottom:32px}
+.dash-card{border:1px solid var(--line);background:linear-gradient(165deg,rgba(255,255,255,.035),rgba(255,255,255,.006));
+  padding:24px 28px;margin-bottom:18px;max-width:720px}
+.dash-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.dash-row:last-child{border-bottom:none}
+.dash-row .label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--faint);margin-bottom:5px}
+.dash-row .val{font-size:13px;color:var(--text);word-break:break-all}
+.dash-edit{border:1px solid var(--line2);background:transparent;color:var(--text);font-family:var(--mono);
+  font-size:11px;padding:5px 14px;cursor:pointer;transition:.18s;flex:none}
+.dash-edit:hover{border-color:#fff;background:rgba(255,255,255,.06)}
+.dash-empty{border:1px dashed var(--line);padding:70px 30px;text-align:center;color:var(--dim);
+  font-family:var(--mono);font-size:12px;letter-spacing:.16em;max-width:720px;line-height:2.2}
+.dash-empty .big{font-family:var(--serif);font-size:20px;letter-spacing:.24em;color:#fff;margin-bottom:14px}
+/* 弹窗 */
+.modal-bg{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{border:1px solid var(--line2);background:#080a0f;padding:28px 30px;width:min(400px,90vw);position:relative}
+.modal::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 5px);opacity:.35}
+.modal h2{font-family:var(--serif);font-weight:300;font-size:20px;letter-spacing:.2em;margin:0 0 18px}
+.modal input{width:100%;padding:10px 12px;border:1px solid var(--line);background:rgba(0,0,0,.4);
+  color:#fff;font-family:var(--mono);font-size:13px;outline:none;margin-top:8px}
+.modal input:focus{border-color:rgba(255,255,255,.55)}
+.modal .m-msg{font-family:var(--mono);font-size:11px;color:#e07070;margin-top:10px;min-height:16px}
+.modal .m-msg.ok{color:#9fd8ae}
+.modal .m-btns{display:flex;gap:10px;margin-top:20px}
+.modal .m-btns button{flex:1;padding:10px;font-size:12px;cursor:pointer}
+.modal .m-btns .primary{background:#fff;color:#000;border:1px solid #fff;font-weight:700}
+.modal .m-btns .ghost{background:transparent;color:var(--dim);border:1px solid var(--line2)}
+.modal .m-btns .ghost:hover{color:#fff}
+@media(max-width:820px){
+  .dash{flex-direction:column}
+  .dash-side{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 14px;gap:10px}
+  .dash-brand{padding:0;border:0;margin:0}
+  .dash-nav{flex-direction:row;padding:0}
+  .dash-side-foot{margin:0 0 0 auto;border:0;padding:0}
+  .dash-main{padding:24px 18px 40px}
+}
 </style>
 </head>
 <body>
 <div class="cosmos"></div><div id="stars"></div>
-<a class="auth-back" href="index.html">← 返回首页</a>
-<div class="auth-wrap">
-  <div class="auth-card">
-    <img class="auth-logo" src="assets/logo.png" alt="END LEGEND">
-    <h1>我的</h1>
-    <div class="auth-sub">MY ACCOUNT · 终末传说账号</div>
-    <div id="profileBody" style="display:none">
-      <label>账号邮箱 / EMAIL</label>
-      <div style="font-family:var(--mono);font-size:12px;color:var(--dim);padding:8px 0" id="userEmail"></div>
-      <div style="border-top:1px dashed var(--line);padding-top:12px;margin-top:6px">
-        <label style="margin-top:0">更换邮箱 / CHANGE EMAIL</label>
-        <input type="email" id="newEmail" maxlength="120" placeholder="输入新邮箱地址">
-        <button class="primary" type="button" id="emailBtn" onclick="changeEmail()" style="margin-top:10px">发送验证邮件</button>
-        <div style="font-size:10px;color:var(--faint);line-height:1.7;margin-top:6px">新邮箱需通过验证后才会生效，验证邮件将发送至新地址。</div>
-      </div>
-      <label>官网账号名称 / DISPLAY NAME</label>
-      <input type="text" id="displayName" maxlength="24" placeholder="请输入官网名称">
-      <div style="font-size:10px;color:var(--faint);line-height:1.7;margin-top:6px">此名称只用于官网，与游戏内昵称无关。</div>
-      <button class="primary" type="button" id="saveBtn" onclick="saveName()">保 存</button>
-      <div class="auth-msg" id="msg"></div>
-      <div class="auth-foot" style="margin-top:28px">
-        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--faint);margin-bottom:10px">更多功能即将到来</div>
-        <div style="font-size:11px;color:var(--dim)">成就系统 · 战绩记录 · 社区服务器名录<br>敬请期待 / COMING SOON</div>
-      </div>
-      <div class="auth-foot"><a href="#" onclick="doLogout();return false">退出登录</a></div>
+<div class="dash">
+  <aside class="dash-side">
+    <div class="dash-brand"><img src="assets/logo.png" alt="END LEGEND"><span>END LEGEND<small>MY ACCOUNT</small></span></div>
+    <nav class="dash-nav" id="dashNav">
+      <a href="#profile" data-tab="profile" class="active">个人资料</a>
+      <a href="#achievements" data-tab="achievements">我的成就</a>
+      <a href="#servers" data-tab="servers">社区服务器列表</a>
+    </nav>
+    <div class="dash-side-foot">
+      <a href="index.html">← 返回首页</a><br><br>
+      <a href="#" onclick="doLogout();return false">退出登录</a>
     </div>
-    <div id="loading" style="text-align:center;font-family:var(--mono);font-size:11px;color:var(--dim)">正在读取账号信息…</div>
+  </aside>
+  <main class="dash-main">
+    <section id="tab-profile">
+      <h1>个人资料</h1>
+      <div class="sub">PROFILE · 终末传说账号</div>
+      <div class="dash-card" id="profileBody" style="display:none">
+        <div class="dash-row">
+          <div><div class="label">账号邮箱 / EMAIL</div><div class="val" id="userEmail">—</div></div>
+          <button class="dash-edit" onclick="openModal('email')">修改</button>
+        </div>
+        <div class="dash-row">
+          <div><div class="label">官网账号名称 / DISPLAY NAME</div><div class="val" id="displayNameVal">—</div></div>
+          <button class="dash-edit" onclick="openModal('name')">修改</button>
+        </div>
+      </div>
+      <div id="loading" style="font-family:var(--mono);font-size:11px;color:var(--dim)">正在读取账号信息…</div>
+    </section>
+    <section id="tab-achievements" style="display:none">
+      <h1>我的成就</h1>
+      <div class="sub">ACHIEVEMENTS</div>
+      <div class="dash-empty"><div class="big">敬 请 期 待</div>成就系统正在建造中<br>COMING SOON</div>
+    </section>
+    <section id="tab-servers" style="display:none">
+      <h1>社区服务器列表</h1>
+      <div class="sub">COMMUNITY SERVERS</div>
+      <div class="dash-empty"><div class="big">敬 请 期 待</div>社区服务器名录正在整理中<br>COMING SOON</div>
+    </section>
+  </main>
+</div>
+
+<!-- 修改弹窗 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">修改</h2>
+    <input id="modalInput" type="text" autocomplete="off">
+    <div class="m-msg" id="modalMsg"></div>
+    <div class="m-btns">
+      <button class="ghost" onclick="closeModal()">取消</button>
+      <button class="primary" id="modalSave" onclick="saveModal()">保存</button>
+    </div>
   </div>
+</div>
+
 <script type="module">
 import { supabase, getCurrentUser, getProfile, saveDisplayName, signOut } from './assets/supabase.js';
 const $ = id => document.getElementById(id);
-let currentUser=null;
-const msg = (t, ok=false) => { const e=$('msg'); e.textContent=t; e.className='auth-msg'+(ok?' ok':''); };
-window.saveName = async () => {
-  if(!currentUser) return;
-  const btn=$('saveBtn'); btn.disabled=true; btn.textContent='保存中…';
-  const r = await saveDisplayName(currentUser.id, $('displayName').value);
-  btn.disabled=false; btn.textContent='保 存';
-  msg(r.error ? ('保存失败：'+r.error) : '已保存', !r.error);
+let currentUser=null, currentName='', modalMode=null;
+const msg = (el,t,ok=false) => { el.textContent=t; el.className = el.className.split(' ')[0] + (ok?' ok':''); };
+
+// 左侧导航切换
+document.querySelectorAll('#dashNav a').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  const tab=a.dataset.tab;
+  document.querySelectorAll('#dashNav a').forEach(x=>x.classList.toggle('active',x===a));
+  ['profile','achievements','servers'].forEach(t=>$('tab-'+t).style.display = t===tab?'block':'none');
+  history.replaceState(null,'','#'+tab);
+}));
+// 初始化时按 hash 选 tab
+const initTab=(location.hash||'#profile').slice(1);
+if(['achievements','servers'].includes(initTab)){
+  document.querySelectorAll('#dashNav a').forEach(x=>x.classList.toggle('active',x.dataset.tab===initTab));
+  ['profile','achievements','servers'].forEach(t=>$('tab-'+t).style.display=t===initTab?'block':'none');
+}
+
+// 弹窗
+function openModal(mode){
+  modalMode=mode;
+  $('modalBg').classList.add('show');
+  $('modalTitle').textContent = mode==='email' ? '修改邮箱' : '修改官网名称';
+  $('modalMsg').textContent='';
+  $('modalInput').value = mode==='email' ? (currentUser?.email||'') : currentName;
+  $('modalInput').type = mode==='email' ? 'email' : 'text';
+  $('modalInput').maxLength = mode==='email' ? 120 : 24;
+  setTimeout(()=>$('modalInput').focus(),50);
+}
+window.closeModal = () => { $('modalBg').classList.remove('show'); modalMode=null; };
+window.openModal = openModal;
+window.saveModal = async () => {
+  const val=$('modalInput').value.trim();
+  if(!val){ msg($('modalMsg'),'不能为空'); return; }
+  const btn=$('modalSave'); btn.disabled=true; btn.textContent='保存中…';
+  if(modalMode==='name'){
+    const r=await saveDisplayName(currentUser.id,val);
+    btn.disabled=false; btn.textContent='保存';
+    if(r.error){ msg($('modalMsg'),'保存失败：'+r.error); return; }
+    currentName=val; $('displayNameVal').textContent=val;
+    closeModal();
+  } else {
+    const { error }=await supabase.auth.updateUser({email:val},{emailRedirectTo:location.origin+'/profile.html'});
+    btn.disabled=false; btn.textContent='保存';
+    if(error){ msg($('modalMsg'),'保存失败：'+error.message); return; }
+    msg($('modalMsg'),'验证邮件已发送到新邮箱，确认后生效。',true);
+  }
 };
-window.changeEmail = async () => {
-  const email = $('newEmail').value.trim();
-  if(!email){ msg('请输入新邮箱地址。'); return; }
-  const btn=$('emailBtn'); btn.disabled=true; btn.textContent='发送中…';
-  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: location.origin + '/profile.html' });
-  btn.disabled=false; btn.textContent='发送验证邮件';
-  if(error){ msg('发送失败：'+error.message); return; }
-  msg('验证邮件已发送到新邮箱，请查收确认后生效。', true);
-  $('newEmail').value='';
-};
+$('modalBg').addEventListener('click',e=>{ if(e.target===$('modalBg')) closeModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
 window.doLogout = async () => { await signOut(); location.href='index.html'; };
+
 getCurrentUser().then(async u=>{
   if(!u){ location.href='login.html'; return; }
   currentUser=u;
   $('userEmail').textContent = u.email || '—';
   const p = await getProfile(u.id);
-  if(p) $('displayName').value = p.display_name || '';
+  currentName = p?.display_name || '';
+  $('displayNameVal').textContent = currentName || '（未设置）';
   $('loading').style.display='none';
   $('profileBody').style.display='block';
 });
