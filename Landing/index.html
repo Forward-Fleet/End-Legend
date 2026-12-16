@@ -88,10 +88,31 @@ section:last-of-type{border-bottom:none}
 .nav .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
 .nav .brand img{width:32px;height:32px;object-fit:contain}
 .nav .brand span{font-family:var(--mono);font-size:11px;letter-spacing:.24em}
-.nav .links{display:flex;gap:26px}
-.nav .links a{color:var(--dim);text-decoration:none;font-size:12px;letter-spacing:.1em;transition:.2s}
-.nav .links a:hover{color:#fff}
-@media(max-width:700px){.nav .links{display:none}}
+.nav .links{display:flex;gap:26px;align-items:center}
+.nav .links a,.nav .nav-trigger{color:var(--dim);text-decoration:none;font-size:12px;letter-spacing:.1em;transition:.2s}
+.nav .links a:hover,.nav .nav-trigger:hover{color:#fff}
+.nav .nav-group{position:relative}
+/* 下拉完全落在导航栏下方：top 相对触发器底部 + nav 的 padding(16px)+间距，
+   这样下拉框整体在导航栏外侧，不再挤在顶栏里 */
+.nav .nav-drop{
+  position:absolute;top:calc(100% + 24px);left:-16px;min-width:172px;padding:10px 0;
+  background:rgba(5,6,10,.97);border:1px solid rgba(255,255,255,.22);border-radius:2px;
+  box-shadow:0 18px 50px rgba(0,0,0,.9);backdrop-filter:blur(14px);
+  opacity:0;visibility:hidden;transform:translateY(-10px);transition:opacity .25s,transform .25s,visibility .25s;
+  pointer-events:none;
+}
+/* 透明桥接：填补触发器与下拉之间的空隙，鼠标移动过去不会收起 */
+.nav .nav-group::before{content:"";position:absolute;top:100%;left:-16px;width:172px;height:26px}
+.nav .nav-group:hover .nav-drop,.nav .nav-drop:hover{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
+.nav .nav-drop a{display:block;padding:7px 18px;font-size:11px;white-space:nowrap}
+.nav .nav-drop a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-account{display:inline-block;padding:7px 15px;border:1px solid var(--line2);border-radius:2px;
+  color:#fff!important;font-size:11px!important;letter-spacing:.1em;transition:.2s}
+.nav-account:hover{border-color:#fff;background:rgba(255,255,255,.06)}
+@media(max-width:700px){
+  .nav .links{display:none}
+  .nav .nav-account{display:inline-block}
+}
 
 /* ── Hero ── */
 .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:80px}
@@ -169,7 +190,14 @@ footer a:hover{color:#fff}
   <nav class="nav">
     <a class="brand" href="#top"><img src="assets/logo.png" alt=""><span>END LEGEND</span></a>
     <div class="links">
-      <a href="#about">关于</a><a href="#origin">卡牌</a><a href="#world">世界观</a><a href="#system">规则</a><a href="#play">游玩</a><a href="#tech">技术</a>
+      <div class="nav-group">
+        <a class="nav-trigger" href="#top">首页 ▾</a>
+        <div class="nav-drop">
+          <a href="#about">关于</a><a href="#origin">卡牌</a><a href="#world">世界观</a>
+          <a href="#system">规则</a><a href="#play">游玩</a><a href="#tech">技术</a>
+        </div>
+      </div>
+      <div id="accountBtn"></div>
     </div>
   </nav>
 
@@ -328,6 +356,10 @@ footer a:hover{color:#fff}
 
 </div>
 
+<script type="module">
+  import { renderAccountButton } from './assets/supabase.js';
+  renderAccountButton('accountBtn');
+</script>
 <script>
 /* 星尘 */
 (function(){
