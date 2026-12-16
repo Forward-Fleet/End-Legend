@@ -175,6 +175,7 @@ wss.on('connection', (ws) => {
       const resume = [...room.players.entries()].find(([id, m]) => m.disconnectedAt && m.name === joinName);
       if (resume) {
         playerId = resume[0]; spectator = resume[1].spectator;
+        ws._playerName = resume[1].name;
         resume[1].ws = ws; resume[1].disconnectedAt = null;
         clearTimeout(resume[1].disconnectTimer); left = false;
         console.log(`[重连] ${joinName} 已恢复席位（房间 ${room.id}）`);
@@ -187,6 +188,7 @@ wss.on('connection', (ws) => {
       const isSpec = room.started || !!msg.spectator;
       spectator = isSpec;
       playerId = `${isSpec ? 'spec_' : 'p'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+      ws._playerName = joinName;   // 缓存名字到连接：close 时房间表可能已清空，仍能正确回显
       room.players.set(playerId, { ws, name: joinName, spectator: isSpec, ready: false });
       send(ws, { type: 'RoomJoined', roomId: room.id, playerId, spectator: isSpec, players: roomPlayerList(room), started: room.started });
       if (room.started && room.game) send(ws, { type: 'State', state: room.game.viewFor(playerId, true) });
@@ -307,7 +309,8 @@ wss.on('connection', (ws) => {
   ws.on('close', () => {
     if (playerId && room) {
       const m = room.players.get(playerId);
-      console.log(`[离房] ${m?.name || '未知玩家'} (${playerId}) 断开（房间 ${room.id}）`);
+      const name = ws._playerName || m?.name || '未知玩家';
+      console.log(`[离房] ${name} (${playerId}) 断开（房间 ${room.id}）`);
     }
     handleLeave();
   });
