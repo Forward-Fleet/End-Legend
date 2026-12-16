@@ -1,0 +1,47 @@
+End Legend Online / 终末传说 Online
+Copyright 2026 前进舰队 (Forward Fleet)
+
+This project is licensed under the Apache License, Version 2.0 (the "License");
+you may not use this project except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+--------------------------------------------------------------------------------
+OWNERSHIP NOTICE / 权属声明
+--------------------------------------------------------------------------------
+
+The Apache License 2.0 grants a copyright license only. It does NOT grant any
+trademark, trade name, logo, artwork, or card-content rights. See TRADEMARK.md.
+
+1. Card content itself — including card names, card text, card values, mechanics,
+   rarities, faction settings, the 38 physical card manuscript images and their
+   scans/crops (实体卡组图片/), and the derived card data (cards_v.json) and
+   card records (Docs/终末V-卡牌记录*.md):
+
+       Copyright 2026 EndReaper. All rights reserved.
+
+2. All other content — including but not limited to the server engine, client
+   and web UI source code, visual design, black-hole/accretion-disk theme,
+   logo redesign, intro sequence, effects/animations, documentation, the
+   Landing website, build tooling and configuration:
+
+       Copyright 2026 沧海四象 (Celestivast). All rights reserved.
+
+3. The project as a whole — including the name "终末传说 Online / END LEGEND"
+   and the organization "前进舰队 (Forward Fleet)":
+
+       Copyright 2026 前进舰队 (Forward Fleet). All rights reserved.
+
+   EndReaper and 沧海四象 (Celestivast) are both members of 前进舰队
+   (Forward Fleet).
+
+--------------------------------------------------------------------------------
+
+© 2026 前进舰队 (Forward Fleet). All rights not expressly granted are reserved.
