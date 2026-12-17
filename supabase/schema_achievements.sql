@@ -79,6 +79,18 @@ insert into public.achievements (id,name,description,hint,visibility,sort_order)
 on conflict (id) do update set name=excluded.name, description=excluded.description,
   hint=excluded.hint, visibility=excluded.visibility, sort_order=excluded.sort_order;
 
+-- 7. 表级授权：官网前端以 authenticated 身份读成就（缺 SELECT 会导致全部显示未解锁）
+grant usage on schema public to authenticated;
+grant select on public.achievements to authenticated;
+grant select on public.achievement_events to authenticated;
+grant select on public.room_match_counts to authenticated;
+-- 服务端用 service_role 写入
+grant all on public.achievements to service_role;
+grant all on public.achievement_events to service_role;
+grant all on public.room_match_counts to service_role;
+grant all on public.game_servers to service_role;
+
+
 -- 6. 房间计数函数
 create or replace function public.increment_room_matches(p_room_key text)
 returns void language plpgsql security definer as $$
