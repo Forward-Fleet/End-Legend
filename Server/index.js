@@ -243,6 +243,23 @@ const wss = new WebSocketServer({
   },
 });
 
+// ── WebSocket 心跳（防止 Cloudflare/代理 100s 空闲断连）─────────────────
+// 服务端每 40s 发一次 ping；浏览器协议栈会自动回 pong。
+// 连续 2 次（80s）无响应才判定死连接并终止。
+const HEARTBEAT_INTERVAL = Number(process.env.WS_HEARTBEAT_MS || 40_000);
+wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+});
+const heartbeatTimer = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) { try { ws.terminate(); } catch (e) {} continue; }
+    ws.isAlive = false;
+    try { ws.ping(); } catch (e) {}
+  }
+}, HEARTBEAT_INTERVAL);
+heartbeatTimer.unref();
+
 wss.on('connection', (ws) => {
   let hello = false;
   let room = null;
