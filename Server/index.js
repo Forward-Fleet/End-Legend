@@ -77,6 +77,23 @@ async function reportMatchSummary(summary) {
   } catch (e) { console.log('[成就] 上报失败（本地已存档）：', e.message); }
 }
 
+// 上报一份已存在的摘要（补报用：不再写本地存档）
+async function postArchivedSummary(summary) {
+  if (!ACHIEVEMENT_REPORT.enabled || !serverMode.online) return 'skip: 上报未开或离线模式';
+  if (!ACHIEVEMENT_REPORT.serverToken || !ACHIEVEMENT_REPORT.endpoint) return 'skip: 缺 token/endpoint';
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 10000);
+    const r = await fetch(ACHIEVEMENT_REPORT.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', 'apikey': SUPABASE_KEY,
+        'x-server-token': ACHIEVEMENT_REPORT.serverToken },
+      body: JSON.stringify(summary), signal: ctrl.signal,
+    });
+    clearTimeout(t);
+    return 'HTTP ' + r.status;
+  } catch (e) { return 'error: ' + e.message; }
+}
+
 // ── 白名单 / 黑名单（本地 local-data.json，不提交 git） ──────────────────────────
 const whitelist = { names: LOCAL.whitelist.names, uuids: LOCAL.whitelist.uuids, blacklist: LOCAL.blacklist };
 function saveWhitelist() {
@@ -596,6 +613,7 @@ function printConsoleHelp() {
   console.log('  achievements token <值>  设置 SERVER_TOKEN');
   console.log('  achievements endpoint <URL>  覆盖上报地址（默认官网，一般不用改）');
   console.log('  achievements status      查看上报配置');
+  console.log('  achievements retry       重新上报本地存档的所有摘要（补报用）');
   console.log('  quit                     关闭服务器');
   console.log(`  可设置项: ${Object.keys(DEFAULT_CONFIG).join(', ')}`);
   console.log('===========================\n');
@@ -700,12 +718,29 @@ process.stdin.on('data', chunk => {
         else if(sub==='off'){ACHIEVEMENT_REPORT.enabled=false;persistAchievement();console.log('[成就] 上报已关闭（已持久化）');}
         else if(sub==='token'&&val){ACHIEVEMENT_REPORT.serverToken=val;persistAchievement();console.log('[成就] SERVER_TOKEN 已设置并持久化（文件已忽略提交）');}
         else if(sub==='endpoint'&&val){ACHIEVEMENT_REPORT.endpoint=val;persistAchievement();console.log('[成就] 上报地址已设置并持久化：'+val);}
+        else if(sub==='retry'){
+          let files=[];
+          try { files = fs.readdirSync(ACHIEVEMENT_REPORT.dir).filter(f=>f.endsWith('.json')).sort(); }
+          catch(e){ console.log('[成就] 读取存档目录失败：'+e.message); break; }
+          if(!files.length){ console.log('[成就] 没有可补报的本地存档。'); break; }
+          console.log(`[成就] 开始补报 ${files.length} 份存档……`);
+          (async()=>{
+            for(const f of files){
+              let summary;
+              try { summary=JSON.parse(fs.readFileSync(path.join(ACHIEVEMENT_REPORT.dir,f),'utf8')); }
+              catch(e){ console.log(`  ${f}: 解析失败 ${e.message}`); continue; }
+              const r=await postArchivedSummary(summary);
+              console.log(`  ${f}: ${r}`);
+            }
+            console.log('[成就] 补报完成。');
+          })();
+        }
         else if(sub==='status'){
           const ready = ACHIEVEMENT_REPORT.enabled && serverMode.online && !!ACHIEVEMENT_REPORT.serverToken && !!ACHIEVEMENT_REPORT.endpoint;
           console.log('[成就] 上报：'+(ACHIEVEMENT_REPORT.enabled?'开启':'关闭')+'；在线模式：'+(serverMode.online?'开启':'关闭')+'；token：'+(ACHIEVEMENT_REPORT.serverToken?'已设置':'未设置')+'；endpoint：'+(ACHIEVEMENT_REPORT.endpoint||'未设置'));
           console.log('[成就] 实际可上报：'+(ready?'是':'否 —— 需同时满足：上报开启 + 在线模式 + token + endpoint'));
         }
-        else console.log('[成就] 用法：achievements on|off|token <值>|endpoint <URL>|status');
+        else console.log('[成就] 用法：achievements on|off|token <值>|endpoint <URL>|status|retry');
         break;
       }
       case 'quit': console.log('服务器关闭中...'); server.close(() => process.exit(0)); break;
