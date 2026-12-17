@@ -12,6 +12,7 @@
   "build": {
     "appId": "com.qianjin.endlegend.online",
     "productName": "终末传说Online",
+    "copyright": "Copyright © 2026 前进舰队（Forward Fleet）｜沧海四象（Celestivast）开发",
     "files": ["main.js", "public/**/*"],
     "icon": "icon.png",
     "win": { "target": "nsis", "icon": "icon.png" },
