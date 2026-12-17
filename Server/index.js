@@ -59,7 +59,8 @@ async function reportMatchSummary(summary) {
     const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 10000);
     const r = await fetch(ACHIEVEMENT_REPORT.endpoint, {
       method: 'POST',
-      headers: { 'Content-Type':'application/json', 'x-server-token': ACHIEVEMENT_REPORT.serverToken },
+      headers: { 'Content-Type':'application/json', 'apikey': SUPABASE_KEY,
+        'x-server-token': ACHIEVEMENT_REPORT.serverToken },
       body: JSON.stringify(summary), signal: ctrl.signal,
     });
     clearTimeout(t);
