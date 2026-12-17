@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import * as LocalConfig from './local-config.js';
 import GameV, { DEFAULT_CONFIG, ALL_CARDS } from './engine/game_v.js';
 const CARDS = ALL_CARDS;
 
@@ -24,12 +25,20 @@ if (process.env.PORT) config.port = Number(process.env.PORT);
 const PORT = Number(process.env.PORT || 25565);
 
 // ── 成就上报（仅在线模式 + 开关开启时生效） ──────────────────
+const LOCAL = LocalConfig.load();   // 本地私有配置（自动创建，不提交 git）
 const ACHIEVEMENT_REPORT = {
-  enabled: process.env.ACHIEVEMENT_REPORT === '1',       // 默认关；env 或 CLI 开
-  serverToken: process.env.SERVER_TOKEN || '',           // 服主从官网申请的 server_token
-  endpoint: process.env.ACHIEVEMENT_ENDPOINT || '',      // Supabase Edge Function URL
+  enabled: process.env.ACHIEVEMENT_REPORT === '1' || LOCAL.achievement.enabled,
+  serverToken: process.env.SERVER_TOKEN || LOCAL.achievement.serverToken,
+  endpoint: process.env.ACHIEVEMENT_ENDPOINT || LOCAL.achievement.endpoint,
   dir: path.join(__dirname, 'match_summaries'),          // 本地摘要存档
 };
+// 持久化成就配置（写 local-data.json）
+function persistAchievement() {
+  LOCAL.achievement.enabled = ACHIEVEMENT_REPORT.enabled;
+  LOCAL.achievement.serverToken = ACHIEVEMENT_REPORT.serverToken;
+  LOCAL.achievement.endpoint = ACHIEVEMENT_REPORT.endpoint;
+  LocalConfig.save(LOCAL);
+}
 try { if (!fs.existsSync(ACHIEVEMENT_REPORT.dir)) fs.mkdirSync(ACHIEVEMENT_REPORT.dir, { recursive: true }); } catch (e) {}
 function archiveMatchSummary(summary) {
   try {
@@ -58,36 +67,21 @@ async function reportMatchSummary(summary) {
   } catch (e) { console.log('[成就] 上报失败（本地已存档）：', e.message); }
 }
 
-// ── 白名单（本地 whitelist.json） ──────────────────────────
-const WHITELIST_FILE = path.join(__dirname, 'whitelist.json');
-let whitelist = { names: [], uuids: [], blacklist: { entries: [] } };
-try {
-  if (fs.existsSync(WHITELIST_FILE)) {
-    const w = JSON.parse(fs.readFileSync(WHITELIST_FILE, 'utf8'));
-    // 黑名单一条记录同时带 name + uuid（按任一 pardon 都整条解除）
-    let entries = Array.isArray(w.blacklist?.entries) ? w.blacklist.entries : [];
-    // 兼容旧格式 {names:[],uuids:[]}：迁移成 entries
-    if (!entries.length && w.blacklist && (w.blacklist.names?.length || w.blacklist.uuids?.length)) {
-      const seen = new Set();
-      for (const n of w.blacklist.names || []) { entries.push({ name: n, uuid: null }); seen.add(n); }
-      for (const u of w.blacklist.uuids || []) {
-        const hit = entries.find(e => e.uuid === u);
-        if (hit) hit.uuid = u; else entries.push({ name: null, uuid: u });
-      }
-    }
-    whitelist = {
-      names: Array.isArray(w.names) ? w.names : [],
-      uuids: Array.isArray(w.uuids) ? w.uuids : [],
-      blacklist: { entries },
-    };
-  }
-} catch (e) { console.log('[白名单] 读取失败：', e.message); }
+// ── 白名单 / 黑名单（本地 local-data.json，不提交 git） ──────────────────────────
+const whitelist = { names: LOCAL.whitelist.names, uuids: LOCAL.whitelist.uuids, blacklist: LOCAL.blacklist };
 function saveWhitelist() {
-  try { fs.writeFileSync(WHITELIST_FILE, JSON.stringify(whitelist, null, 2)); }
-  catch (e) { console.log('[白名单] 写入失败：', e.message); }
+  LOCAL.whitelist.names = whitelist.names;
+  LOCAL.whitelist.uuids = whitelist.uuids;
+  LOCAL.blacklist.entries = whitelist.blacklist.entries;
+  LocalConfig.save(LOCAL);
 }
 // 在线/离线模式开关（可被 set 命令与 online/whitelist 命令改）
-const serverMode = { online: false, whitelist: false };
+const serverMode = { online: LOCAL.achievement.online === true, whitelist: LOCAL.achievement.whitelist === true };
+function persistMode() {
+  LOCAL.achievement.online = serverMode.online;
+  LOCAL.achievement.whitelist = serverMode.whitelist;
+  LocalConfig.save(LOCAL);
+}
 
 // ── 在线认证（Supabase）：拿客户端 token 去 Supabase /auth/v1/user 验，返回 user ──
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://fgnanypxfxbspnsvusst.supabase.co';
@@ -589,16 +583,16 @@ process.stdin.on('data', chunk => {
       case 'close': closeRoom(a); break;
       case 'online': {
         const v = (a || '').toLowerCase();
-        if (v === 'on') { serverMode.online = true; console.log('[控制台] 正版认证：已开启（在线模式，身份使用官网账号 UUID）；黑名单已自动启用'); }
-        else if (v === 'off') { serverMode.online = false; console.log('[控制台] 正版认证：已关闭（离线模式，身份使用昵称）'); }
+        if (v === 'on') { serverMode.online = true; persistMode(); console.log('[控制台] 正版认证：已开启（在线模式，身份使用官网账号 UUID）；黑名单已自动启用'); }
+        else if (v === 'off') { serverMode.online = false; persistMode(); console.log('[控制台] 正版认证：已关闭（离线模式，身份使用昵称）'); }
         else console.log(`[控制台] 正版认证：${serverMode.online ? '开启' : '关闭'}。用法：online on | online off`);
         break;
       }
       case 'whitelist': {
         const sub = (a || '').toLowerCase();
         const val = line.trim().split(/\s+/).slice(2).join(' ');
-        if (sub === 'on') { serverMode.whitelist = true; console.log('[控制台] 白名单：已开启'); }
-        else if (sub === 'off') { serverMode.whitelist = false; console.log('[控制台] 白名单：已关闭'); }
+        if (sub === 'on') { serverMode.whitelist = true; persistMode(); console.log('[控制台] 白名单：已开启（已持久化）'); }
+        else if (sub === 'off') { serverMode.whitelist = false; persistMode(); console.log('[控制台] 白名单：已关闭（已持久化）'); }
         else if (sub === 'add' && val) {
           const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
           const list = isUuid ? whitelist.uuids : whitelist.names;
@@ -664,10 +658,10 @@ process.stdin.on('data', chunk => {
         const sub=(a||'').toLowerCase();
         const rest=line.trim().split(/\s+/).slice(2);
         const val=rest.join(' ').trim();
-        if(sub==='on'){ACHIEVEMENT_REPORT.enabled=true;console.log('[成就] 上报已开启');}
-        else if(sub==='off'){ACHIEVEMENT_REPORT.enabled=false;console.log('[成就] 上报已关闭');}
-        else if(sub==='token'&&val){ACHIEVEMENT_REPORT.serverToken=val;console.log('[成就] SERVER_TOKEN 已设置');}
-        else if(sub==='endpoint'&&val){ACHIEVEMENT_REPORT.endpoint=val;console.log('[成就] 上报地址已设置：'+val);}
+        if(sub==='on'){ACHIEVEMENT_REPORT.enabled=true;persistAchievement();console.log('[成就] 上报已开启（已持久化）');}
+        else if(sub==='off'){ACHIEVEMENT_REPORT.enabled=false;persistAchievement();console.log('[成就] 上报已关闭（已持久化）');}
+        else if(sub==='token'&&val){ACHIEVEMENT_REPORT.serverToken=val;persistAchievement();console.log('[成就] SERVER_TOKEN 已设置并持久化（文件已忽略提交）');}
+        else if(sub==='endpoint'&&val){ACHIEVEMENT_REPORT.endpoint=val;persistAchievement();console.log('[成就] 上报地址已设置并持久化：'+val);}
         else if(sub==='status'){console.log('[成就] 上报：'+(ACHIEVEMENT_REPORT.enabled?'开启':'关闭')+'；在线模式：'+(serverMode.online?'开启':'关闭')+'；token：'+(ACHIEVEMENT_REPORT.serverToken?'已设置':'未设置')+'；endpoint：'+(ACHIEVEMENT_REPORT.endpoint||'未设置'));}
         else console.log('[成就] 用法：achievements on|off|token <值>|endpoint <URL>|status');
         break;

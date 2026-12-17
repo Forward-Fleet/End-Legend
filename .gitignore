@@ -31,3 +31,5 @@ Thumbs.db
 # 对局摘要（成就上报存档）
 Server/match_summaries/
 Server/whitelist.json
+Server/local-data.json
+Server/local-data.json.tmp
