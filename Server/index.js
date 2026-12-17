@@ -26,10 +26,12 @@ const PORT = Number(process.env.PORT || 25565);
 
 // ── 成就上报（仅在线模式 + 开关开启时生效） ──────────────────
 const LOCAL = LocalConfig.load();   // 本地私有配置（自动创建，不提交 git）
+// 官方默认上报地址：服主无需配置，改这里=改官网部署；服主可用 env / achievements endpoint 覆盖
+const DEFAULT_ACHIEVEMENT_ENDPOINT = 'https://fgnanypxfxbspnsvusst.supabase.co/functions/v1/achievements';
 const ACHIEVEMENT_REPORT = {
   enabled: process.env.ACHIEVEMENT_REPORT === '1' || LOCAL.achievement.enabled,
   serverToken: process.env.SERVER_TOKEN || LOCAL.achievement.serverToken,
-  endpoint: process.env.ACHIEVEMENT_ENDPOINT || LOCAL.achievement.endpoint,
+  endpoint: process.env.ACHIEVEMENT_ENDPOINT || LOCAL.achievement.endpoint || DEFAULT_ACHIEVEMENT_ENDPOINT,
   dir: path.join(__dirname, 'match_summaries'),          // 本地摘要存档
 };
 // 持久化成就配置（写 local-data.json）
@@ -557,7 +559,7 @@ function printConsoleHelp() {
   console.log('  banlist                  查看黑名单');
   console.log('  achievements on|off      开关成就上报（需 online on + token + endpoint）');
   console.log('  achievements token <值>  设置 SERVER_TOKEN');
-  console.log('  achievements endpoint <URL>  设置上报地址');
+  console.log('  achievements endpoint <URL>  覆盖上报地址（默认官网，一般不用改）');
   console.log('  achievements status      查看上报配置');
   console.log('  quit                     关闭服务器');
   console.log(`  可设置项: ${Object.keys(DEFAULT_CONFIG).join(', ')}`);
