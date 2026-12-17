@@ -253,12 +253,16 @@ footer a:hover{color:#fff}
 .srv-row .k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);flex:0 0 96px}
 .srv-row .v{color:var(--text);word-break:break-all}
 .srv-row .yes{color:#9fd8ae}.srv-row .no{color:#e07070}
-.apply-box{border:1px dashed var(--line2);padding:20px 24px;max-width:760px}
-.apply-h{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:#fff;margin-bottom:10px}
-.apply-d{font-size:12px;line-height:1.8;color:var(--dim);margin:0 0 16px}
-.pledge{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.8;color:var(--dim);cursor:pointer;margin-bottom:16px}
-.pledge input{margin-top:4px;accent-color:#fff}
-.pledge a{color:#fff}
+.apply-box{border:1px solid var(--line2);background:linear-gradient(165deg,rgba(255,255,255,.035),rgba(255,255,255,.006));
+  padding:26px 28px;max-width:760px;margin-top:8px}
+.apply-h{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:#fff;margin-bottom:12px}
+.apply-d{font-size:12px;line-height:1.9;color:var(--dim);margin:0 0 20px;max-width:640px}
+.pledge{display:block;font-size:12px;line-height:1.9;color:var(--dim);cursor:pointer;margin-bottom:20px;max-width:640px}
+.pledge .pl-head{display:flex;align-items:flex-start;gap:10px}
+.pledge input{width:16px;height:16px;flex:none;margin-top:4px;accent-color:#fff;cursor:pointer}
+.pledge .pl-text{font-size:12px;color:var(--dim)}
+.pledge .pl-link{display:block;margin:6px 0 0 26px;color:#fff;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.pledge .pl-note{display:block;margin:4px 0 0 26px;font-size:11px;color:var(--faint);line-height:1.8}
 #applyBtn{padding:10px 24px;background:#fff;color:#000;border:1px solid #fff;font-weight:700;font-size:12px;cursor:pointer}
 #applyBtn:disabled{opacity:.35;cursor:not-allowed}
 /* 成就网格 */
@@ -329,12 +333,16 @@ footer a:hover{color:#fff}
     <section id="tab-servers" style="display:none">
       <h1>社区服务器列表</h1>
       <div class="sub">COMMUNITY SERVERS</div>
-      <div class="ach-note">列表上的<nobr>公网服务器</nobr>才可申请成就上报白名单。列名不显示上报所需的技术信息；那些信息在申请邮件里提供。</div>
+      <div class="ach-note">本列表由官方维护，与官网同步发布。<b>列在这里的公网服务器自动获得成就上报权限</b>（无需单独申请白名单）。列名只展示必要信息，不显示上报所需的技术细节；那些信息在申请加入列表的邮件里提供。</div>
       <div class="srv-list" id="srvList"></div>
       <div class="apply-box">
         <div class="apply-h">申请加入列表 / APPLY</div>
-        <p class="apply-d">只有公网可访问的服务器才能上表。上表后你才会收到专属 server_token 用于成就上报。</p>
-        <label class="pledge"><input type="checkbox" id="pledgeChk"> 我已阅读并同意<a href="#" onclick="showPledge();return false">《社区服务器公约》</a>：不得魔改服务端以伪造成就或战报，须提供真实、正确的反馈；违反者将被移出列表并撤销上报权限。</label>
+        <p class="apply-d">只有公网可访问的服务器才能加入本列表。官方审核通过并发布后，该服务器即自动获得成就上报权限（我们会在发布时同步下发专属 server_token），无需再单独申请。</p>
+        <label class="pledge">
+          <span class="pl-head"><input type="checkbox" id="pledgeChk"><span class="pl-text">我已阅读并同意以下公约：</span></span>
+          <a class="pl-link" href="#" onclick="showPledge();return false">《社区服务器公约》</a>
+          <span class="pl-note">不得魔改服务端以伪造成就或战报，须提供真实、正确的反馈；违反者将被移出列表并撤销上报权限。</span>
+        </label>
         <button id="applyBtn" disabled onclick="doApply()">填写申请邮件</button>
       </div>
     </section>
