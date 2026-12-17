@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://end-legend.celestivast.com/sitemap.xml
