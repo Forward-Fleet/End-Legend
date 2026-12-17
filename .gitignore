@@ -27,3 +27,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# 对局摘要（成就上报存档）
+Server/match_summaries/
+Server/whitelist.json

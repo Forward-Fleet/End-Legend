@@ -242,6 +242,23 @@ footer a:hover{color:#fff}
 .modal .m-btns .primary{background:#fff;color:#000;border:1px solid #fff;font-weight:700}
 .modal .m-btns .ghost{background:transparent;color:var(--dim);border:1px solid var(--line2)}
 .modal .m-btns .ghost:hover{color:#fff}
+/* 成就网格 */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;max-width:980px}
+.ach{border:1px solid var(--line);background:rgba(255,255,255,.02);padding:16px;position:relative;display:flex;gap:14px;align-items:flex-start;transition:.2s}
+.ach.unlocked{border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.05)}
+.ach:hover{transform:translateY(-2px)}
+.ach .badge{width:52px;height:52px;flex:none;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3)}
+.ach.unlocked .badge{border-color:rgba(255,255,255,.7);box-shadow:0 0 18px rgba(255,255,255,.12)}
+.ach .badge svg{width:34px;height:34px;fill:none;stroke:#5b6472;stroke-width:1.4}
+.ach.unlocked .badge svg{stroke:#fff}
+.ach .info{min-width:0}
+.ach .nm{font-size:13px;color:#fff;letter-spacing:.08em;margin-bottom:5px}
+.ach .ds{font-size:11px;line-height:1.6;color:var(--dim)}
+.ach.locked .nm,.ach.locked .ds{color:#5b6472}
+.ach .st{position:absolute;right:10px;top:10px;font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--faint)}
+.ach.unlocked .st{color:#9fd8ae}
+.ach .q{font-family:var(--mono);font-size:20px;color:#5b6472}
+.ach-count{font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:20px;letter-spacing:.1em}
 @media(max-width:820px){
   .dash{flex-direction:column}
   .dash-side{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 14px;gap:10px}
@@ -286,7 +303,8 @@ footer a:hover{color:#fff}
     <section id="tab-achievements" style="display:none">
       <h1>我的成就</h1>
       <div class="sub">ACHIEVEMENTS</div>
-      <div class="dash-empty"><div class="big">敬 请 期 待</div>成就系统正在建造中<br>COMING SOON</div>
+      <div class="ach-count" id="achCount">读取中…</div>
+      <div class="ach-grid" id="achGrid"></div>
     </section>
     <section id="tab-servers" style="display:none">
       <h1>社区服务器列表</h1>
@@ -369,6 +387,68 @@ window.doLogout = async () => {
   await signOut();
   location.href='index.html';
 };
+
+/* ── 成就 ── */
+const BADGES={
+  ring:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M20 3v6M20 31v6M3 20h6M31 20h6"/></svg>',
+  bolt:'<svg viewBox="0 0 40 40"><path d="M22 3L10 22h8l-2 15 14-20h-8l2-14z"/></svg>',
+  shield:'<svg viewBox="0 0 40 40"><path d="M20 3l14 5v12c0 9-6 14-14 17C12 34 6 29 6 20V8z"/></svg>',
+  sword:'<svg viewBox="0 0 40 40"><path d="M28 4l8 8-18 18-6-6zM10 26l4 4M6 34l6-6"/></svg>',
+  eye:'<svg viewBox="0 0 40 40"><path d="M2 20s6-10 18-10 18 10 18 10-6 10-18 10S2 20 2 20z"/><circle cx="20" cy="20" r="4"/></svg>',
+  cup:'<svg viewBox="0 0 40 40"><path d="M10 6h20v12c0 6-4 10-10 10S10 24 10 18zM6 8h4M30 8h4M20 28v6M14 36h12"/></svg>',
+  clock:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15"/><path d="M20 10v10l7 4"/></svg>',
+  star:'<svg viewBox="0 0 40 40"><path d="M20 3l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z"/></svg>',
+  coin:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 10v20M14 15h12M14 25h12"/></svg>',
+  hourglass:'<svg viewBox="0 0 40 40"><path d="M8 4h24M8 36h24M12 4c0 10 16 10 16 16s-16 6-16 16M28 4c0 10-16 10-16 16s16 6 16 16"/></svg>',
+};
+const DEFS=[
+ {id:'first_blood',name:'传说之始',desc:'首次造成伤害',vis:'public',ic:'sword'},
+ {id:'divine_punishment',name:'神罚',desc:'单次造成十点以上真伤',vis:'public',ic:'bolt'},
+ {id:'flash_step',name:'闪身步',desc:'你的单位用圣盾挡下致命伤害',vis:'hidden',ic:'shield'},
+ {id:'no_such_thing',name:'不吃这套',desc:'触发一次绝对真伤穿透免疫',vis:'public',ic:'bolt'},
+ {id:'vengeance',name:'有仇必报',desc:'单局触发 10 次反击',vis:'public',ic:'sword'},
+ {id:'late_comer',name:'后来居上',desc:'首次在后手补偿轮打出 2 张牌',vis:'public',ic:'coin'},
+ {id:'vault_full',name:'金库装满',desc:'单局结晶达到 10 上限',vis:'public',ic:'coin'},
+ {id:'rich_spend',name:'有钱任性',desc:'载荷被增加到 15 以上',vis:'public',ic:'coin'},
+ {id:'five_strikes',name:'闪电五连鞭',desc:'单回合打出 5 张牌',vis:'hidden',ic:'bolt'},
+ {id:'one_more',name:'再贪一下',desc:'首次触发回响第 2 次',vis:'hidden',ic:'hourglass'},
+ {id:'learn_by_do',name:'现学现卖',desc:'用探底选到一张关键牌并当回合打出',vis:'public',ic:'eye'},
+ {id:'i_refuse',name:'我不服！',desc:'不屈单位在 0 血状态杀敌',vis:'public',ic:'sword'},
+ {id:'forecast',name:'看我预判',desc:'用奥秘挡下或反制一次攻击',vis:'hidden',ic:'eye'},
+ {id:'time_rewind',name:'时光倒流',desc:'首次完成回溯',vis:'public',ic:'clock'},
+ {id:'game_winner',name:'杀死比赛',desc:'首胜',vis:'public',ic:'cup'},
+ {id:'untouched',name:'衣角微脏',desc:'无伤获胜（HP 未损失）',vis:'hidden',ic:'shield'},
+ {id:'four_kings',name:'傲视群雄',desc:'4 人局获胜',vis:'public',ic:'star'},
+ {id:'first_room',name:'半个腐竹',desc:'在全员准备后开始的第一局',vis:'hidden',ic:'ring'},
+ {id:'spectator_chat',name:'吃瓜人',desc:'观战一局并发表一条聊天',vis:'hidden',ic:'eye'},
+ {id:'empty_city',name:'空城计',desc:'手牌打空且场上无单位，撑过一整个对手回合',hint:'什么都没有，也是一种防守。',vis:'semi',ic:'ring'},
+ {id:'classic',name:'典中典',desc:'用同一张牌在一局内触发 3 次回响',hint:'历史总是惊人地相似。',vis:'semi',ic:'hourglass'},
+ {id:'greedy_end',name:'贪到最后一无所有',desc:'载荷加到 15 以上后输掉',hint:'钱还在，人没了。',vis:'semi',ic:'coin'},
+ {id:'polite',name:'你礼貌吗',desc:'击杀溢出超过 10 点或秒杀/移出对手',hint:'杀鸡用牛刀。',vis:'semi',ic:'sword'},
+ {id:'just_visiting',name:'到此一游',desc:'在他人服务器打出第一张牌',hint:'客场作战。',vis:'semi',ic:'eye'},
+ {id:'server_worm',name:'服务器蛀虫',desc:'在同一房间连续打满 10 局',vis:'semi',ic:'hourglass'},
+];
+function renderAchievements(unlocked){
+  const set=new Set(unlocked);
+  $('achGrid').innerHTML=DEFS.map(d=>{
+    const got=set.has(d.id);
+    const hide=d.vis==='hidden'&&!got, semi=d.vis==='semi'&&!got;
+    const name=hide?'？？？':d.name;
+    const desc=hide?'隐藏成就 · 解锁后揭晓':(semi&&d.hint?d.hint:d.desc);
+    return `<div class="ach ${got?'unlocked':'locked'}">
+      <div class="badge">${hide?'<div class="q">?</div>':(BADGES[d.ic]||BADGES.ring)}</div>
+      <div class="info"><div class="nm">${name}</div><div class="ds">${desc}</div></div>
+      <div class="st">${got?'已解锁':hide?'??':semi?'提示':'未解锁'}</div>
+    </div>`;
+  }).join('');
+  $('achCount').textContent=`已解锁 ${unlocked.length} / ${DEFS.length}`;
+}
+(async()=>{
+  try{
+    const {data}=await supabase.from('achievement_events').select('achievement_id').eq('user_id',currentUser?.id);
+    renderAchievements((data||[]).map(x=>x.achievement_id));
+  }catch(e){ $('achCount').textContent='成就读取失败（表可能尚未创建）'; renderAchievements([]); }
+})();
 
 getCurrentUser().then(async u=>{
   if(!u){ location.href='login.html'; return; }

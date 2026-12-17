@@ -95,6 +95,8 @@ export class GameV {
       deathChoice: null,
       victoryConfirmed: false,
       turnsStarted: 0,
+      // 成就/对局摘要统计（不影响玩法）
+      stat: { damageDealt:0, damageTaken:0, cardsPlayed:0, summons:0, resonanceUses:{}, maxCrystal:0, maxCrystalBox:0, playsThisTurn:0 },
     }));
     const pool = [];
     for (let i = 0; i < this.config.deckCopies; i++)
@@ -119,6 +121,15 @@ export class GameV {
   pushLog(t) { this.log.push({ t: Date.now(), text: t }); if (this.log.length > 300) this.log.shift(); }
   pushEvent(type, data = {}) {
     this.events.push({ type, ...data });
+    // 成就统计（不影响玩法）
+    if (type === 'resonance' && data.playerId) {
+      const pl = this.players.find(x => x.id === data.playerId);
+      if (pl && data.defId) pl.stat.resonanceUses[data.defId] = (pl.stat.resonanceUses[data.defId] || 0) + 1;
+    }
+    if (type === 'deploy' && data.playerId) {
+      const pl = this.players.find(x => x.id === data.playerId);
+      if (pl) pl.stat.summons += 1;
+    }
     if (this.onEvent) this.onEvent(type, data);
   }
   beginEvents() { this.events = []; }
@@ -353,7 +364,10 @@ export class GameV {
     // 回响：第N次触发执行N次
     let times = hasKw(inst,'回响') ? (inst.resonanceUses + 1) : 1;
     if (hasKw(inst,'回响') && p.soldiers.some(s=>s.echoDouble)) times *= 2;
-    if (hasKw(inst,'回响')) inst.resonanceUses += 1;
+    if (hasKw(inst,'回响')) {
+      inst.resonanceUses += 1;
+      this.pushEvent('resonance', { playerId: p.id, defId: def(inst).id, instanceId: inst.instanceId, uses: inst.resonanceUses });
+    }
     let n = times;
     if (p.battlecryDouble && triggerName === 'battlecry') { n *= 2; p.battlecryDouble = false; }
     if (triggerName === 'battlecry' && p.soldiers.some(s => s.battlecryDouble)) n *= 2;
@@ -367,11 +381,12 @@ export class GameV {
   }
 
   // ── 奥秘：挂起 → 条件满足时触发 → 揭示 ─────────────────────
-  revealSecret(s, owner, target) {
+  revealSecret(s, owner, target, reason = null) {
     if (s.secretRevealed) return;
     s.secretRevealed = true;
     const pl = owner || this.ownerOf(s);
-    this.pushEvent('secretReveal', { instanceId: s.instanceId, defId: s.defId, name: def(s).name });
+    this.pushEvent('secretReveal', { instanceId: s.instanceId, defId: s.defId, name: def(s).name,
+      playerId: pl?.id || null, reason, countered: reason === 'enemySpell' && s.defId === 'v_magic_counter' });
     this.trigger('secret', s, target ? { target } : {});
     if (pl) {
       pl.soldiers = pl.soldiers.filter(x => x !== s);
@@ -439,7 +454,7 @@ export class GameV {
         }
         if (!fire) continue;
         if (id === 'v_magic_counter') countered = true;
-        this.revealSecret(s, pl, target);
+        this.revealSecret(s, pl, target, event);
       }
     }
     if (countered) data.countered = true;
@@ -461,10 +476,13 @@ export class GameV {
     if (p.crystalDouble) q *= 2;
     p.crystalQuota = Math.min(q, p.crystalBox);
     p.crystal = p.crystalQuota;
+    p.stat.maxCrystal = Math.max(p.stat.maxCrystal, p.crystal);
+    p.stat.maxCrystalBox = Math.max(p.stat.maxCrystalBox, p.crystalBox);
   }
   // 载荷变化后立即检查结晶
   changeCrystalBox(p, delta) {
     p.crystalBox = Math.max(1, p.crystalBox + delta);
+    p.stat.maxCrystalBox = Math.max(p.stat.maxCrystalBox, p.crystalBox);
     if (p.crystal > p.crystalBox) p.crystal = p.crystalBox;
   }
 
@@ -570,11 +588,19 @@ export class GameV {
 
     // 秒杀 / 移出：最高优先级
     if (tags.instantKill) {
-      if (tInst) { this.instantKill(tInst); this.pushEvent('remove', { instanceId: tInst.instanceId }); }
+      if (tInst) {
+        this.instantKill(tInst);
+        this.pushEvent('remove', { instanceId: tInst.instanceId });
+        this.pushEvent('kill', { sourcePlayerId: srcPlayer?.id || null, victimId: tInst.instanceId, method:'instantKill', overkill:0 });
+      }
       return { blocked:false, killed:true };
     }
     if (tags.removeFromGame) {
-      if (tInst) { this.removeCard(tInst); this.stripFromZones(tInst); this.pushEvent('remove', { instanceId: tInst.instanceId }); }
+      if (tInst) {
+        this.removeCard(tInst); this.stripFromZones(tInst);
+        this.pushEvent('remove', { instanceId: tInst.instanceId });
+        this.pushEvent('kill', { sourcePlayerId: srcPlayer?.id || null, victimId: tInst.instanceId, method:'removeFromGame', overkill:0 });
+      }
       return { removed:true };
     }
 
@@ -593,10 +619,15 @@ export class GameV {
     if (tInst?.absoluteImmune) { this.pushLog('绝对免疫：伤害无效。'); return { immune:true }; }
     // 免疫（挡真伤；秒杀/绝对真伤/移出穿透——秒杀已在上面处理）
     if (tInst?.immune && !isAbsolute) { this.pushLog('免疫：伤害无效。'); return { immune:true }; }
+    // 不吃这套：绝对真伤（或秒杀/移出）穿透了带免疫的目标
+    if (isAbsolute && tInst?.immune) {
+      this.pushEvent('immuneBypass', { sourcePlayerId: srcPlayer?.id || null, victimId: tInst.instanceId, method:'absoluteTrue' });
+    }
     // 圣盾（按次，可挡真伤；绝对真伤穿透）
     if (!isAbsolute && tInst && tInst.holyShield > 0) {
       tInst.holyShield -= 1;
-      this.pushEvent('shieldBreak', { instanceId: tInst.instanceId });
+      this.pushEvent('shieldBreak', { instanceId: tInst.instanceId, amount, sourcePlayerId: srcPlayer?.id || null,
+        targetFinalHp: (tInst.hp || 0) - amount });
       this.pushLog('圣盾抵消一次伤害。');
       return { shielded:true };
     }
@@ -673,7 +704,13 @@ export class GameV {
       // 吸收伤害转攻击（阳雷狮鹫）
       if (tInst.absorbDamageToAttack) { const absorbed=Math.min(dmg,tInst.absorbDamageToAttack); tInst.attack=(tInst.attack||0)+absorbed; tInst.baseAttack=(tInst.baseAttack||0)+absorbed; dmg-=absorbed; }
       tInst.hp -= dmg;
-      if (dmg > 0) this.pushEvent('damage', { target:'unit', instanceId: tInst.instanceId, amount: dmg });
+      if (dmg > 0) {
+        this.pushEvent('damage', { target:'unit', instanceId: tInst.instanceId, amount: dmg,
+          sourcePlayerId: srcPlayer?.id || null, trueDamage: isTrue, absolute: isAbsolute,
+          overkill: Math.max(0, (tInst.hp||0) < 0 ? -(tInst.hp||0) : 0), targetFinalHp: tInst.hp });
+        if (srcPlayer) srcPlayer.stat.damageDealt += dmg;
+        if (defendingOwner) defendingOwner.stat.damageTaken += dmg;
+      }
       tInst.lastOverkill = dmg > 0 && tInst.hp < 0 ? -tInst.hp : 0;
       // 霜之哀伤：吞噬被它杀死的士兵（获得攻击力，移出对战不进弃牌）
       if (tInst.hp <= 0) {
@@ -692,7 +729,20 @@ export class GameV {
       // 击杀归属：记录是谁打死的，供 checkDeaths 触发 onKill
       if (dmg > 0 && tInst.hp <= 0) tInst._killedBy = source;
     }
-    if (tHero) { tHero.hp -= dmg; if (dmg > 0) { tHero.tookDamageThisTurn = true; this.pushEvent('damage', { target:'hero', playerId: tHero.id, amount: dmg }); } }
+    if (tHero) {
+      tHero.hp -= dmg;
+      if (dmg > 0) {
+        tHero.tookDamageThisTurn = true;
+        this.pushEvent('damage', { target:'hero', playerId: tHero.id, amount: dmg,
+          sourcePlayerId: srcPlayer?.id || null, trueDamage: isTrue, absolute: isAbsolute,
+          overkill: Math.max(0, tHero.hp < 0 ? -tHero.hp : 0), targetFinalHp: tHero.hp });
+        if (srcPlayer) srcPlayer.stat.damageDealt += dmg;
+        tHero.stat.damageTaken += dmg;
+        if (!tHero.alive && (srcPlayer?.id !== tHero.id)) {
+          this.pushEvent('kill', { sourcePlayerId: srcPlayer?.id || null, victimId: tHero.id, method:'damage', overkill: Math.max(0, -tHero.hp) });
+        }
+      }
+    }
     // 受击触发：onDamaged（本单位）/ onAnyDamaged（全场士兵）
     if (tInst && dmg > 0) {
       this.trigger('onDamaged', tInst, { source });
@@ -811,7 +861,21 @@ export class GameV {
           const killerSrc = inst._killedBy;
           if (killerSrc?.type === 'unit' && killerSrc.instanceId) {
             const killer = this.cardInstance(killerSrc.instanceId);
-            if (killer && this.ownerOf(killer)) this.trigger('onKill', killer, { target: inst });
+            if (killer && this.ownerOf(killer)) {
+              // 我不服！：不屈单位在 0 血状态杀敌
+              if (killer.hp <= 0 && killer.undyingTurns > 0) {
+                this.pushEvent('undyingKill', { sourcePlayerId: this.ownerOf(killer)?.id || null, killerId: killer.instanceId });
+              }
+              this.trigger('onKill', killer, { target: inst });
+            }
+          }
+          // 统一击杀事件（成就上报用；不屈单位杀敌时不算普通击杀）
+          if (killerSrc) {
+            const srcP = this.players.find(x => x.id === (killerSrc.playerId || this.ownerOf(this.cardInstance(killerSrc.instanceId))?.id));
+            const killer = killerSrc.instanceId ? this.cardInstance(killerSrc.instanceId) : null;
+            const undying = killer && killer.hp <= 0 && killer.undyingTurns > 0;
+            this.pushEvent('kill', { sourcePlayerId: srcP?.id || null, victimId: inst.instanceId,
+              method: killerSrc.type === 'spell' ? 'spell' : 'attack', overkill: inst.lastOverkill || 0, undying: !!undying });
           }
           // 任意士兵死亡触发
           for (const pl2 of this.players) for (const s2 of [...pl2.soldiers]) this.trigger('onAnyDeath', s2, { dead: inst });
@@ -841,6 +905,27 @@ export class GameV {
     this.checkWin();
     } finally { this._checkingDeaths = false; }
   }
+  // 对局摘要：仅供成就判定/统计，不影响玩法
+  buildMatchSummary(meta = {}) {
+    return {
+      version: 1,
+      at: Date.now(),
+      gameVersion: '27.0-beta',
+      winnerId: this.winner || null,
+      initialHp: this.initialHp,
+      rounds: this.round,
+      turns: this.turnCount,
+      roomId: meta.roomId || null,
+      players: this.players.map(p => ({
+        id: p.id, name: p.name, seatIndex: p.seatIndex,
+        hp: p.hp, alive: p.alive, won: this.winner === p.id,
+        uuid: meta.uuids?.[p.id] || null,
+        stat: JSON.parse(JSON.stringify(p.stat || {})),
+      })),
+      events: this.events.map(e => ({ ...e })),
+    };
+  }
+
   checkWin() {
     if (this.over) return;
     const alive = this.players.filter(p => p.alive);
@@ -1184,6 +1269,8 @@ export class GameV {
     p.hand = p.hand.filter(id => id !== instanceId);
     p.handOrder = p.handOrder.filter(id => id !== instanceId);
     const isSecret = hasKw(inst,'奥秘');
+    p.stat.cardsPlayed += 1;
+    p.stat.playsThisTurn += 1;
     this.pushEvent('play', { playerId, instanceId, defId: isSecret ? 'secret_hidden' : inst.defId, cardType:d.type,
       isSecret, name: isSecret ? '奥秘' : d.name, target });
     this.pushLog(`${p.name} 打出 ${isSecret ? '奥秘' : d.name}。`);
@@ -1257,6 +1344,9 @@ export class GameV {
       const bonus = p.enchantment;
       p.enchantment = 0; // 触发即清空
       let times = (hasKw(inst,'回响') || d.passive?.echo || p.handSpellsEcho > 0) ? ++inst.resonanceUses : 1;
+      if (times > 1 || hasKw(inst,'回响')) {
+        this.pushEvent('resonance', { playerId: p.id, defId: inst.defId, instanceId: inst.instanceId, uses: inst.resonanceUses });
+      }
       if ((hasKw(inst,'回响') || d.passive?.echo) && p.soldiers.some(s=>s.echoDouble)) times *= 2;
       const effectList = Array.isArray(effect) ? effect : [effect].filter(Boolean);
       this.applyEffectList(p, Array.from({length:times},()=>effectList).flat(), target, index, bonus, true, inst);
@@ -1369,7 +1459,10 @@ export class GameV {
       let target = chosenTarget || null;
       if (!target && effect?.target) { const ts = this.validTargets(p, effect.target); target = ts[0] || null; }
       const times = hasKw(inst,'回响') ? (inst.resonanceUses + 1) : 1;
-      if (hasKw(inst,'回响')) inst.resonanceUses += 1;
+      if (hasKw(inst,'回响')) {
+        inst.resonanceUses += 1;
+        this.pushEvent('resonance', { playerId: p.id, defId: def(inst).id, instanceId: inst.instanceId, uses: inst.resonanceUses });
+      }
       let n = times;
       if (p.battlecryDouble) { n *= 2; p.battlecryDouble = false; }
       for (let i = 0; i < n; i++) this.applyEffectList(p, effect, target, null, 0, false, inst);
@@ -2073,6 +2166,11 @@ export class GameV {
     this.enemyTurnLifeLoss(p);
     p.drawOnEnemyDeathThisTurn = false;
     p.spellsPlayedLastTurn = p.spellsPlayedThisTurn || 0;
+    // 空城计采样：手牌打空且场上无单位，却撑过一整个对手回合
+    if (p.hand.length === 0 && p.soldiers.length === 0) {
+      this.pushEvent('emptyCitySurvive', { playerId: p.id, round: this.round });
+    }
+    p.stat.playsThisTurn = 0;
     p.spellsPlayedThisTurn = 0;
     for (const id of p.hand) { const c = this.cardInstance(id); if (c && c.tempCostOverride) { c.costOverride = c.tempCostPrev; c.tempCostOverride = false; } }
     if (p.skillCostDownTurns > 0) { p.skillCostDownTurns -= 1; if (p.skillCostDownTurns === 0) p.skillCostDown = 0; }

@@ -23,6 +23,41 @@ if (process.env.INITIAL_HP) config.initialHp = Number(process.env.INITIAL_HP);
 if (process.env.PORT) config.port = Number(process.env.PORT);
 const PORT = Number(process.env.PORT || 25565);
 
+// ── 成就上报（仅在线模式 + 开关开启时生效） ──────────────────
+const ACHIEVEMENT_REPORT = {
+  enabled: process.env.ACHIEVEMENT_REPORT === '1',       // 默认关；env 或 CLI 开
+  serverToken: process.env.SERVER_TOKEN || '',           // 服主从官网申请的 server_token
+  endpoint: process.env.ACHIEVEMENT_ENDPOINT || '',      // Supabase Edge Function URL
+  dir: path.join(__dirname, 'match_summaries'),          // 本地摘要存档
+};
+try { if (!fs.existsSync(ACHIEVEMENT_REPORT.dir)) fs.mkdirSync(ACHIEVEMENT_REPORT.dir, { recursive: true }); } catch (e) {}
+function archiveMatchSummary(summary) {
+  try {
+    const f = path.join(ACHIEVEMENT_REPORT.dir, `match-${Date.now()}-${Math.random().toString(36).slice(2,6)}.json`);
+    fs.writeFileSync(f, JSON.stringify(summary, null, 2));
+    return f;
+  } catch (e) { console.log('[成就] 本地存档失败：', e.message); return null; }
+}
+async function reportMatchSummary(summary) {
+  // 本地永远先存一份
+  const saved = archiveMatchSummary(summary);
+  if (!ACHIEVEMENT_REPORT.enabled || !serverMode.online) return;
+  if (!ACHIEVEMENT_REPORT.serverToken || !ACHIEVEMENT_REPORT.endpoint) {
+    console.log('[成就] 已开启上报但缺少 SERVER_TOKEN / ACHIEVEMENT_ENDPOINT，跳过网络上报。');
+    return;
+  }
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 10000);
+    const r = await fetch(ACHIEVEMENT_REPORT.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', 'x-server-token': ACHIEVEMENT_REPORT.serverToken },
+      body: JSON.stringify(summary), signal: ctrl.signal,
+    });
+    clearTimeout(t);
+    console.log(`[成就] 上报结果：HTTP ${r.status}${saved ? '（本地已存档）' : ''}`);
+  } catch (e) { console.log('[成就] 上报失败（本地已存档）：', e.message); }
+}
+
 // ── 白名单（本地 whitelist.json） ──────────────────────────
 const WHITELIST_FILE = path.join(__dirname, 'whitelist.json');
 let whitelist = { names: [], uuids: [], blacklist: { entries: [] } };
@@ -355,6 +390,11 @@ wss.on('connection', (ws) => {
           const wid = data.winnerId;
           const wname = room.game?.players.find(x => x.id === wid)?.name || (wid ? wid : '无');
           console.log(`[对局结束] 房间 ${room.id} 获胜者：${wname}${wid ? '' : '（平局/无人存活）'}`);
+          // 对局摘要：本地存档 + 在线模式下上报官网做成就判定
+          const uuids = {};
+          for (const [pid, m] of room.players) if (m.uuid) uuids[pid] = m.uuid;
+          const summary = room.game.buildMatchSummary({ roomId: room.id, uuids });
+          reportMatchSummary(summary);
         }
       };
       room.game.beginEvents();
@@ -520,6 +560,10 @@ function printConsoleHelp() {
   console.log('  ban <名字|UUID>          黑名单（在线模式生效，按 UUID 识别）');
   console.log('  pardon <名字|UUID>       解除黑名单（名字/UUID 都行）');
   console.log('  banlist                  查看黑名单');
+  console.log('  achievements on|off      开关成就上报（需 online on + token + endpoint）');
+  console.log('  achievements token <值>  设置 SERVER_TOKEN');
+  console.log('  achievements endpoint <URL>  设置上报地址');
+  console.log('  achievements status      查看上报配置');
   console.log('  quit                     关闭服务器');
   console.log(`  可设置项: ${Object.keys(DEFAULT_CONFIG).join(', ')}`);
   console.log('===========================\n');
@@ -616,6 +660,18 @@ process.stdin.on('data', chunk => {
         console.log(`[控制台] 黑名单（${serverMode.online ? '在线模式生效中' : '仅在线模式生效'}）：${whitelist.blacklist.entries.length} 条`);
         for (const e of whitelist.blacklist.entries) console.log(`  ${e.name || '—'} / ${e.uuid || '—'}`);
         break;
+      case 'achievements': {
+        const sub=(a||'').toLowerCase();
+        const rest=line.trim().split(/\s+/).slice(2);
+        const val=rest.join(' ').trim();
+        if(sub==='on'){ACHIEVEMENT_REPORT.enabled=true;console.log('[成就] 上报已开启');}
+        else if(sub==='off'){ACHIEVEMENT_REPORT.enabled=false;console.log('[成就] 上报已关闭');}
+        else if(sub==='token'&&val){ACHIEVEMENT_REPORT.serverToken=val;console.log('[成就] SERVER_TOKEN 已设置');}
+        else if(sub==='endpoint'&&val){ACHIEVEMENT_REPORT.endpoint=val;console.log('[成就] 上报地址已设置：'+val);}
+        else if(sub==='status'){console.log('[成就] 上报：'+(ACHIEVEMENT_REPORT.enabled?'开启':'关闭')+'；在线模式：'+(serverMode.online?'开启':'关闭')+'；token：'+(ACHIEVEMENT_REPORT.serverToken?'已设置':'未设置')+'；endpoint：'+(ACHIEVEMENT_REPORT.endpoint||'未设置'));}
+        else console.log('[成就] 用法：achievements on|off|token <值>|endpoint <URL>|status');
+        break;
+      }
       case 'quit': console.log('服务器关闭中...'); server.close(() => process.exit(0)); break;
       default: console.log(`[控制台] 未知命令: ${op}（输入 help 查看命令）`);
     }
