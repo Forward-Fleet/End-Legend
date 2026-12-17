@@ -113,6 +113,7 @@ export class GameV {
     this.choice = null;      // 出牌选择
     this.pendingChoices = []; // 选择型效果的待决队列（探底/抉择/发现）
     this.events = [];
+    this.allEvents = [];   // 全程事件流（不被 beginEvents 清空，供对局摘要/成就上报）
     this.log = [];
     this.over = false;
     this.winner = null;
@@ -120,7 +121,9 @@ export class GameV {
 
   pushLog(t) { this.log.push({ t: Date.now(), text: t }); if (this.log.length > 300) this.log.shift(); }
   pushEvent(type, data = {}) {
-    this.events.push({ type, ...data });
+    const ev = { type, ...data };
+    this.events.push(ev);
+    this.allEvents.push(ev);
     // 成就统计（不影响玩法）
     if (type === 'resonance' && data.playerId) {
       const pl = this.players.find(x => x.id === data.playerId);
@@ -923,7 +926,7 @@ export class GameV {
         uuid: meta.uuids?.[p.id] || null,
         stat: JSON.parse(JSON.stringify(p.stat || {})),
       })),
-      events: this.events.map(e => ({ ...e })),
+      events: this.allEvents.map(e => ({ ...e })),
     };
   }
 

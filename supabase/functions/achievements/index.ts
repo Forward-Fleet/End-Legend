@@ -70,7 +70,8 @@ async function evaluate(p: Summary['players'][number], s: Summary, srv: any): Pr
   const mine = (e: any, idKey = 'sourcePlayerId') => e[idKey] === p.id;
   const has = (t: string) => ev.filter(e => e.type === t);
 
-  if (has('damage').some(e => mine(e))) out.push('first_blood');
+  // 首次造成伤害：优先看 damage 事件；事件流若因断线/离开被清空，用累计统计兜底
+  if (has('damage').some(e => mine(e)) || (p.stat?.damageDealt || 0) > 0) out.push('first_blood');
   if (has('damage').some(e => mine(e) && e.trueDamage && e.amount > 10)) out.push('divine_punishment');
   if (has('shieldBreak').some(e => mine(e) && e.targetFinalHp <= 0)) out.push('flash_step');
   if (has('immuneBypass').some(e => mine(e))) out.push('no_such_thing');
