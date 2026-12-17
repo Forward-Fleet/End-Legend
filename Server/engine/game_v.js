@@ -909,6 +909,7 @@ export class GameV {
   buildMatchSummary(meta = {}) {
     return {
       version: 1,
+      online: !!meta.online,
       at: Date.now(),
       gameVersion: '27.0-beta',
       winnerId: this.winner || null,

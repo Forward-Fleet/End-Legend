@@ -390,7 +390,7 @@ wss.on('connection', (ws) => {
           // 对局摘要：本地存档 + 在线模式下上报官网做成就判定
           const uuids = {};
           for (const [pid, m] of room.players) if (m.uuid) uuids[pid] = m.uuid;
-          const summary = room.game.buildMatchSummary({ roomId: room.id, uuids });
+          const summary = room.game.buildMatchSummary({ roomId: room.id, uuids, online: serverMode.online });
           reportMatchSummary(summary);
         }
       };
@@ -661,11 +661,15 @@ process.stdin.on('data', chunk => {
         const sub=(a||'').toLowerCase();
         const rest=line.trim().split(/\s+/).slice(2);
         const val=rest.join(' ').trim();
-        if(sub==='on'){ACHIEVEMENT_REPORT.enabled=true;persistAchievement();console.log('[成就] 上报已开启（已持久化）');}
+        if(sub==='on'){ACHIEVEMENT_REPORT.enabled=true;persistAchievement();console.log('[成就] 上报开关已开启（已持久化）'+(serverMode.online?'':'；注意：当前为离线模式，实际不会上报，请先 online on'));}
         else if(sub==='off'){ACHIEVEMENT_REPORT.enabled=false;persistAchievement();console.log('[成就] 上报已关闭（已持久化）');}
         else if(sub==='token'&&val){ACHIEVEMENT_REPORT.serverToken=val;persistAchievement();console.log('[成就] SERVER_TOKEN 已设置并持久化（文件已忽略提交）');}
         else if(sub==='endpoint'&&val){ACHIEVEMENT_REPORT.endpoint=val;persistAchievement();console.log('[成就] 上报地址已设置并持久化：'+val);}
-        else if(sub==='status'){console.log('[成就] 上报：'+(ACHIEVEMENT_REPORT.enabled?'开启':'关闭')+'；在线模式：'+(serverMode.online?'开启':'关闭')+'；token：'+(ACHIEVEMENT_REPORT.serverToken?'已设置':'未设置')+'；endpoint：'+(ACHIEVEMENT_REPORT.endpoint||'未设置'));}
+        else if(sub==='status'){
+          const ready = ACHIEVEMENT_REPORT.enabled && serverMode.online && !!ACHIEVEMENT_REPORT.serverToken && !!ACHIEVEMENT_REPORT.endpoint;
+          console.log('[成就] 上报：'+(ACHIEVEMENT_REPORT.enabled?'开启':'关闭')+'；在线模式：'+(serverMode.online?'开启':'关闭')+'；token：'+(ACHIEVEMENT_REPORT.serverToken?'已设置':'未设置')+'；endpoint：'+(ACHIEVEMENT_REPORT.endpoint||'未设置'));
+          console.log('[成就] 实际可上报：'+(ready?'是':'否 —— 需同时满足：上报开启 + 在线模式 + token + endpoint'));
+        }
         else console.log('[成就] 用法：achievements on|off|token <值>|endpoint <URL>|status');
         break;
       }

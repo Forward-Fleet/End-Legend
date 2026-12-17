@@ -38,6 +38,8 @@ Deno.serve(async (req) => {
   let summary: Summary;
   try { summary = await req.json(); } catch { return json({ error: 'invalid json' }, 400); }
   if (!summary?.players || !Array.isArray(summary.events)) return json({ error: 'invalid summary' }, 400);
+  // 只接受在线模式（正版认证）的对局摘要；离线摘要一律拒绝
+  if (!summary.online) return json({ error: 'offline matches are not eligible for achievements' }, 403);
 
   const unlocked: string[] = [];
   for (const p of summary.players) {
