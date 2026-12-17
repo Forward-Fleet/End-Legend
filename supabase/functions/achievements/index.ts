@@ -31,9 +31,11 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
 
   const token = req.headers.get('x-server-token') || '';
-  // 校验 server_token
+  // 校验 server_token（查表失败时返回具体错误，便于排查）
+  if (!token) return json({ error: 'missing server_token' }, 401);
   const { data: srv, error: srvErr } = await db.from('game_servers').select('*').eq('token', token).eq('active', true).maybeSingle();
-  if (srvErr || !srv) return json({ error: 'invalid server_token' }, 401);
+  if (srvErr) return json({ error: 'db_error', detail: srvErr.message, code: srvErr.code }, 500);
+  if (!srv) return json({ error: 'invalid server_token', hint: '表 public.game_servers 中没有匹配的 active=true 记录；token 长度=' + token.length }, 401);
 
   let summary: Summary;
   try { summary = await req.json(); } catch { return json({ error: 'invalid json' }, 400); }

@@ -66,7 +66,14 @@ async function reportMatchSummary(summary) {
       body: JSON.stringify(summary), signal: ctrl.signal,
     });
     clearTimeout(t);
-    console.log(`[成就] 上报结果：HTTP ${r.status}${saved ? '（本地已存档）' : ''}`);
+    if (r.status === 401) {
+      console.log(`[成就] 上报失败：HTTP 401 —— server_token 未被官网认可（本地已存档）。`);
+      console.log(`[成就] 请确认 Supabase 表 public.game_servers 中有一条 token = 服务端所配 token、active = true 的记录。`);
+    } else if (r.status === 403) {
+      console.log(`[成就] 上报被拒：HTTP 403 —— 摘要可能不是在线模式（本地已存档）。`);
+    } else {
+      console.log(`[成就] 上报结果：HTTP ${r.status}${saved ? '（本地已存档）' : ''}`);
+    }
   } catch (e) { console.log('[成就] 上报失败（本地已存档）：', e.message); }
 }
 
