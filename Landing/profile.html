@@ -242,6 +242,25 @@ footer a:hover{color:#fff}
 .modal .m-btns .primary{background:#fff;color:#000;border:1px solid #fff;font-weight:700}
 .modal .m-btns .ghost{background:transparent;color:var(--dim);border:1px solid var(--line2)}
 .modal .m-btns .ghost:hover{color:#fff}
+/* 说明 / 社区服务器 / 申请 */
+.ach-note{border-left:2px solid var(--line2);background:rgba(255,255,255,.02);padding:12px 16px;
+  font-size:12px;line-height:1.9;color:var(--dim);max-width:760px;margin-bottom:22px}
+.ach-note b{color:#fff;font-weight:500}
+.srv-list{display:flex;flex-direction:column;gap:12px;max-width:760px;margin-bottom:28px}
+.srv-card{border:1px solid var(--line);background:linear-gradient(165deg,rgba(255,255,255,.035),rgba(255,255,255,.006));padding:18px 22px}
+.srv-card .nm{font-family:var(--serif);font-size:17px;letter-spacing:.1em;color:#fff;margin-bottom:10px}
+.srv-row{display:flex;gap:12px;font-size:12px;line-height:1.9;color:var(--dim)}
+.srv-row .k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);flex:0 0 96px}
+.srv-row .v{color:var(--text);word-break:break-all}
+.srv-row .yes{color:#9fd8ae}.srv-row .no{color:#e07070}
+.apply-box{border:1px dashed var(--line2);padding:20px 24px;max-width:760px}
+.apply-h{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:#fff;margin-bottom:10px}
+.apply-d{font-size:12px;line-height:1.8;color:var(--dim);margin:0 0 16px}
+.pledge{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.8;color:var(--dim);cursor:pointer;margin-bottom:16px}
+.pledge input{margin-top:4px;accent-color:#fff}
+.pledge a{color:#fff}
+#applyBtn{padding:10px 24px;background:#fff;color:#000;border:1px solid #fff;font-weight:700;font-size:12px;cursor:pointer}
+#applyBtn:disabled{opacity:.35;cursor:not-allowed}
 /* 成就网格 */
 .ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;max-width:980px}
 .ach{border:1px solid var(--line);background:rgba(255,255,255,.02);padding:16px;position:relative;display:flex;gap:14px;align-items:flex-start;transition:.2s}
@@ -303,13 +322,21 @@ footer a:hover{color:#fff}
     <section id="tab-achievements" style="display:none">
       <h1>我的成就</h1>
       <div class="sub">ACHIEVEMENTS</div>
+      <div class="ach-note">成就由服务器如实上报的对局摘要判定，判定逻辑在官网——魔改本地引擎也改不了官方成就。只有<b>在线模式（正版认证）</b>下用官网账号进入的对局才会计入官方成就；离线对局只存本地。要让你的服务器也能上报？需先在官网申请加入社区服务器列表（见左侧「社区服务器列表」）。</div>
       <div class="ach-count" id="achCount">读取中…</div>
       <div class="ach-grid" id="achGrid"></div>
     </section>
     <section id="tab-servers" style="display:none">
       <h1>社区服务器列表</h1>
       <div class="sub">COMMUNITY SERVERS</div>
-      <div class="dash-empty"><div class="big">敬 请 期 待</div>社区服务器名录正在整理中<br>COMING SOON</div>
+      <div class="ach-note">列表上的<nobr>公网服务器</nobr>才可申请成就上报白名单。列名不显示上报所需的技术信息；那些信息在申请邮件里提供。</div>
+      <div class="srv-list" id="srvList"></div>
+      <div class="apply-box">
+        <div class="apply-h">申请加入列表 / APPLY</div>
+        <p class="apply-d">只有公网可访问的服务器才能上表。上表后你才会收到专属 server_token 用于成就上报。</p>
+        <label class="pledge"><input type="checkbox" id="pledgeChk"> 我已阅读并同意<a href="#" onclick="showPledge();return false">《社区服务器公约》</a>：不得魔改服务端以伪造成就或战报，须提供真实、正确的反馈；违反者将被移出列表并撤销上报权限。</label>
+        <button id="applyBtn" disabled onclick="doApply()">填写申请邮件</button>
+      </div>
     </section>
   </main>
 </div>
@@ -449,6 +476,51 @@ function renderAchievements(unlocked){
     renderAchievements((data||[]).map(x=>x.achievement_id));
   }catch(e){ $('achCount').textContent='成就读取失败（表可能尚未创建）'; renderAchievements([]); }
 })();
+
+/* ── 社区服务器列表 & 申请 ── */
+const SERVERS=[
+  { name:'前进舰队运营服', online:true, url:'plael.celestivast.com', whitelist:false, whitelistApply:'', open:'非工作时段不定期开放', rooms:'EndLegend1ST 至 EndLegend10TH（常开）' },
+];
+function renderServers(){
+  const box=$('srvList'); if(!box) return;
+  box.innerHTML=SERVERS.map(v=>`<div class="srv-card">
+    <div class="nm">${v.name}</div>
+    <div class="srv-row"><span class="k">正版认证</span><span class="v ${v.online?'yes':'no'}">${v.online?'要求正版（在线模式）':'离线模式，无需正版'}</span></div>
+    <div class="srv-row"><span class="k">公网网址</span><span class="v">${v.url}</span></div>
+    <div class="srv-row"><span class="k">白名单</span><span class="v ${v.whitelist?'yes':'no'}">${v.whitelist?'已开启（'+v.whitelistApply+'）':'未开启，凭官网账号进入'}</span></div>
+    <div class="srv-row"><span class="k">开放时段</span><span class="v">${v.open}</span></div>
+    <div class="srv-row"><span class="k">常开房号</span><span class="v">${v.rooms}</span></div>
+  </div>`).join('');
+}
+renderServers();
+// 公约勾选 → 申请按钮
+const chk=$('pledgeChk'), applyBtn=$('applyBtn');
+if(chk&&applyBtn) chk.addEventListener('change',()=>{applyBtn.disabled=!chk.checked;});
+window.showPledge=()=>{ alert('《社区服务器公约》\n\n1. 不得魔改服务端以伪造成就、战报或任何上报数据；\n2. 须提供真实、正确的反馈与对局统计；\n3. 不得利用上报接口刷取成就或干扰其他玩家；\n4. 违反者将被移出社区服务器列表并撤销上报权限。'); };
+window.doApply=()=>{
+  if(!chk.checked) return;
+  const subject=encodeURIComponent('【申请加入社区服务器列表】');
+  const body=encodeURIComponent(
+`你好，我想申请将服务器加入社区服务器列表（公网服务器，可用于成就上报）。
+
+【服务器信息】
+- 服务器名称：
+- 公网域名（需可公网访问，如 xxx.celestivast.com）：
+- 是否要求正版认证（online mode）：
+- 是否开启白名单（若开启，请说明如何申请加入）：
+- 开放时段：
+- 常开房号：
+
+【上报白名单所需信息】（仅用于后台配置，不会显示在社区服务器列表）
+- 注册官网账号的邮箱（我会用此邮箱在后台查到对应 UUID 并填入 owner_id，无需你提供 UUID）：
+- 期望的 server_token 备注名（可留空，由官方生成）：
+
+【承诺】
+我已阅读并同意《社区服务器公约》：不魔改服务端伪造成就/战报，提供真实正确的反馈；违反者将被移出列表并撤销上报权限。
+
+申请人官网账号邮箱：` + (currentUser?.email||'') + '\n');
+  location.href='mailto:contact@celestivast.com?subject='+subject+'&body='+body;
+};
 
 getCurrentUser().then(async u=>{
   if(!u){ location.href='login.html'; return; }
