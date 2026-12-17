@@ -56,7 +56,10 @@ Deno.serve(async (req) => {
   }
   // 房间对局计数（服务器蛀虫）
   if (summary.roomId) {
-    await db.rpc('increment_room_matches', { p_room_key: `${srv.name}:${summary.roomId}` }).catch(() => {});
+    try {
+      const { error } = await db.rpc('increment_room_matches', { p_room_key: `${srv.name}:${summary.roomId}` });
+      if (error) console.warn('room count failed:', error.message);
+    } catch (e) { console.warn('room count error:', String(e)); }
   }
   return json({ ok: true, unlocked });
 });
