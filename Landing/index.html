@@ -103,15 +103,35 @@ section:last-of-type{border-bottom:none}
 }
 /* 透明桥接：填补触发器与下拉之间的空隙，鼠标移动过去不会收起 */
 .nav .nav-group::before{content:"";position:absolute;top:100%;left:-16px;width:172px;height:26px}
-.nav .nav-group:hover .nav-drop,.nav .nav-drop:hover{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
+.nav .nav-group:hover .nav-drop,.nav .nav-group.open .nav-drop,.nav .nav-drop:hover{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
 .nav .nav-drop a{display:block;padding:7px 18px;font-size:11px;white-space:nowrap}
 .nav .nav-drop a:hover{background:rgba(255,255,255,.07);color:#fff}
 .nav-account{display:inline-block;padding:7px 15px;border:1px solid var(--line2);border-radius:2px;
   color:#fff!important;font-size:11px!important;letter-spacing:.1em;transition:.2s}
 .nav-account:hover{border-color:#fff;background:rgba(255,255,255,.06)}
 @media(max-width:700px){
-  .nav .links{display:none}
-  .nav .nav-account{display:inline-block}
+  .nav{padding:12px 16px}
+  .nav .brand img{width:28px;height:28px}
+  .nav .brand span{font-size:10px;letter-spacing:.16em}
+  .nav .links{gap:12px}
+  /* 不隐藏账户按钮：注册/登录/我的 在手机端必须可见 */
+  .nav .nav-account{padding:6px 10px;font-size:10px!important}
+  /* 下拉：手机端改为点击展开，宽度适配 */
+  .nav .nav-trigger{font-size:11px}
+  .nav .nav-drop{left:auto;right:-8px;top:calc(100% + 18px);min-width:140px}
+  .nav .nav-group::before{display:none}
+  .nav .nav-drop a{padding:9px 16px;font-size:11px}
+  section{padding:64px 0}
+  .wrap{padding:0 20px}
+  .sec-head{gap:12px;margin-bottom:32px;flex-wrap:wrap}
+  .sec-head .en{margin-left:0;width:100%}
+  .hero{padding-top:96px}
+  .hero img.hero-logo{width:min(78vw,420px)}
+  .hero .kicker{font-size:9px;letter-spacing:.22em}
+  .hero p.lead{font-size:13px;padding:0 4px}
+  .btns .btn{padding:11px 18px;font-size:12px}
+  .grid{grid-template-columns:1fr}
+  .cell{padding:22px}
 }
 
 /* ── Hero ── */
@@ -373,6 +393,13 @@ footer a:hover{color:#fff}
 <script type="module">
   import { renderAccountButton } from './assets/supabase.js';
   renderAccountButton('accountBtn');
+  // 导航下拉：点击展开/收起（触屏可用）；点外部关闭
+  const ng=document.querySelector('.nav-group'), nt=document.querySelector('.nav-trigger');
+  if(ng&&nt){
+    nt.addEventListener('click',e=>{e.preventDefault();ng.classList.toggle('open');});
+    document.addEventListener('click',e=>{if(!ng.contains(e.target))ng.classList.remove('open');});
+    ng.querySelectorAll('.nav-drop a').forEach(a=>a.addEventListener('click',()=>ng.classList.remove('open')));
+  }
 </script>
 <script>
 /* 星尘 */
