@@ -243,6 +243,17 @@ const wss = new WebSocketServer({
   },
 });
 
+// 生成并上报某房间的对局摘要（gameOver 与服主 stop 共用）
+function finalizeMatch(room, reason = 'gameOver') {
+  if (!room?.game || room._summaryReported) return;
+  const uuids = {};
+  for (const [pid, m] of room.players) if (m.uuid) uuids[pid] = m.uuid;
+  const summary = room.game.buildMatchSummary({ roomId: room.id, uuids, online: serverMode.online });
+  if (!summary.winner && reason === 'stop') summary.reason = 'stopped_by_admin';
+  room._summaryReported = true;
+  reportMatchSummary(summary);
+}
+
 // ── WebSocket 心跳（防止 Cloudflare/代理 100s 空闲断连）─────────────────
 // 服务端每 40s 发一次 ping；浏览器协议栈会自动回 pong。
 // 连续 2 次（80s）无响应才判定死连接并终止。
@@ -396,6 +407,7 @@ wss.on('connection', (ws) => {
       if (members.length < 2) return send(ws, { type: 'Error', message: '至少需要2名玩家' });
       if (!members.every(([, m]) => m.ready)) return send(ws, { type: 'Error', message: '需要所有玩家准备后才能开始' });
       console.log(`[开局] 房间 ${room.id} 开始对局，玩家：${members.map(([, m]) => m.name).join('、')}`);
+      room._summaryReported = false;
       room.game = new GameV({ config: room.config, players: members.map(([id, m]) => ({ id, name: m.name })) });
       // 关键事件回显到终端（玩家出局 / 对局结束）
       room.game.onEvent = (type, data) => {
@@ -405,10 +417,7 @@ wss.on('connection', (ws) => {
           const wname = room.game?.players.find(x => x.id === wid)?.name || (wid ? wid : '无');
           console.log(`[对局结束] 房间 ${room.id} 获胜者：${wname}${wid ? '' : '（平局/无人存活）'}`);
           // 对局摘要：本地存档 + 在线模式下上报官网做成就判定
-          const uuids = {};
-          for (const [pid, m] of room.players) if (m.uuid) uuids[pid] = m.uuid;
-          const summary = room.game.buildMatchSummary({ roomId: room.id, uuids, online: serverMode.online });
-          reportMatchSummary(summary);
+          finalizeMatch(room, 'gameOver');
         }
       };
       room.game.beginEvents();
@@ -526,7 +535,9 @@ function stopRoom(roomId) {
   const room = rooms.get(String(roomId));
   if (!room) { console.log(`[控制台] 房间 ${roomId} 不存在。`); return; }
   if (!room.started) { console.log(`[控制台] 房间 ${roomId} 当前没有进行中的对局。`); return; }
-  room.game = null; room.started = false;
+  // 若对局已分出胜负但还没上报（极端情况），补一次结算
+  if (room.game?.over && !room._summaryReported) finalizeMatch(room, 'stop');
+  room.game = null; room.started = false; room._summaryReported = false;
   for (const m of room.players.values()) m.ready = false;
   broadcastLobby(room);
   console.log(`[控制台] 房间 ${roomId} 的对局已终止，所有玩家已回到大厅。`);
