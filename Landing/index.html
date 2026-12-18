@@ -257,20 +257,19 @@ footer a:hover{color:#fff}
   <section id="about"><div class="wrap">
     <div class="sec-head"><span class="no">01</span><h2>关于本项目</h2><span class="en">About</span></div>
     <p style="max-width:760px;line-height:2.1;color:var(--dim);font-size:14px;margin-bottom:32px">
-      终末传说 Online 是由前进舰队（Forward Fleet）出品，由沧海四象（Celestivast）开发的基于线下卡牌游戏终末传说5（END LEGEND V）的可自托管的联网版本。终末传说（END LEGEND）是EndReaper创作的一款自制卡牌游戏，最终推广并持续运营的有终末传说III和V两个版本（特此鸣谢EndReaper）。终末传说 Online这款游戏<b style="color:#fff;font-weight:500">没有官方服</b>——
-      作者自己的服务器只是普通服务器之一。任何人都可以在自己的电脑上运行服务端，
+      终末传说 Online 是由前进舰队（Forward Fleet）出品，由沧海四象（Celestivast）开发的基于线下卡牌游戏终末传说5（END LEGEND V）的可自托管的联网版本。终末传说（END LEGEND）是EndReaper创作的一款自制卡牌游戏，最终推广并持续运营的有终末传说III和V两个版本（特此鸣谢EndReaper）。终末传说 Online 的<b style="color:#fff;font-weight:500">运营服也只是普通服务器之一</b>，与社区服务器名录中的其他服务器同等登记、无特权。任何人都可以在自己的电脑上运行服务端，
       一条命令开服，局域网内填 <code style="font-family:var(--mono);color:#fff">IP:端口</code> 即可游玩；公网穿透由懂技术的服主自行选择，不强制。
       项目以 <b style="color:#fff;font-weight:500">Apache License 2.0</b> 开源。</p>
     <div class="stats">
       <div class="stat"><div class="v">382</div><div class="l">CARDS</div></div>
-      <div class="stat"><div class="v">272</div><div class="l">TESTS</div></div>
+      <div class="stat"><div class="v">294</div><div class="l">TESTS</div></div>
       <div class="stat"><div class="v">38</div><div class="l">ART SHEETS</div></div>
       <div class="stat"><div class="v">27.0</div><div class="l">VERSION</div></div>
     </div>
     <div class="grid" style="margin-top:24px">
       <div class="cell"><div class="num">A / 01</div><h3>完整映射</h3>
-        <p>线下卡牌的每一张、每一个词条都完整映射到线上。382 张卡全部有精确效果定义，抉择、探底、发现等选择型效果由玩家亲自决定。</p></div>
-      <div class="cell"><div class="num">A / 02</div><h3>自托管 · 无官方服</h3>
+        <p>线下卡牌的每一张、每一个词条都完整映射到线上。391 条卡表记录（382 张正式卡 + 9 张衍生 token）全部有精确效果定义，抉择、探底、发现等选择型效果由玩家亲自决定。</p></div>
+      <div class="cell"><div class="num">A / 02</div><h3>自托管 · 无特权服</h3>
         <p>服务端在你自己手里。局域网直连，或通过 Cloudflare Tunnel 在公网与朋友对局。权威服务端 + 权威随机，客户端只发操作意图。</p></div>
       <div class="cell"><div class="num">A / 03</div><h3>时间基石</h3>
         <p>本游戏由前进舰队（Forward Fleet）出品，由沧海四象（Celestivast）开发的，源自EndReaper原作。终末传说的线下版本的开发持续约8年，且一直在运行中迭代，我们的游戏具有合理性和平衡性是经过时间检验的结论。</p></div>
@@ -286,7 +285,7 @@ footer a:hover{color:#fff}
       <div class="cell"><div class="num">O / 02</div><h3>逐张识别与核对</h3>
         <p>逐张确认核对卡牌内容、词条以及攻防优先级，形成正式规则。</p></div>
       <div class="cell"><div class="num">O / 03</div><h3>13 批精修</h3>
-        <p>382 张卡分 13 批逐张写入精确定义，每张配单元测试。通用效果编译器覆盖伤害/治疗/抽牌/AOE/召唤/复活等，特殊词条由独立执行器处理。</p></div>
+        <p>391 条卡表记录分 13 批逐张写入精确定义，每张配单元测试。通用效果编译器覆盖伤害/治疗/抽牌/AOE/召唤/复活等，特殊词条由独立执行器处理。</p></div>
     </div>
   </div></section>
 
@@ -357,7 +356,7 @@ footer a:hover{color:#fff}
       <div class="cell"><div class="num">T / 05</div><h3>事件驱动特效</h3>
         <p>摸牌飞入、出牌判定区、法术射线、攻击光束、死亡淡出等全部由服务端事件驱动。风怒逐下播放，每下独立反击，视觉与规则一致。</p></div>
       <div class="cell"><div class="num">T / 06</div><h3>测试保障</h3>
-        <p>272 项单元测试覆盖伤害链、攻击词条、资源系统、全量卡牌等；全量压力测试确保 382 张卡每张可打出、无抛错、无空转。</p></div>
+        <p>294 项单元测试覆盖伤害链、攻击词条、资源系统、联机全流程、全量卡牌等；CI 在每次 push / PR 自动运行，全量压力测试确保每张卡可打出、无抛错、无空转。</p></div>
     </div>
     <div style="margin-top:34px;border:1px solid var(--line);padding:28px;background:rgba(255,255,255,.02)">
       <div style="font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--faint);margin-bottom:20px">PROJECT STRUCTURE</div>
