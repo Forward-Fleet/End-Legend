@@ -104,6 +104,7 @@ export class GameV {
     this.deck = shuffle(pool, this.rng); // 末端为顶
     this.discard = [];
     this.removed = [];
+    this.unhandledEffects = []; // 没有执行器也没有旧分支的 effect kind（正常应为空）
     this._index = new Map();
     for (const c of this.deck) this._index.set(c.instanceId, c);
     this.current = 0;
@@ -1489,62 +1490,10 @@ export class GameV {
 
   resolveEffect(p, effect, target, index, bonus = 0, isSpell = false) {
     if (!effect) return;
-    // 生产级 effect 优先委托给 effects.js（新 kind 全部走这里）
-    const NEW_KINDS = ['healSelf','drawForOwner','discardOpponent','transformToSnowman',
-      'silenceAll','battlecryDouble','resummonEden','summon','mindControl','doubleHp',
-      'choice','drawTopReduceCostIfSoldier','giveAllEnemySecretFlower','cloneSelf',
-      'gainArmorEqualFriendlyAttack','grantRush','clearOverload','deckSoldiersDamage',
-      'fullMoonBuff','damageEqualFriendlyRaces',
-      'adjacentDamage','damageEqualArmor','buffAllFriendlyOther','returnTargetToEnemyHand',
-      'copyDeathrattleToHandSoldiers','selfDestruct','thenGrantPoison',
-      'extraCostIfFriendlySoldier','selfDamageIfKill','swapHandSoldierWithEnemySoldier',
-      'bottomPick','delayedSummon','enemyTurnAttackBuff','crystalGainOnSpend','costCrystals',
-      'giveEnemyWeapon','globalHandLock','reduceCostInHand','swapEnemyHand','swapRandomHpAttack',
-      'damageEqualAttack','duelReveal','playEnemyCardFromHand','repeatWhileDeath','spiderWeb',
-      'eliminate3ThenReturn','selfDormant','forceAttack','rage','buffDouble','echoDouble',
-      'dormantUntilSoldiers','dormantRounds','enchant','globalHandLockPassive','copyPreviousCard','spiderWebPassive',
-      'destroy','destroyAll','aoeDamage',
-      'wakeHighestDamage','returnToHandReduceCost','mutualAttackAll','counterNextSpell','deathMatch',
-      'transformRandomFriendly','randomDamage','peekDrawDamageEqualCost','destroyHighestAttack','destroyLast',
-      'dieOnHit','poisonPassive','ignoreCounter','massive','discardAll',
-      'buffAllFriendly','chainLightning','revealDeckTop','shuffleRevealed','attackLowestHpEnemy',
-      'forceFriendlyAttackEnemy','selfDestroy','attackAllEnemies','reshuffleHand','extraTurn',
-      'devourHandSoldierGainAttack','gainCardFromDeath','destroyOnDamaged','randomRace','inHand',
-      'factionBuff','force','heroDamageBonus','overkillCarry','justDamaged1','setHpAttack',
-      'devourAllWounded','meteorDamage','repeatLowestHpDamage','setAllOtherSoldiers','repeatDamage',
-      'summonRandomCost','buffRandomFriendly','buffFaction','delayedAoe','evolve',
-      'grantTauntDeathrattle','grantDispelMagic','grantPoison','grantWindfury','discardSelfFromDeck',
-      'grantComboToDeckAndHandSoldiers','attackThatUnit','freeIfDamagedThisTurn','costReduceIfFactionInHand',
-      'noDrawOnTurnStart','handLimitBonus','deckTopManipulate','preferLowCost','buff',
-      'discoverSummon','fillHandWithCoins','addSoldierSlot','freezeCount','summonCostSum',
-      'dormantTarget','wakeTarget','setSelfHp','setHpToTwoBeasts','returnAllSoldiersAndHand',
-      'selfRemove','rewindDeckTop','randomDamageTarget3','attackRandom','attackRandomFriendlySelfDestructIfKill',
-      'removeNextNonHandSoldier','grantResistToSummoner','discoverInsteadOfDamage','echoIfHitFriendly',
-      'fateRewrite','costDownPerRound','noDraw',
-      'drawLastUsed','fastForwardRound','conditionalDamageBuff','sendSoldiersToFuture',
-      'setGlobalTurnTimer','heroDispel','delayedDamage','discoverWithDamage','shuriken',
-      'lockAttack','freezeAndBurst','destroyOneEnemy','removeDeckTop','chargeIfLowHp',
-      'skipAttackForBuff','silenceAttacker','attackerTakeDamage','skipAttackForDamage',
-      'rewind','rewindInfinite','echoIfWounded',
-      'removeDeck','reshuffleWithEffects','reviveOne','freezeAllEnemies','turnDeathToZombie',
-      'damageFriendly','silenceTaunt','ignite','flipEnemyHandCard','grantWindfuryRandom',
-      'silenceIfManySoldiers','sonicBarrage','untargetableBySoldiers','igniteOnFirstAttack',
-      'ignitedHpBuff','ignitedDamage','adjacentAttackBuff','costDownPerFriendly',
-      'autoShootOnPlayOrAttack','attackPerEnemy','windfuryFlag','undying','spellCostDown',
-      'skillCostDown','summonOrionAgents','extraIfFriendly','splitTentacle','secretFormIfLowHp',
-      'devourFriendlyHeal','giveAllReborn','lockEnemyHand','revealEnemyHand','superWindfury',
-      'friendlyDamageDouble','doublePerTurn','skillCostDownPerUse','cannotAttackHero','immunePassive',
-      'onNoOtherFriendly','attackBonusIfLowHp','onAnyDeath','onRemove','drawByCosts',
-      'assimilateKilled','giveAllDeathrattle','enemySoldiersDamage','buffSelfInDeck','shuffleToEnemyDeck',
-      'discardEnemy','destroyRandom','discoverOrTakeAll','healBothHeroes','friendlyAllDamage',
-      'discardForArmor','discardDrawSpell','drawIfEnemyMoreCards','grantBattlecryToHandSoldier',
-      'heroRewind','preventLethalOnce','absorbDamageToAttack','overkillSplash','vanilla',
-      'thenSpellDamageBuff','vanishOnTurnStart','combo3','spellOnExtraDrawDiscard','delayedTarget','cannotAttack',
-      'balanceWeapon','conditionalBuffSelf','noDrawTurns','destroyFriendly','buffNextSoldier',
-      'grantRushAll','executeLowHp','costReduceFromHand','handSpellsEcho','summonDouble'];
-    // 只要 EFFECT_HANDLERS 里有该 kind 就走新执行器（不再依赖手工白名单，
-    // 避免新加的 handler 因漏加白名单而静默不生效）
-    if (NEW_KINDS.includes(effect.kind) || Object.prototype.hasOwnProperty.call(EFFECT_HANDLERS, effect.kind)) {
+    // 分流以 effects.js 的执行器注册表为唯一依据：只要 EFFECT_HANDLERS 里有这个 kind，
+    // 就交给新执行器。这里原本还有一份 241 条的手工白名单（NEW_KINDS），与注册表完全重复，
+    // 且容易让人误以为“新增 handler 还得再登记一次”，已删除。
+    if (Object.prototype.hasOwnProperty.call(EFFECT_HANDLERS, effect.kind)) {
       const choice = typeof index === 'number' && index >= 0 && p.__choiceResolved ? index : undefined;
       applyEffects(this, p, [effect], { target, source: p.__source || null, isSpell, bonus, choice });
       return;
@@ -1786,6 +1735,11 @@ export class GameV {
         break;
       }
     }
+    // 走到这里：这个 kind 既没有 effects.js 执行器，也没有命中上面的旧 switch 分支。
+    // 以前这里是静默返回，表现成“牌打出去了但什么都没发生”，极难排查；
+    // 现在统一记账并写入对局日志，正常对局中该数组应始终为空。
+    this.unhandledEffects.push({ kind: effect.kind });
+    this.pushLog(`[未接线效果] kind=${effect.kind}`);
   }
 
   // ---------- 攻击 ----------
