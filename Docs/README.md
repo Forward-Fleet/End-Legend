@@ -172,7 +172,7 @@ quit                                关闭服务器
 
 - 服务端命令：`achievements on` / `token` / `status` / `retry`（补报）
 - 本地存档：`Server/match_summaries/`（被 git 忽略）
-- 建表与部署脚本：`supabase/schema_achievements.sql`、`supabase/functions/achievements/index.ts`
+- 建表迁移与部署脚本：`supabase/migrations/20261218000000_achievements.sql`（幂等，Supabase GitHub 集成会自动执行）、`supabase/functions/achievements/index.ts`（集成会自动部署）；`supabase/schema_achievements.sql` 为同源文档副本
 
 ---
 
@@ -254,7 +254,7 @@ ALLOWED_ORIGINS=https://game.你的域名.com npm start
 ├── Costumer/             Electron 桌面客户端 + 打包配置
 ├── Mobile/               Capacitor 9 移动端工程（Android/iOS）
 ├── Landing/              纯静态官网（Cloudflare Pages）
-├── supabase/             成就系统 SQL + Edge Function
+├── supabase/             成就系统 migrations（GitHub 集成自动执行）+ Edge Function（自动部署）
 ├── EL.png / 纯黑底白字.png / 去字版本.png   Logo 资源
 ├── LICENSE               Apache 2.0
 ├── NOTICE / TRADEMARK.md 权属与商标声明
