@@ -36,7 +36,7 @@
 
 ## 关于本项目
 
-终末传说 Online 是由**前进舰队（Forward Fleet）**出品、**沧海四象（Celestivast）**开发的，基于线下卡牌游戏《终末传说 V》（END LEGEND V）的可自托管联网版本。终末传说（END LEGEND）是 **EndReaper** 创作的自制卡牌游戏，最终推广并持续运营的有 III 和 V 两个版本（特此鸣谢 EndReaper）。
+终末传说 Online 是由 **前进舰队（Forward Fleet）** 出品、 **沧海四象（Celestivast）** 开发的，基于线下卡牌游戏《终末传说 V》（END LEGEND V）的可自托管联网版本。终末传说（END LEGEND）是 **EndReaper** 创作的自制卡牌游戏，最终推广并持续运营的有 III 和 V 两个版本（特此鸣谢 EndReaper）。
 
 这个项目**没有官方服**——作者自己的服务器也只是普通服务器之一。任何人都可以在自己的电脑上运行服务端，一条命令开服，局域网内填 `IP:端口` 即可游玩；公网穿透由懂技术的服主自行选择，不强制。项目以 Apache License 2.0 开源。
 
