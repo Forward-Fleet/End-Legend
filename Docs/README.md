@@ -172,7 +172,7 @@ quit                                关闭服务器
 
 - 服务端命令：`achievements on` / `token` / `status` / `retry`（补报）
 - 本地存档：`Server/match_summaries/`（被 git 忽略）
-- 建表迁移与部署脚本：`supabase/migrations/20261218000000_achievements.sql`（幂等，Supabase GitHub 集成会自动执行）、`supabase/functions/achievements/index.ts`（集成会自动部署）；`supabase/schema_achievements.sql` 为同源文档副本
+- 建表迁移与部署脚本：`supabase/migrations/20261218000000_achievements.sql`（幂等，Supabase GitHub 集成会自动执行）、`supabase/functions/achievements/index.ts`（集成会自动部署）
 
 ---
 
