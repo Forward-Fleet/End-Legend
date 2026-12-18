@@ -30,7 +30,7 @@ function freePort() {
 async function startServer(port) {
   const proc = spawn(process.execPath, ['index.js'], {
     cwd: SERVER_DIR,
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(port), EL_TEST_MODE: '1' },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   let out = '';

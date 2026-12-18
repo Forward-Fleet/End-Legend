@@ -12,7 +12,7 @@ const SERVER_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 test('Origin=null（Electron file:// 客户端）可连接', async () => {
   const srv = spawn(NODE_BIN, ['index.js'], {
     cwd: SERVER_DIR,
-    env: { ...process.env, PORT: '25566', ALLOWED_ORIGINS: 'https://example.com' },
+    env: { ...process.env, PORT: '25566', ALLOWED_ORIGINS: 'https://example.com', EL_TEST_MODE: '1' },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   await new Promise(r => setTimeout(r, 800));

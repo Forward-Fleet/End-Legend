@@ -17,6 +17,8 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
 function load() {
   const data = clone(DEFAULT_DATA);
+  // 测试模式：完全隔离本地私有配置（避免服主本机 online/token 污染集成测试）
+  if (process.env.EL_TEST_MODE === '1') return data;
   try {
     if (fs.existsSync(DATA_FILE)) {
       const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
@@ -76,6 +78,7 @@ function load() {
 }
 
 function save(data) {
+  if (process.env.EL_TEST_MODE === '1') return true;
   try {
     const tmp = DATA_FILE + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
