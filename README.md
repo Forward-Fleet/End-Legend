@@ -153,7 +153,7 @@ quit                                关闭服务器
 - 卡牌类型：士兵、法术、建筑、装备（武器/防具/坐骑）
 - 伤害结算：绝对免疫 → 免疫 → 圣盾 → 抗性 → 护盾 → 血量；真伤/绝对真伤/秒杀/移出
 - 格挡、奥秘（隐藏/触发/揭示）、反击、战吼、冲锋/突击、无限复生、回响（本回合无限叠加）、不屈、回溯等完整词条
-- 权威服务端、协议版本校验、子协议协商、Origin 白名单、连接限流、WebSocket 心跳保活
+- 权威服务端、协议版本校验、子协议协商、Origin 准入（防网页灌水）、连接限流、WebSocket 心跳保活
 - 状态视图过滤：手牌/奥秘/牌库顺序隐藏，per-player 视图
 
 规则以 [终末V-用户裁定.md](Docs/终末V-用户裁定.md) 为准，词条以 [终末V-词条手册.md](Docs/终末V-词条手册.md) 为准。
@@ -225,13 +225,15 @@ Android Debug APK 可在官网直接下载：**https://end-legend.celestivast.co
 
 公网部署前**务必**阅读 [部署与安全.md](Docs/部署与安全.md)。要点：
 
-- 内置协议版本校验、子协议协商（end-legend.v1）、Origin 白名单、连接限流、WebSocket 心跳（40s ping，防代理 100s 空闲断连）
-- 公网域名部署必须设置 `ALLOWED_ORIGINS`，否则浏览器会被 403 拒绝
+- 内置协议版本校验、子协议协商（end-legend.v1）、Origin 准入、连接限流、WebSocket 心跳（40s ping，防代理 100s 空闲断连）
+- **客户端开箱即连**：桌面端（无 Origin）与移动 App（壳内 `localhost` 来源）默认视为合法，不需要任何配置
+- `ALLOWED_ORIGINS` 只约束**网页版**：把你的站点域名登记进去（多个用逗号分隔）；不登记则公网域名上的浏览器访问会被 403，客户端不受影响
+- 这层检查是连接准入（挡住"路人网页让每个访客都来连"），不是身份认证；身份校验靠 `ClientHello.accessToken`，且仅在线模式开启时生效
 - 公网务必走 `wss://`（Cloudflare Tunnel 自动提供 TLS）
 - 想让你的服务器出现在官网社区服务器列表并获得成就上报权限，发邮件申请：`contact@celestivast.com`（需同意社区公约：不魔改服务端伪造成就/战报，提供真实反馈）
 
 ```bash
-# Cloudflare Tunnel 示例
+# Cloudflare Tunnel 示例（只有用网页版访问时才需要这一行）
 ALLOWED_ORIGINS=https://game.你的域名.com npm start
 ```
 

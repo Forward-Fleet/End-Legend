@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import * as LocalConfig from './local-config.js';
+import { parseAllowedOrigins, isOriginAllowed } from './security/origin.js';
 import GameV, { DEFAULT_CONFIG, ALL_CARDS } from './engine/game_v.js';
 const CARDS = ALL_CARDS;
 
@@ -14,9 +15,9 @@ const GAME_VERSION = '27.0-beta';
 const WS_SUBPROTOCOL = 'end-legend.v1';
 const PUBLIC_DIR = path.join(__dirname, '..', 'Costumer', 'public');
 
-// 允许的 Origin（逗号分隔，环境变量覆盖）。默认只允许本机与无 Origin（桌面客户端）
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
-  .split(',').map(s => s.trim()).filter(Boolean);
+// 允许的 Origin（逗号分隔，环境变量覆盖）。域名部署时由服主登记自己的站点；
+// 桌面客户端（无 Origin）与原生 App 壳（localhost 系来源）不需要登记，见 security/origin.js
+const ALLOWED_ORIGINS = parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
 
 // ---------- 运行时配置（环境变量给初值，终端命令可热修改） ----------
 const config = { ...DEFAULT_CONFIG };
@@ -218,23 +219,14 @@ const server = http.createServer((req, res) => {
 
 // ---------- 连接防护 ----------
 // 1) 子协议协商：客户端必须声明 end-legend.v1，否则拒绝握手
-// 2) Origin 校验：浏览器来源必须在白名单内；桌面客户端无 Origin 放行
+// 2) Origin 校验：桌面客户端（无 Origin）与原生 App 壳无条件放行；浏览器来源需在白名单内
+//    （注意这是连接准入，不是身份认证——真正的门禁是 ClientHello 里的 accessToken）
 // 3) 简单的连接频率限制：同一 IP 每分钟最多 N 次新建连接
 const CONN_RATE_LIMIT = Number(process.env.CONN_RATE_LIMIT || 30);
 const connLog = new Map(); // ip -> [timestamps]
 
 function checkOrigin(req) {
-  const origin = req.headers.origin;
-  // 桌面客户端（Electron file://）无 Origin 或发 "null"，命令行工具也无 Origin
-  if (!origin || origin === 'null' || origin === 'file://') return true;
-  if (ALLOWED_ORIGINS.length === 0) {
-    // 未配置白名单时，只允许与本机同源（localhost/127.0.0.1）
-    try {
-      const u = new URL(origin);
-      return ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
-    } catch { return false; }
-  }
-  return ALLOWED_ORIGINS.includes(origin);
+  return isOriginAllowed(req.headers.origin, ALLOWED_ORIGINS);
 }
 
 function checkRate(ip) {
