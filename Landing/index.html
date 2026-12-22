@@ -180,6 +180,14 @@ section:last-of-type{border-bottom:none}
 .cell .num{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.2em;margin-bottom:20px}
 .cell h3{font-family:var(--serif);font-weight:500;font-size:18px;letter-spacing:.08em;margin:0 0 12px;color:#fff}
 .cell p{font-size:13px;line-height:1.9;color:var(--dim);margin:0}
+/* 下载条 */
+.download-bar{margin-top:24px;border:1px solid var(--line2);background:linear-gradient(120deg,rgba(255,255,255,.07),rgba(255,255,255,.015));
+  padding:22px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.download-bar .dl-num{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--faint);margin-bottom:8px}
+.download-bar .dl-name{font-family:var(--serif);font-size:19px;letter-spacing:.1em;color:#fff;margin-bottom:6px}
+.download-bar .dl-meta{font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.7}
+.download-bar .btn{white-space:nowrap}
+@media(max-width:700px){.download-bar{padding:18px 20px}}
 
 /* ── 数据条 ── */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
@@ -333,11 +341,19 @@ footer a:hover{color:#fff}
       <div class="cell"><div class="num">P / 03</div><h3>创建房间</h3>
         <p>先由服主在开服终端输入 <code style="font-family:var(--mono);color:#fff">start <房间号></code>（房间号随意）。未创建的房间玩家进入会提示不存在——避免乱填刷爆内存。服主可在终端用 <code style="font-family:var(--mono);color:#fff">stop 房间号</code> 终止对局（房间保留），或用 <code style="font-family:var(--mono);color:#fff">close 房间号</code> 彻底关闭房间。</p></div>
       <div class="cell"><div class="num">P / 04</div><h3>进入客户端</h3>
-        <p>使用客户端请电脑端自行打包（参阅仓库页面的说明进行npm run dist）后找到客户端进入（移动端还在制作中，后续我们也可能直接在此官网上直接提供各个平台的下载按钮），网页版直接进入，填昵称、服务器地址和房间号，全员点击「准备」后才能开始对局。轮到你时点手牌的「打出」，需要选目标的法术会高亮合法目标；点己方士兵「攻击」再点敌方目标。</p></div>
+        <p>使用客户端请电脑端自行打包（参阅仓库页面的说明进行 npm run dist）后找到客户端进入；Android 用户可直接从下方下载 APK。网页版直接进入，填昵称、服务器地址和房间号，全员点击「准备」后才能开始对局。轮到你时点手牌的「打出」，需要选目标的法术会高亮合法目标；点己方士兵「攻击」再点敌方目标。</p></div>
       <div class="cell"><div class="num">P / 05</div><h3>两种客户端</h3>
         <p>提供 Electron 桌面客户端（见上），也可直接用浏览器打开 <code style="font-family:var(--mono);color:#fff">http://服务器IP:25565</code> 快速体验，无需安装。</p></div>
       <div class="cell"><div class="num">P / 06</div><h3>公网联机</h3>
         <p>用 Cloudflare Tunnel 绑定域名，自动 HTTPS/WSS。客户端填纯域名自动走 <code style="font-family:var(--mono);color:#fff">wss://</code>，填 IP:端口走 <code style="font-family:var(--mono);color:#fff">ws://</code>。断线 30 秒内同名重连可恢复席位。</p></div>
+    </div>
+    <div class="download-bar">
+      <div class="dl-info">
+        <div class="dl-num">DOWNLOAD / 01</div>
+        <div class="dl-name">终末传说 Online · Android</div>
+        <div class="dl-meta">27.0.0-beta · Debug APK · 7.5 MB · 可直接安装（需允许未知来源）</div>
+      </div>
+      <a class="btn primary" href="downloads/end-legend-27.0.0-beta-debug.apk" download>下载 APK ↓</a>
     </div>
   </div></section>
 

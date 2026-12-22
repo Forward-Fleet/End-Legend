@@ -210,6 +210,9 @@ Windows 遇到 SmartScreen 提示时点「更多信息 → 仍要运行」。
 
 ### 移动端 App（Capacitor 9）
 
+Android Debug APK 可在官网直接下载：**https://end-legend.celestivast.com/downloads/end-legend-27.0.0-beta-debug.apk**
+（安装需允许「未知来源」；登录官网账号后会话通过 `endlegend://auth` 自定义 scheme 回跳到 App。）
+
 `Mobile/` 是 Android / iOS 壳，复用同一份客户端页面。`node sync-web.mjs` 从 `Costumer/public` 同步页面。构建方式见 [移动端App](Docs/移动端App.md)。
 
 ### 浏览器直接访问
