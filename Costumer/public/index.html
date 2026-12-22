@@ -768,7 +768,13 @@ function openAccountCenter(){
 }
 let onlineWin=null;
 function onlineSignIn(){
-  const url = AUTH_ORIGIN + '/login.html?return=game&origin=' + encodeURIComponent(location.origin);
+  const url = AUTH_ORIGIN + '/login.html?return=game&origin=' + encodeURIComponent(location.origin)
+    + (IS_NATIVE ? '&app=1' : '');
+  if(IS_NATIVE){
+    // 系统浏览器没有父子窗口关系，登录成功后由官网用 endlegend://auth 回跳
+    if(!window.open(url, '_blank')) location.href = url;
+    return;
+  }
   onlineWin = window.open(url, 'el-online-login', 'width=520,height=700');
   if(!onlineWin) alert('请允许弹出窗口，或直接打开 ' + AUTH_ORIGIN + '/login.html 登录。');
 }
@@ -801,6 +807,39 @@ window.addEventListener('message', e=>{
     }
   });
 });
+
+/* ── 原生 App：官网登录成功后通过自定义 scheme 回跳，把会话写入本地 ── */
+const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+  || /Capacitor/.test(navigator.userAgent || '');
+
+function applyAuthSession(p){
+  const access=p.get('access_token'); if(!access) return false;
+  try{
+    localStorage.setItem('el_access_token', access);
+    const r=p.get('refresh_token'); if(r) localStorage.setItem('el_refresh_token', r);
+    const e=p.get('expires_at'); if(e) localStorage.setItem('el_expires_at', e);
+    const em=p.get('email'); if(em) localStorage.setItem('el_account_email', em);
+  }catch{}
+  checkOnlineState();
+  return true;
+}
+
+function handleAppUrl(rawUrl){
+  try{
+    const u=new URL(rawUrl);
+    let p=new URLSearchParams((u.hash||'').replace(/^#/,''));
+    if(!p.get('access_token')) p=new URLSearchParams(u.search.slice(1));
+    applyAuthSession(p);
+  }catch(e){}
+}
+
+function setupAppUrlHandoff(){
+  if(!IS_NATIVE) return;
+  const App=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if(!App) return;
+  App.addListener && App.addListener('appUrlOpen', ({url})=>handleAppUrl(url));
+  App.getLaunchUrl && App.getLaunchUrl().then(r=>{ if(r && r.url) handleAppUrl(r.url); });
+}
 function connect(){
   clearLoginError();
   const nick=$('name').value.trim();
@@ -1618,6 +1657,7 @@ document.addEventListener('click',e=>{
 });
 
 // 启动时向官网确认登录状态（放在所有声明之后，避免 TDZ）
+setupAppUrlHandoff();
 checkOnlineState();
 
 </script>

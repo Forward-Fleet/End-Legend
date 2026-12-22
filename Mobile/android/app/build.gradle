@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "com.qianjin.endlegend.online"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 270000
+        versionName "27.0.0-beta"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
