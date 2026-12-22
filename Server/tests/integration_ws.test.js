@@ -177,6 +177,15 @@ test('联机：双人全流程 入房→准备→开局→出牌→结束回合'
       assert.ok(me.hand.length === 5, '手牌数量应仍为 5（本回合没有可无目标打出的牌）');
     }
 
+    // 打出的牌可能开出「抉择 / 探底 / 发现」这类待决选择。存在待决选择时服务端会
+    // 按规则拒绝 EndTurn（"请先完成当前选择"），不处理的话这条用例会随随机手牌偶发
+    // 超时。这里把待决选择按第 0 项走完，再验证回合流转。
+    const latestState = () => [...alice.messages].reverse().find((m) => m.type === 'State')?.state;
+    for (let i = 0; i < 4 && latestState()?.pendingChoice; i++) {
+      alice.ws.send(JSON.stringify({ type: 'ResolveChoice', choiceIndex: 0 }));
+      await sleep(150);
+    }
+
     alice.ws.send(JSON.stringify({ type: 'EndTurn' }));
     const afterEnd = await alice.waitFor('State', (m) => m.state.current === bobJoined.playerId);
     assert.equal(afterEnd.state.current, bobJoined.playerId, '结束回合后应换人');
